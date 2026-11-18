@@ -19,6 +19,9 @@
 | [0012](ADR-0012-modular-monolith.md) | Modular monolith trước microservice | Accepted (chờ ký) | Kiến trúc |
 | [0013](ADR-0013-single-region.md) | Single-region, RTO 30' | Accepted (chờ ký) | Vận hành |
 | [0014](ADR-0014-chaos-testing.md) | Chaos thủ công trước GA | Accepted (chờ ký) | Vận hành |
+| [0015](ADR-0015-opensource-stack.md) | Không fork portal open-source, tự viết core | Accepted (chờ ký) | Delivery, pháp lý |
+| [0016](ADR-0016-license-compliance.md) | **Thay Redis→Valkey, MinIO→R2** | **Proposed — blocking S2** | Hạ tầng, pháp lý |
+| [0017](ADR-0017-anchor-version.md) | **Nâng Anchor 0.30.1 → 0.32.x** | **Proposed — quyết trước S6** | On-chain |
 
 ## Cách thêm ADR
 

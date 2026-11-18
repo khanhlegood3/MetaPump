@@ -12,7 +12,7 @@ Thiết kế đầy đủ (account layout, instruction, tokenomics, threat model
 | `metapump_escrow` | [instructions §C](../docs/05-contracts/instructions.md#c-metapump_escrow) | 6 |
 | `metapump_rewards` | [instructions §D](../docs/05-contracts/instructions.md#d-metapump_rewards) | 5 |
 
-## Workspace dự kiến (Anchor 0.30.1)
+## Workspace dự kiến (Anchor 0.32.x)
 
 ```
 programs/

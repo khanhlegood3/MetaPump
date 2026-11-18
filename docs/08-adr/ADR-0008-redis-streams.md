@@ -11,19 +11,23 @@
 
 ## Bối cảnh & vấn đề
 
-**Quyết định:** dùng Redis Streams cho telemetry & internal event, không dùng Kafka.
+**Quyết định:** dùng **Valkey Streams** cho telemetry & internal event, không dùng Kafka.
+
+> **Cập nhật 2026-11-18:** đổi từ Redis sang **Valkey** (BSD-3-Clause) vì Redis 8+ chuyển sang
+> RSALv2/SSPLv1/AGPLv3. API và hành vi Streams giống hệt, chỉ đổi image. Xem
+> [ADR-0016](ADR-0016-license-compliance.md). ADR này vẫn giữ nguyên phần so sánh với Kafka.
 
 **Lý do:**
 - Tải dự kiến: 140 msg/s trung bình, 800/s peak. Kafka overkill.
-- Redis đã có mặt cho cache ⇒ không thêm hạ tầng, không thêm vận hành.
+- Valkey đã có mặt cho cache ⇒ không thêm hạ tầng, không thêm vận hành.
 - Consumer group + ack + replay đủ cho nhu cầu (replay giới hạn 24h).
-- Chi phí: ~$140/tháng vs ~$700/tháng cho MSK tối thiểu.
+- Chi phí: ~$120/tháng (Valkey) vs ~$700/tháng cho MSK tối thiểu.
 
 **Ngưỡng chuyển:** nếu > 5,000 msg/s kéo dài > 1 tuần hoặc cần replay > 7 ngày hoặc cần nhiều consumer độc lập > 5 ⇒ chuyển Kafka.
 
 **Hệ quả:**
 - (+) Đơn giản, rẻ, đủ dùng.
-- (−) Mất event nếu Redis mất dữ liệu (không persistence mạnh). Đối phó: AOF everysec + raw event cũng ghi vào ClickHouse trực tiếp (double write cho telemetry).
+- (−) Mất event nếu Valkey mất dữ liệu (không persistence mạnh). Đối phó: AOF everysec + raw event cũng ghi vào ClickHouse trực tiếp (double write cho telemetry).
 - (−) Replay dài hạn không có ⇒ nếu risk engine cần tính lại 90 ngày, phải đọc lại từ ClickHouse (đã có).
 
 

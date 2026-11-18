@@ -34,3 +34,7 @@ id.json
 # Test artifacts
 .trident/
 test-ledger/
+
+# Python
+__pycache__/
+*.pyc

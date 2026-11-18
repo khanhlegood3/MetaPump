@@ -5,7 +5,7 @@
 
 | | |
 |---|---|
-| Runtime | Solana mainnet-beta, Anchor 0.30.1, Rust 1.79 |
+| Runtime | Solana mainnet-beta, Anchor 0.32.x, Rust stable tại S6 (xem [ADR-0017](../08-adr/ADR-0017-anchor-version.md)) |
 | Token | SPL Token-2022 (transfer hook + permanent delegate cho vesting) |
 | Số program | **4** (tách theo vòng đời tiền, không tách theo UI) |
 | Upgrade authority | Squads v4 multisig 4/7, immutable sau 90 ngày (ADR-0007) |

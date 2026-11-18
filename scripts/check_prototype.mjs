@@ -14,7 +14,16 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
-import { JSDOM, VirtualConsole } from 'jsdom';
+
+let JSDOM, VirtualConsole;
+try {
+  ({ JSDOM, VirtualConsole } = await import('jsdom'));
+} catch {
+  console.error('❌ Thiếu dependency jsdom.');
+  console.error('   Cài: npm install --no-save jsdom');
+  console.error('   (CI: .github/workflows/prototype.yml đã cài tự động)');
+  process.exit(2);
+}
 
 const FILE = path.resolve('prototype/index.html');
 const html = fs.readFileSync(FILE, 'utf8');

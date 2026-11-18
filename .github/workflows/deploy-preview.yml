@@ -1,0 +1,41 @@
+name: deploy-preview
+on:
+  pull_request:
+    paths: ['prototype/**', 'vercel.json']
+
+jobs:
+  static-check:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '22' }
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.11' }
+
+      - name: vercel.json hợp lệ + trỏ đúng thư mục
+        run: |
+          python3 - <<'PY'
+          import json, os, sys
+          cfg = json.load(open('vercel.json'))
+          out = cfg.get('outputDirectory')
+          assert out == 'prototype', f'outputDirectory phải là prototype, đang là {out}'
+          assert os.path.isdir(out), 'thư mục prototype/ không tồn tại'
+          assert os.path.isfile(os.path.join(out, 'index.html')), 'prototype/index.html không tồn tại'
+          csp = [h['value'] for h in cfg['headers'][0]['headers'] if h['key'] == 'Content-Security-Policy']
+          assert csp and "default-src 'self'" in csp[0], 'CSP phải chặn mọi nguồn ngoài'
+          print('✅ vercel.json →', out, '| CSP chặn external')
+          PY
+
+      - name: Prototype self-contained (Poki parity)
+        run: |
+          if grep -nE '(src|href)="https?://' prototype/index.html; then
+            echo "❌ prototype có request ra ngoài — vi phạm yêu cầu incognito/offline-safe"
+            exit 1
+          fi
+          echo "✅ self-contained"
+
+      - name: Prototype chạy được
+        run: |
+          npm install --no-save --no-audit --no-fund jsdom
+          node scripts/check_prototype.mjs
