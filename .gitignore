@@ -1,0 +1,36 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Build & tooling
+dist/
+build/
+out/
+target/
+.anchor/
+.vercel/
+.next/
+coverage/
+*.tsbuildinfo
+
+# Secrets & local env
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+keypair*.json
+id.json
+
+# Logs & scratch
+*.log
+/tmp/
+.DS_Store
+
+# Editor
+.vscode/
+.idea/
+
+# Test artifacts
+.trident/
+test-ledger/

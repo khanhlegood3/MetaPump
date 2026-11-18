@@ -1,1 +1,158 @@
 # MetaPump
+
+**Game Portal + Version Launchpad trên Solana.**
+Phân phối game như Poki, đánh giá theo *từng phiên bản* như arena.io, huy động & minh bạch hoá dòng tiền như Pump.fun, và vòng lặp tăng trưởng chống bot như Notcoin — nhưng đơn vị tăng trưởng là **VERSION**, không phải con game.
+
+> Đơn vị khan hiếm của MetaPump không phải "game", mà là **phiên bản game**.
+> Mỗi version là một sự kiện launch: có curve riêng, có escrow theo milestone, có điểm uy tín riêng,
+> và chỉ được "lên tier" khi có **bằng chứng chơi thật** (proof-of-play) từ người chơi thật.
+
+---
+
+## 1. Vấn đề & định vị
+
+| Thị trường hiện tại | Vấn đề | MetaPump giải |
+|---|---|---|
+| Poki / CrazyGames | Curation tốt nhưng đóng, doanh thu chỉ từ ads, dev VN khó vào | Portal mở + SDK tương thích Poki + revenue share minh bạch on-chain |
+| arena.io | Rating theo version nhưng không có kinh tế, không chống review bomb | Rating theo version **có trọng số proof-of-play**, neo merkle on-chain |
+| Pump.fun | Launch cực nhanh nhưng 98% token chết, bot snipe sớm rồi xả lên retail | Version Bond: gate bằng lịch sử chơi thật, vesting-theo-play, exit-fee tái phân phối về player pool |
+| Notcoin | Tăng trưởng cực mạnh nhưng reward không gắn với chất lượng sản phẩm | Emission chỉ mở khi version đạt **Traction Milestone** (play, rating, retention) |
+
+**North-star metric:** `Verified Play Hours / Version / Week` (VPH) — số giờ chơi đã được xác thực, theo từng version.
+
+---
+
+## 2. Bản đồ tài liệu (AI-Agile Framework · P01 → P06)
+
+Tài liệu là **living docs**: mỗi gate là một PR, mỗi quyết định là một ADR. AI sinh artifact, con người ký gate.
+
+| Gate | Phase | Artifact chính | Owner sign-off | Trạng thái |
+|---|---|---|---|---|
+| **P01** | Requirement Intelligence | [`docs/01-requirements/PRD-metapump.md`](docs/01-requirements/PRD-metapump.md) · [personas](docs/01-requirements/personas-jtbd.md) · [backlog](docs/01-requirements/backlog.md) · [BDD](docs/01-requirements/bdd/) | Product Owner | 🟡 AI-COMPLETE · chờ ký |
+| **P02** | Frontend UX Agreement | [`docs/02-ux/`](docs/02-ux/) · [IA](docs/02-ux/information-architecture.md) · [user flows](docs/02-ux/user-flows.md) · [screen specs](docs/02-ux/screen-specs.md) · [prototype](prototype/index.html) | PO + Lead Designer | 🟡 AI-COMPLETE · chờ ký |
+| **P03** | API Contract & Data Model First | [`docs/03-api/openapi.yaml`](docs/03-api/openapi.yaml) · [conventions](docs/03-api/api-conventions.md) · [ERD](docs/04-data/erd.md) · [`schema.sql`](docs/04-data/schema.sql) | Tech Lead + Architect | 🟡 AI-COMPLETE · chờ ký |
+| **P04** | Backend Build | [`docs/07-delivery/roadmap.md`](docs/07-delivery/roadmap.md) + [`programs/`](programs/README.md) (Anchor workspace, spec-only) | Dev Lead | ⚪ Not started (S6) |
+| **P05** | NFR & Well-Architected Review | [`docs/06-nfr/`](docs/06-nfr/) · [NFR spec](docs/06-nfr/nfr-spec.md) · [WAF gap](docs/06-nfr/waf-review.md) · [STRIDE](docs/06-nfr/threat-model.md) | Principal Architect + Security | 🟡 AI-COMPLETE · chờ ký |
+| **P06** | Cloud Deployment | [`docs/07-delivery/ci-cd.md`](docs/07-delivery/ci-cd.md) · [observability](docs/07-delivery/observability.md) · [runbook](docs/07-delivery/runbook.md) · [test strategy](docs/07-delivery/test-strategy.md) | Release Manager + PO | 🟡 AI-COMPLETE · chờ ký |
+
+Phụ lục bắt buộc cho Solana: [`docs/05-contracts/`](docs/05-contracts/) (kiến trúc program, PDA graph, tokenomics, threat model on-chain), [`docs/09-tokenomics/`](docs/09-tokenomics/) (thiết kế chống bot/xả) và [`docs/08-adr/`](docs/08-adr/) (**14 ADR** nền tảng).
+
+**Bảng ký gate (HITL — bắt buộc trước khi coi phase là xong):** [`docs/gates/`](docs/gates/README.md) · [P01](docs/gates/P01-signoff.md) · [P02](docs/gates/P02-signoff.md) · [P03](docs/gates/P03-signoff.md) · [P04](docs/gates/P04-signoff.md) · [P05](docs/gates/P05-signoff.md) · [P06](docs/gates/P06-signoff.md)
+
+> Quy ước trạng thái: ⚪ chưa có · 🟡 AI sinh xong, **chưa được người ký** · 🟢 đã ký (có commit hash trong file `.signoff.md`) · 🔴 bị reject.
+> AI **không bao giờ** tự chuyển gate sang 🟢.
+
+---
+
+## 3. Kiến trúc trong một trang
+
+```
+                     ┌──────────────────────────── Player (web / mini-app) ───────────────────────────┐
+                     │  Portal SPA (Next.js) · Game runtime iframe · MetaPump SDK (Poki-compatible)   │
+                     └───────────────┬───────────────────────────────────────────┬────────────────────┘
+                                     │ REST /v1 + SSE                            │ telemetry (batched, signed)
+┌────────────────────────────────────▼───────────────────┐        ┌──────────▼──────────────────────┐
+│  API Gateway (NestJS) — auth SIWS, rate limit, idem     │        │  Ingest edge (WAF, 5KB batched) │
+│  Game Registry · Ratings · Launchpad BFF · Rewards      │        │  → Redis Streams → worker       │
+└──────┬──────────────┬───────────────┬───────────────────┘        └──────────┬──────────────────────┘
+       │              │               │                                       │
+┌──────▼─────┐ ┌──────▼──────┐ ┌──────▼─────────┐                  ┌──────────▼──────────┐
+│ PostgreSQL │ │ Redis       │ │ ClickHouse     │◄─────────────────│ Risk Engine (Py)    │
+│ (OLTP)     │ │ (cache/strm)│ │ (OLAP events)  │                  │ PoPW + anomaly      │
+└──────┬─────┘ └─────────────┘ └────────────────┘                  └──────────┬──────────┘
+       │                                                                      │
+┌──────▼───────────────────────── Solana ──────────────────────────────────────▼──────────┐
+│  metapump_registry · metapump_curve · metapump_escrow · metapump_rewards   (4 programs)   │
+│ (Anchor 0.30.1)        + SPL Token-2022 (transfer hook + permanent delegate cho vesting)   │
+└─────────────────────────────────────────┬──────────────────────────────────────────────┘
+                                          │ Geyser/Yellowstone
+                                   ┌──────▼───────┐
+                                   │  Indexer     │ → Postgres read models, webhooks
+                                   └──────────────┘
+```
+
+Chi tiết: [kiến trúc hệ thống](docs/06-nfr/nfr-spec.md#1-kiến-trúc-tham-chiếu) · [C4 container](docs/02-ux/information-architecture.md#0-sơ-đồ-ngữ-cảnh-c4-level-1) · [PDA graph](docs/05-contracts/overview.md#3-pda-graph).
+
+---
+
+## 4. Cấu trúc repo
+
+```
+docs/                     Living documentation (nguồn sự thật duy nhất)
+  00-framework/           Cách MetaPump vận hành theo AI-Agile
+  01-requirements/        P01 — PRD, personas, backlog, BDD features
+  02-ux/                  P02 — IA, user flows, screen specs, design system
+  03-api/                 P03 — OpenAPI 3.1, conventions, event contracts
+  04-data/                P03 — schema.sql, ERD, DBML, data dictionary
+  05-contracts/           Solana design: program map, tokenomics, account layouts
+  06-nfr/                 P05 — NFR, WAF gap report, STRIDE threat model
+  07-delivery/            P06 — roadmap, CI/CD, observability, runbook, test strategy
+  08-adr/                 Architecture Decision Records (ADR-0001 … ADR-0014)
+  09-tokenomics/          Thiết kế chống bot / chống xả (anti-abuse design)
+  gates/                  HITL sign-off P01 … P06 (file để người ký, AI không tự ký)
+prototype/                P02 clickable prototype (static, no build step)
+programs/                 Anchor workspace (spec-only; code bắt đầu sprint S6)
+sim/                      Mô phỏng tokenomics + differential test (khoá tham số curve)
+scripts/                  Fitness-function checks (links, BDD, ADR, gates, traceability)
+.github/workflows/        CI: docs, api-contract, economics, solana-programs, security
+```
+
+---
+
+## 5. Chạy & kiểm tra (Definition of Done của docs)
+
+```bash
+# 1) Prototype P02 (không cần build)
+python3 -m http.server 4173 -d prototype      # http://localhost:4173
+
+# 2) Validate OpenAPI 3.1 (bắt buộc pass trước khi ký P03)
+npx @redocly/cli lint docs/03-api/openapi.yaml
+
+# 3) Validate PostgreSQL DDL
+psql -v ON_ERROR_STOP=1 -f docs/04-data/schema.sql postgres://localhost/metapump_dev
+
+# 4) Anchor build + test (P04)
+anchor build && anchor test
+
+# 5) Vẽ ERD
+npx dbml2sql docs/04-data/metapump.dbml --postgres > /tmp/erd-check.sql
+
+# 6) Mô phỏng kinh tế + differential test (bắt buộc khi đổi tham số curve)
+python3 sim/tokenomics_sim.py --check      # S1–S9 assertions
+python3 sim/differential_curve_test.py     # 1.000 kịch bản: không arbitrage
+
+# 7) Fitness function của docs (chạy local, y như CI)
+for s in scripts/check_*.py; do python3 "$s" || break; done
+```
+
+Chín fitness function — mỗi cái mã hoá một luật, không phải "nice to have":
+
+| Check | Bắt được lỗi gì |
+|---|---|
+| [`check_links.py`](scripts/check_links.py) | Link nội bộ trỏ file không tồn tại |
+| [`check_anchors.py`](scripts/check_anchors.py) | Link đúng file nhưng `#mục` không tồn tại |
+| [`check_bdd.py`](scripts/check_bdd.py) | 67 kịch bản BDD không có ID / ID trùng / không được truy vết |
+| [`check_req_mapping.py`](scripts/check_req_mapping.py) | REQ trong PRD không map sang story nào (yêu cầu mồ côi) |
+| [`check_sprint_allocation.py`](scripts/check_sprint_allocation.py) | Story không nằm trong sprint nào, hoặc điểm lệch backlog |
+| [`check_traceability.py`](scripts/check_traceability.py) | Screen không có endpoint, hoặc operationId mồ côi |
+| [`check_dbml_parity.py`](scripts/check_dbml_parity.py) | `schema.sql` và `metapump.dbml` lệch bảng |
+| [`check_adr_refs.py`](scripts/check_adr_refs.py) | ADR tồn tại mà không tài liệu nào dẫn (quyết định chết) |
+| [`check_gates.py`](scripts/check_gates.py) | Gate thiếu cấu trúc, hoặc **AI đã tự ký** gate |
+| [`check_prototype.mjs`](scripts/check_prototype.mjs) | Prototype không render, `data-go` sai, button ném lỗi, request ra ngoài |
+
+CI chạy đúng các bước trên (`.github/workflows/docs.yml`, `api.yml`, `sim.yml`, `security.yml`);
+docs sai schema/lint/link ⇒ **không merge** (fitness function).
+
+---
+
+## 6. Đọc nhanh trong 10 phút
+
+1. [PRD §3 Cơ chế cốt lõi](docs/01-requirements/PRD-metapump.md#3-cơ-chế-cốt-lõi-4-vòng-lặp) — 4 vòng lặp: Play → Rate → Fund → Grow.
+2. [Chống bot & chống xả](docs/09-tokenomics/anti-abuse-design.md) — trả lời trực tiếp yêu cầu "chống bot đầu cơ sớm rồi xả lên đầu game thủ".
+3. [Version Bond curve](docs/05-contracts/tokenomics.md) — tham số curve, phí, vesting-theo-play.
+4. [Roadmap 12 sprint](docs/07-delivery/roadmap.md) — triển khai từng module.
+5. [Gate sign-off P01–P06](docs/gates/README.md) — cái gì cần con người ký, và điều kiện để pass.
+
+---
+
+*MetaPump · PRD v1.0 · soạn theo AI-Agile-Framework (Gotik Consulting) · 2026-11*
