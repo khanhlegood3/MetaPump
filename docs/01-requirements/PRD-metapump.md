@@ -389,6 +389,54 @@ Nguyên tắc: **không** lấy tiền từ phía người chơi để trả cho
 | R8 | Thanh khoản bond sau graduation quá mỏng | Cao | Trung bình | Lock LP 12 tháng + market maker nhẹ + cảnh báo công khai |
 | R9 | Phụ thuộc 1 RPC provider | Thấp | Cao | Multi-provider + self-host validator cho indexer |
 | R10 | Team không đủ năng lực audit Anchor | Trung bình | Cao | Audit ngoài bắt buộc trước mainnet + Trident fuzz |
+| **R11** | **Nới play-gate / epoch cap để tăng volume ngắn hạn** — đây là rủi ro **tự gây ra**, không phải từ thị trường | **Cao** | **Cao** | Xem giải thích dưới. Play-gate và epoch cap là **ràng buộc kỹ thuật on-chain, không phải tham số kinh doanh**. Muốn nới = phải upgrade program qua Squads 4/7 + 48h timelock ⇒ **có người ký tên và có thời gian suy nghĩ**. Không có "nút tắt" nào trên dashboard |
+
+### Vì sao R11 lại là rủi ro **số 1 về mặt kinh doanh** (giải thích cho người không làm kỹ thuật)
+
+**Bối cảnh — một đối thủ đã thử cách ngược lại và thất bại có số liệu:**
+
+Virtuals Protocol (AI agent launchpad trên Base) chọn cách **"thêm hạ tầng thay vì đặt cổng"**.
+Khi thấy tỷ lệ dự án chết cao, họ xây thêm: agent thuê agent (Agent Commerce Protocol),
+ví và thẻ cho agent (EconomyOS), chuẩn thanh toán cho máy (x402). Rất nhiều hạ tầng, rất nhiều kỹ thuật.
+
+Kết quả công khai: **1.233 agent đã "tốt nghiệp" (graduate), 85% chết hoặc gần chết, chỉ 6 agent vượt $1M vốn hoá.**
+
+```
+Virtuals:  mở vốn  →  ai cũng vào được  →  85% chết  →  thêm hạ tầng  →  vẫn chết
+MetaPump:  đặt cổng  →  chỉ người chơi thật vào  →  ít dự án hơn  →  nhưng sống
+```
+
+**Điều này nghĩa là gì với một người làm kinh doanh?**
+
+Hãy hình dung MetaPump như một **quỹ đầu tư nhỏ cho game**. Bạn có hai lựa chọn:
+
+| Cách A — "mở cửa tự do" (kiểu Virtuals) | Cách B — "có điều kiện" (MetaPump) |
+|---|---|
+| Ai có tiền cũng mua được | Phải chơi thật ≥ 10 phút mới mua được |
+| Số dự án gọi vốn được: **nhiều** | Số dự án gọi vốn được: **ít hơn** |
+| Nhìn bề ngoài: sôi động, volume cao | Nhìn bề ngoài: ít sôi động hơn |
+| Nhưng: **85% người mua mất tiền** | Nhưng: người mua là **người thật đã trải nghiệm** |
+| Người mua lần 2: **gần như không có** | Người mua lần 2: **có, vì họ tin dữ liệu** |
+
+Cách A tạo ra **doanh thu quý đầu tốt hơn và doanh thu các quý sau tệ hơn**. Cách B ngược lại.
+Với một nền tảng cần sống 5 năm, Cách B là lựa chọn đúng — nhưng nó **luôn bị cám dỗ phá bỏ**,
+vì có một lúc nào đó trong tháng, ai đó sẽ nói: *"nới điều kiện ra một chút thì volume tăng 3 lần"*.
+
+**Vì sao rủi ro này đặc biệt nguy hiểm:** người đề xuất nới sẽ **đúng trong ngắn hạn**.
+Volume tăng thật. Số liệu đẹp thật. Hậu quả chỉ hiện ra 2–3 quý sau, khi người mua thua lỗ bỏ đi
+và không ai quay lại. Lúc đó không sửa được nữa, vì **niềm tin đã mất**.
+
+**Cách MetaPump tự khoá tay mình (quan trọng nhất):**
+
+| Cơ chế | Tác dụng kinh doanh |
+|---|---|
+| Play-gate nằm **on-chain**, không ở UI | Muốn nới phải sửa code đã deploy, không phải sửa một con số trong config |
+| Nâng cấp program qua **Squads 4/7 + timelock 48h** | Cần 4 trong 7 người ký. Không thể "sửa nhanh lúc 2h sáng" |
+| Program **immutable sau 90 ngày** | Sau 90 ngày, **không ai** nới được — kể cả founder (ADR-0007) |
+| Tham số khoá bằng **file mô phỏng có test** | Đổi tham số ⇒ phải chạy `sim/tokenomics_sim.py`, phải pass S1–S9. Không đổi bằng cảm tính |
+
+> **Câu một dòng để đưa vào slide gọi vốn:**
+> *"Chúng tôi không hứa sẽ không bao giờ nới điều kiện. Chúng tôi làm cho việc đó **không thể làm một mình, không thể làm nhanh, và sau 90 ngày là không thể làm nữa**."*
 
 ---
 

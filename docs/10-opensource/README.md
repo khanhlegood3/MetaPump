@@ -135,13 +135,21 @@ không phải biểu hiện. Ta đọc để **đặt tên giống** (tương th
 
 ## 4. Cái ta PHẢI tự viết (đây là lợi thế cạnh tranh)
 
+> **Nói cho chính xác** (bản trước của mục này viết sai):
+> *"Không portal nào làm version"* là **không đúng**. Có đối thủ đã làm **một phần**:
+> Virtuals có validator so **hai version ẩn danh** (nhưng kết quả nội bộ, không gắn vốn),
+> arena.io có rating theo version (nhưng không có kinh tế theo version).
+>
+> Đúng phải là: **không ai dùng version làm đơn vị cho CẢ BA thứ cùng lúc — rating + vốn + tăng trưởng.**
+> Bảng so sánh chi tiết 6 mô hình: [`competitive-reference.md §6`](../01-requirements/competitive-reference.md#6-ba-đối-thủ-năm-2026--ai-có-version-ai-không).
+
 | Module | Vì sao không có bản clone dùng được | Độ khó | Sprint |
 |---|---|---|---|
-| **Version Registry** (version là entity trung tâm) | Không portal nào làm. Poki có version nhưng không công khai lịch sử rating theo version | Trung bình | S2–S3 |
-| **Verified Play Rating (PoPW)** | Không ai làm. Đây là **toàn bộ** giá trị của MetaPump | **Cao** | S3–S5 |
-| **Version Comparison** | Không có. Cần dữ liệu per-version mà chỉ ta có | Thấp | S5 |
+| **Version Registry** (version là entity trung tâm) | Có portal làm version (Poki, arena.io) nhưng **không ai công khai lịch sử rating + kinh tế theo từng version** | Trung bình | S2–S3 |
+| **Verified Play Rating (PoPW)** | Đây là **toàn bộ** giá trị của MetaPump. BSMNT xếp hạng "most plays" không có proof ⇒ farm được | **Cao** | S3–S5 |
+| **Version Comparison** | arena.io có diff cơ bản; ta thêm delta score + delta retention + changelog | Thấp | S5 |
 | **Review Trust Score** | Không có. Cần sybil graph | **Cao** | S4–S5 |
-| **Version Launchpad** | pump.fun clone có, nhưng **sai mô hình** (xem §5) | **Cao** | S6–S8 |
+| **Version Launchpad** | pump.fun clone có, B3 có "fund games", Virtuals có curve cho agent — **nhưng không ai gắn vốn với MỘT version + milestone** | **Cao** | S6–S8 |
 | **Anti-snipe / anti-bundle** | Không có bản mở nào làm đúng cho mô hình này | **Cao** | S6 |
 | **Merkle rating anchor** | Không có | Trung bình | S5 |
 | **Funding transparency dashboard** | Không có | Thấp | S8 |
