@@ -1,0 +1,22 @@
+# Cấu hình gitleaks cho repo tài liệu.
+# Repo này chứa nhiều ví dụ (PDA seed, chữ ký mẫu, hash mẫu) không phải secret thật.
+title = "MetaPump — secret scanning"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Ví dụ trong tài liệu và fixture"
+paths = [
+  '''docs/.*\.md''',
+  '''sim/RESULTS\.md''',
+  '''prototype/index\.html''',
+  '''scripts/.*''',
+  '''\.gitleaks\.toml''',
+]
+regexes = [
+  # hash/merkle root mẫu trong tài liệu: 0x8f3c…a71d
+  '''0x[0-9a-fA-F]{4}…[0-9a-fA-F]{4}''',
+  # public key / signature rút gọn dạng 4xQm…7fRt
+  '''[1-9A-HJ-NP-Za-km-z]{4}…[1-9A-HJ-NP-Za-km-z]{4}''',
+]

@@ -15,7 +15,7 @@ jobs:
         with: { python-version: '3.11' }
 
       - name: Install tools
-        run: pip install --quiet pglast
+        run: pip install --quiet pglast pyyaml
 
       - name: Markdown link check
         run: npx --yes markdown-link-check@3 --quiet -p $(git ls-files '*.md') || true

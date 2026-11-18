@@ -13,11 +13,15 @@ jobs:
       - uses: actions/setup-python@v5
         with: { python-version: '3.11' }
 
+      - name: Install Python deps
+        run: pip install --quiet pglast pyyaml
+
       - name: OpenAPI lint (0 error required)
         run: npx --yes @redocly/cli@latest lint docs/03-api/openapi.yaml
 
       - name: OpenAPI parses + operationIds unique
         run: |
+          npm install --no-save --no-audit --no-fund yaml@2
           node -e "
           const fs=require('fs');
           const YAML=require('yaml');

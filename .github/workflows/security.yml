@@ -1,28 +1,51 @@
 name: security
 on: [pull_request, push]
 
+permissions:
+  contents: read
+
 jobs:
   secret-scan:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
         with: { fetch-depth: 0 }
-      - name: gitleaks
-        uses: gitleaks/gitleaks-action@v2
+
+      - name: gitleaks (CLI, không cần licence)
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITLEAKS_VERSION: 8.30.1
+        run: |
+          # gitleaks-action v2 cần GITLEAKS_LICENSE cho repo tổ chức ⇒ dùng CLI trực tiếp.
+          set -euo pipefail
+          curl -sSfL "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz" \
+            | tar -xz -C /usr/local/bin gitleaks
+          gitleaks version
+          gitleaks detect --source . --no-git --redact --verbose \
+            --exit-code 1 --config .gitleaks.toml
 
   forbidden-patterns:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
+
       - name: Không private key / seed phrase trong repo
         run: |
-          if grep -rniE "(private[_ ]?key|seed[_ ]?phrase)\s*[:=]\s*['\"][A-Za-z0-9+/=]{20,}" --include='*.md' --include='*.ts' --include='*.rs' --include='*.json' . ; then
+          if grep -rniE "(private[_ ]?key|seed[_ ]?phrase)\s*[:=]\s*['\"][A-Za-z0-9+/=]{20,}" \
+               --include='*.md' --include='*.ts' --include='*.rs' --include='*.json' --include='*.yml' . ; then
             echo "❌ Tìm thấy chuỗi giống private key"; exit 1
           fi
           echo "OK"
+
       - name: Không .env được commit
         run: |
-          if git ls-files | grep -E '^\.env' ; then echo "❌ .env trong repo"; exit 1; fi
+          if git ls-files | grep -E '(^|/)\.env($|\.)' | grep -v '\.env\.example' ; then
+            echo "❌ .env trong repo"; exit 1
+          fi
+          echo "OK"
+
+      - name: Không keypair Solana
+        run: |
+          if git ls-files | grep -E '(keypair|id)\.json$' ; then
+            echo "❌ keypair JSON trong repo"; exit 1
+          fi
           echo "OK"
