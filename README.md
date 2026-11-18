@@ -37,6 +37,8 @@ Tài liệu là **living docs**: mỗi gate là một PR, mỗi quyết định 
 
 **Tài liệu kiến trúc (C4)**: [`c4-model.md`](docs/10-architecture/c4-model.md) — Context L1, Container L2, Component L3, Code L4 + [deploy view](docs/10-architecture/deployment.md) + [dynamic views](docs/10-architecture/dynamic-views.md) (6 luồng có thứ tự gọi, timeout, điểm fail).
 
+**Tài liệu gọi vốn**: [`docs/11-whitepaper/whitepaper-vi.md`](docs/11-whitepaper/whitepaper-vi.md) — white paper có 5W1H, SWOT/TOWS, kinh tế đơn vị, và mục *"điều chúng tôi KHÔNG hứa"*.
+
 **Tài liệu open-source**: [`docs/10-opensource/`](docs/10-opensource/README.md) — audit 23 repo (stars/license/archived thật từ GitHub API), quyết định dùng/đọc/không-dùng. Kèm [`scripts/audit-opensource.sh`](scripts/audit-opensource.sh) để kiểm lại mỗi quý.
 
 Phụ lục bắt buộc cho Solana: [`docs/05-contracts/`](docs/05-contracts/) (kiến trúc program, PDA graph, tokenomics, threat model on-chain), [`docs/09-tokenomics/`](docs/09-tokenomics/) (thiết kế chống bot/xả) và [`docs/08-adr/`](docs/08-adr/) (**17 ADR** nền tảng).
@@ -95,6 +97,7 @@ docs/                     Living documentation (nguồn sự thật duy nhất)
   09-tokenomics/          Thiết kế chống bot / chống xả (anti-abuse design)
   10-architecture/        **C4 model L1–L4**, deploy view, dynamic views
   10-opensource/          Audit open-source: dùng gì, đọc gì, không đụng gì
+  11-whitepaper/          **White paper gọi vốn**: 5W1H, SWOT/TOWS, kinh tế đơn vị
   gates/                  HITL sign-off P01 … P06 (file để người ký, AI không tự ký)
 prototype/                P02 clickable prototype (static, no build step)
 programs/                 Anchor workspace (spec-only; code bắt đầu sprint S6)
@@ -160,6 +163,7 @@ docs sai schema/lint/link ⇒ **không merge** (fitness function).
 5. [Gate sign-off P01–P06](docs/gates/README.md) — cái gì cần con người ký, và điều kiện để pass.
 6. [C4 model](docs/10-architecture/c4-model.md) — kiến trúc 4 tầng nếu bạn là dev mới.
 7. [Open-source audit](docs/10-opensource/README.md) — vì sao không fork portal nào.
+8. [White paper](docs/11-whitepaper/whitepaper-vi.md) — bản dành cho nhà đầu tư (SWOT, 5W1H).
 
 ---
 

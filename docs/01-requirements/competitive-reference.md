@@ -103,3 +103,136 @@
 | Notcoin | Season + quest | REQ-M6-003, REQ-M6-007 |
 | *(chống Notcoin)* | Milestone-gated emission | REQ-M6-004 |
 | *(chống Notcoin)* | Sybil resistance | REQ-M6-008 |
+
+---
+
+## 6. Ba đối thủ năm 2026 — ai có "version", ai không
+
+> Mục này trả lời một câu hỏi cụ thể: **các mô hình đối thủ có coi "version" là đơn vị không?**
+> Số liệu lấy từ nguồn công khai, ghi ngày kiểm. Không có version = không thể so sánh hai bản của cùng một sản phẩm.
+
+### 6.1 Bảng so sánh (đọc cho người kinh doanh)
+
+| | **FOMO** (social trading) | **Virtuals** (AI agent launchpad) | **B3 / BSMNT.fun** (gaming portal) | **MetaPump** |
+|---|---|---|---|---|
+| **Bán cái gì** | Một *lệnh mua/bán* kèm lý do | Một *AI agent* | Một *game* | Một **phiên bản game** |
+| **Người dùng quyết định điều gì** | Mua gì, theo ai | Agent nào đáng đầu tư | Chơi game nào | **Bản nào đáng được đầu tư tiếp** |
+| **Có version?** | ❌ Không | 🟡 Một phần | ❌ Không | ✅ **Là đơn vị gốc** |
+| **Đánh giá theo version?** | Không có rating | 🟡 Nội bộ, không công khai | ❌ Theo game | ✅ Công khai, có trọng số |
+| **Tiền gắn với version?** | ❌ | ❌ (gắn với agent) | ❌ (gắn với game) | ✅ Version Bond |
+| **Số liệu** | $10,5M doanh thu/30 ngày; $75M Series B (~$550M); 625K user; **không có token** | 1.233 agent graduate, **85% chết/gần chết**, 6 agent > $1M | $21M (Pantera); 6M ví, 140K DAU | chưa launch |
+
+### 6.2 Vì sao "thiếu version" là vấn đề kinh doanh, không chỉ kỹ thuật
+
+Hãy hình dung bằng một ví dụ đời thường:
+
+> Bạn mở một quán ăn. Khách chấm **quán** 4 sao.
+> Tháng sau bạn đổi đầu bếp, đổi thực đơn, món ngon hơn hẳn.
+> Nhưng điểm vẫn là 4 sao — vì không ai chấm **thực đơn mới**.
+>
+> Kết quả: bạn làm tốt hơn nhưng **không được ghi nhận**. Và khách mới không biết bản nào ngon.
+> Dần dần bạn **không còn lý do để cải thiện**.
+
+Đó chính xác là vấn đề của mọi portal game hiện nay, kể cả BSMNT.fun. Hệ quả kinh doanh:
+
+| Hệ quả | Ai chịu thiệt |
+|---|---|
+| Studio cải thiện nhưng **không được trả tiền nhiều hơn** | Studio (mất động lực) |
+| Người chơi không biết bản nào tốt ⇒ chơi bản tệ ⇒ bỏ đi | Người chơi (mất niềm tin) |
+| Nhà đầu tư không có **mốc để đánh giá** tiến độ | Nhà đầu tư (không dám bỏ tiền) |
+| Nền tảng không có **dữ liệu theo thời gian** ⇒ không định giá được tài sản | Nền tảng (không bán được gì ngoài ads) |
+
+**MetaPump đảo ngược:** mỗi version là một "thực đơn mới" có điểm riêng, có người chơi riêng,
+và có thể **gọi vốn riêng**. Cải thiện được ghi nhận ngay bằng số, không bằng lời hứa.
+
+### 6.3 Virtuals — bài học đắt nhất, và cảnh báo cho chính MetaPump
+
+Virtuals là đối thủ **gần nhất về mặt cơ chế**. Họ có thứ mà không ai khác có: khi một agent được đề xuất
+nâng cấp (model mới, dữ liệu mới, giọng nói mới), **validator nhận hai phiên bản ẩn danh và chấm điểm
+sau 10 vòng tương tác**. Đó chính là *so sánh hai version một cách khách quan*.
+
+**Họ đã làm đúng phần khó nhất — rồi dừng lại.** Ba điều họ **không** làm:
+
+1. Kết quả so sánh **không công khai** cho người dùng.
+2. Version **không được token hoá riêng** — token của agent là một, bất kể đã qua bao nhiêu bản.
+3. Người mua **không thấy** bản nào tốt hơn bản nào trước khi bỏ tiền.
+
+Và đây là con số quan trọng nhất:
+
+> **1.233 agent đã graduate. 85% chết hoặc gần chết. Chỉ 6 agent vượt $1M vốn hoá.**
+
+Virtuals đã thêm rất nhiều hạ tầng để cứu tỷ lệ đó: Agent Commerce Protocol (agent thuê agent),
+EconomyOS (ví, thẻ, email cho agent), chuẩn ERC-8183, x402. **Không thứ nào sửa được vấn đề gốc:**
+
+> **Vốn được mở trước khi có bằng chứng về chất lượng.**
+
+MetaPump chọn điều ngược lại: **gate trước, mở vốn sau.**
+- Phải có ≥ 10 phút chơi thật trong 24h mới được mua.
+- Phải đạt Traction Milestone mới mở emission.
+- Escrow giải ngân theo milestone, không có "upfront".
+
+### 6.4 B3 / BSMNT.fun — đối thủ portal gần nhất
+
+BSMNT xếp hạng **"Top Games — Highest rated games, by reviews & most plays"** và cho phép dùng
+$B3 để *"fund & publish the games you believe in"*.
+
+Hai điểm yếu có thể chỉ ra ngay:
+
+| Điểm yếu | Vì sao quan trọng |
+|---|---|
+| Xếp hạng **theo game**, không theo version | Game ra bản mới ⇒ điểm cũ trộn với điểm mới, không ai biết bản nào tốt hơn |
+| "Most plays" **không có proof-of-play** | Đếm lượt mở game ⇒ bot farm được ⇒ bảng xếp hạng mua được |
+| "Fund games" **không có milestone/escrow** | Tiền vào studio, không gắn với kết quả của một bản cụ thể |
+
+Đổi lại, BSMNT chứng minh **nhu cầu có thật**: 6 triệu ví, 140K người chơi/ngày, và một cộng đồng
+sẵn sàng bỏ $B3 để tài trợ game họ thích. MetaPump không cần chứng minh lại nhu cầu đó —
+chỉ cần làm nó **chính xác hơn một bậc: ở mức version**.
+
+### 6.5 FOMO — không có version, nhưng có cơ chế đáng học
+
+FOMO là *interface* giao dịch trên tài sản đã tồn tại, nên không có khái niệm version.
+Nhưng họ có hai thứ hay:
+
+1. **"Thesis"** — mỗi lệnh mua kèm lý do bằng lời. Người sau đọc được *vì sao*, không chỉ *mua gì*.
+2. **PnL do app tính từ on-chain**, không do người dùng tự khai. Không thể khoe lãi giả.
+
+**Áp dụng cho MetaPump (đề xuất, chưa vào backlog):** cho người đánh giá gắn một **kỳ vọng định lượng**
+với rating ("v1.5 sửa lag, tôi kỳ vọng D7 tăng ≥ 3 điểm"). Sau 7 ngày, hệ thống **đối chiếu với số liệu thật**
+và hiển thị "người này dự đoán đúng/không". Rating của người dự đoán đúng **được trọng số cao hơn**.
+
+Đây là bản version-native của FOMO, và nó làm rating **khó mua hơn**: mua được lượt chấm dễ,
+không mua được *khả năng dự đoán đúng lặp lại nhiều lần*.
+
+**Tuyệt đối không copy:** FOMO đặt tên là FOMO và feed của họ được thiết kế để khiến người ta giao dịch
+nhiều hơn — chính bài review của họ thừa nhận điều này. MetaPump phải ngược lại: exit-fee, play-gate,
+và không có cơ chế nào thưởng cho việc giao dịch nhiều.
+
+### 6.6 Kết luận: chỗ trống trên thị trường
+
+```
+                    Có portal        Có vốn cộng đồng      Có version
+Poki                   ✅                  ❌                  ❌
+arena.io               ✅                  ❌                  ✅ (chỉ rating, không kinh tế)
+pump.fun               ❌                  ✅                  ❌
+Notcoin                ❌                  🟡                  ❌
+FOMO                   ❌                  ❌                  ❌
+Virtuals               ❌                  ✅                  🟡 (nội bộ, không gắn vốn)
+BSMNT.fun / B3         ✅                  ✅ (theo game)       ❌
+─────────────────────────────────────────────────────────────────────────
+MetaPump               ✅                  ✅                  ✅
+```
+
+> **Không ai làm cả ba cùng lúc ở mức version.** Đó là khoảng trống MetaPump chiếm.
+> Nhưng phải nói rõ: **khoảng trống này chỉ có giá trị nếu gate thật sự chặt.**
+> Nếu nới play-gate để tăng volume, MetaPump sẽ đi đúng con đường của Virtuals —
+> và kết quả đã có sẵn: 85% chết.
+
+### 6.7 Nguồn
+
+| Nguồn | Dùng cho |
+|---|---|
+| blog.web3wagmi.com/fomo-review · defipill.xyz · solanacompass.com (2026) | Doanh thu FOMO, Series B, mô hình social trading |
+| ownyourmind.ai/projects/virtuals · datawallet.com · gate.com (2026) | Cơ chế graduation 42K VIRTUAL, DAO validator 2-version, 1.233 agent / 85% chết |
+| cryptonews.com · basement.fun · bitcoinethereumnews.com (2024–2026) | B3/BSMNT: $21M Pantera, 6M ví, 140K DAU, "fund & publish games", xếp hạng theo game |
+
+> Số liệu thay đổi theo thời gian. Trước khi dùng trong tài liệu gọi vốn, **kiểm lại ngày ghi nguồn**.
