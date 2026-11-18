@@ -1,0 +1,8 @@
+# Chỉ deploy prototype/ (static). Không upload tài liệu/sim/scripts lên Vercel.
+docs/
+sim/
+scripts/
+programs/
+.github/
+*.md
+!prototype/*.md
