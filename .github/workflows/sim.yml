@@ -10,5 +10,11 @@ jobs:
         with: { python-version: '3.11' }
       - name: Tokenomics assertions (S1–S9)
         run: python3 sim/tokenomics_sim.py --check
-      - name: RESULTS.md must match simulation
-        run: git diff --exit-code sim/RESULTS.md || (echo "❌ sim/RESULTS.md lệch — chạy: python3 sim/tokenomics_sim.py" && exit 1)
+      - name: 'RESULTS.md phải khớp với mô phỏng'
+        run: |
+          if ! git diff --exit-code sim/RESULTS.md; then
+            echo "❌ sim/RESULTS.md lệch so với mô phỏng."
+            echo "   Chạy: python3 sim/tokenomics_sim.py  rồi commit lại."
+            exit 1
+          fi
+          echo "✅ RESULTS.md khớp"

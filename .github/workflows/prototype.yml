@@ -17,7 +17,7 @@ jobs:
       - name: Prototype phải chạy được (P02 gate)
         run: node scripts/check_prototype.mjs
 
-      - name: HTML không được request ra ngoài (Poki parity: offline/incognito-safe)
+      - name: 'HTML không được request ra ngoài (Poki parity — offline/incognito-safe)'
         run: |
           if grep -nE '(src|href)="https?://' prototype/index.html; then
             echo "❌ Prototype phải self-contained, không CDN/font/analytics ngoài"

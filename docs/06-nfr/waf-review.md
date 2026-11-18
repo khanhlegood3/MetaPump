@@ -156,5 +156,8 @@ Giả định: 120k VPH/tuần ở base (north star tháng 12), 1 VPH ≈ 60 ph�
 | G-15 | SSO cho moderator | SE | DEFER | Backend | S11 | — |
 | G-16 | Scale-down ban đêm | SU | FIX | Platform | S10 | — |
 | G-17 | Tabletop exercise | OE | DEFER | Security | sau GA | — |
+| G-18 | **AGPL `yellowstone-grpc-client` trong indexer** — crate được link vào binary, AGPL-3.0. Nếu indexer là "dịch vụ network" thì có nghĩa vụ mở source | SEC | FIX | Legal + Architect | trước S7 | [ADR-0016](../08-adr/ADR-0016-license-compliance.md) |
+| G-19 | **License dependency chưa được CI kiểm** — một `npm i` hoặc `cargo add` có thể kéo GPL/AGPL vào app | SEC | FIX | DevOps | S2 | [ADR-0016](../08-adr/ADR-0016-license-compliance.md) |
+| G-20 | **Redis 8 / MinIO / PocketBase đã archived hoặc đổi license** — nếu không audit định kỳ sẽ dùng phải | SU | FIX | Architect | S1 | [`audit-opensource.sh`](../../scripts/audit-opensource.sh) |
 
 **Điều kiện ký gate P05:** G-01, G-02, G-03, G-06, G-11 phải FIX; G-07 + G-08 phải có hợp đồng ký với đơn vị audit; G-10 + G-13 phải có ADR được duyệt.

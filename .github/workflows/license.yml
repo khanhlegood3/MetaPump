@@ -1,0 +1,48 @@
+name: license
+on: [pull_request, push]
+
+jobs:
+  license-audit:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '22' }
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.11' }
+
+      - name: Không có GPL/AGPL trong dependency của app
+        run: |
+          # Chỉ chạy khi app thật đã tồn tại (S1+)
+          if [ ! -f package.json ]; then
+            echo "chưa có package.json (repo tài liệu) — bỏ qua"
+            exit 0
+          fi
+          npx --yes license-checker --production --failOn 'GPL;AGPL;SSPL;RSAL' --summary
+        continue-on-error: false
+
+      - name: Không có GPL/AGPL trong crate (on-chain)
+        run: |
+          if [ ! -f Cargo.toml ]; then
+            echo "chưa có Cargo.toml (S6) — bỏ qua"
+            exit 0
+          fi
+          pip install --quiet cargo-license 2>/dev/null || true
+          cargo install --quiet cargo-deny 2>/dev/null || true
+          if [ -f deny.toml ]; then cargo deny check licenses; else echo "chưa có deny.toml"; fi
+
+      - name: Tài liệu license phải có ADR
+        run: |
+          # Mọi repo AGPL/GPL được nhắc trong docs phải nằm trong ADR-0016
+          python3 - <<'PY'
+          import re, sys, glob
+          doc = open('docs/10-opensource/README.md', encoding='utf-8').read()
+          adr = open('docs/08-adr/ADR-0016-license-compliance.md', encoding='utf-8').read()
+          risky = ['minio', 'grafana', 'valkey', 'redis', 'yellowstone', 'squads', 'playgama']
+          missing = [r for r in risky if r.lower() in doc.lower() and r.lower() not in adr.lower()
+                     and r not in ('valkey','redis')]  # valkey/redis được xử lý như một cặp
+          if missing:
+              print('❌ repo license rủi ro chưa được nêu trong ADR-0016:', missing)
+              sys.exit(1)
+          print('✅ license risk register đồng bộ')
+          PY

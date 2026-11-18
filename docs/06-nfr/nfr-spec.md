@@ -26,7 +26,7 @@
    │        │              │                   │ PoPW · sybil    │
    │        │              │                   └──┬───────────┬──┘
 ┌──▼─────┐ ┌▼──────────┐ ┌─▼──────────────┐      │           │
-│ PG 16  │ │ Redis 7   │ │ ClickHouse 24  │◄─────┘           │
+│ PG 16  │ │ Valkey 8  │ │ ClickHouse 24  │◄─────┘           │
 │ primary│ │ cache/strm│ │ raw events     │                  │
 │ + 2 RR │ └───────────┘ └────────────────┘                  │
 └──┬─────┘                                                   │
@@ -46,9 +46,15 @@
 
 **Quyết định kiến trúc đáng chú ý:**
 1. **Ingest tách khỏi API.** Telemetry là 90% traffic; nếu chung pod, một đợt bot sẽ làm sập API.
-2. **Kafka không có mặt.** Ở scale này Redis Streams đủ và rẻ hơn 5×. Nếu > 5k msg/s kéo dài ⇒ chuyển Kafka (ADR-0008).
+2. **Kafka không có mặt.** Ở scale này Valkey Streams đủ và rẻ hơn 5×. Nếu > 5k msg/s kéo dài ⇒ chuyển Kafka (ADR-0008).
+   **Dùng Valkey, không dùng Redis 8+**: Redis 8 chuyển sang RSALv2/SSPLv1/AGPLv3 — không phù hợp SaaS thương mại
+   ([ADR-0016](../08-adr/ADR-0016-license-compliance.md)). Valkey là BSD-3-Clause, drop-in, cùng Streams API.
 3. **Indexer là Rust**, không phải Python: throughput 1k+ tx/s, memory thấp, không GIL.
 4. **Risk Engine tách riêng** vì nó là "đồ thị sybil" cần bộ nhớ lớn và tái tính toán; không được làm chậm đường mua.
+5. **Object storage dùng Cloudflare R2**, không self-host MinIO: MinIO là AGPL-3.0 **và đã bị archive** (2026-04).
+   Xem [audit open-source](../10-opensource/README.md#6b-hai-repo-vừa-bị-archived--đây-là-lý-do-phải-audit-định-kỳ).
+6. **Toàn bộ kiến trúc container được mô tả đầy đủ ở [C4 model](../10-architecture/c4-model.md)** — bảng component,
+   ma trận giao tiếp, ranh giới quy tắc.
 
 ---
 

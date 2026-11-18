@@ -35,7 +35,11 @@ Tài liệu là **living docs**: mỗi gate là một PR, mỗi quyết định 
 | **P05** | NFR & Well-Architected Review | [`docs/06-nfr/`](docs/06-nfr/) · [NFR spec](docs/06-nfr/nfr-spec.md) · [WAF gap](docs/06-nfr/waf-review.md) · [STRIDE](docs/06-nfr/threat-model.md) | Principal Architect + Security | 🟡 AI-COMPLETE · chờ ký |
 | **P06** | Cloud Deployment | [`docs/07-delivery/ci-cd.md`](docs/07-delivery/ci-cd.md) · [observability](docs/07-delivery/observability.md) · [runbook](docs/07-delivery/runbook.md) · [test strategy](docs/07-delivery/test-strategy.md) | Release Manager + PO | 🟡 AI-COMPLETE · chờ ký |
 
-Phụ lục bắt buộc cho Solana: [`docs/05-contracts/`](docs/05-contracts/) (kiến trúc program, PDA graph, tokenomics, threat model on-chain), [`docs/09-tokenomics/`](docs/09-tokenomics/) (thiết kế chống bot/xả) và [`docs/08-adr/`](docs/08-adr/) (**14 ADR** nền tảng).
+**Tài liệu kiến trúc (C4)**: [`c4-model.md`](docs/10-architecture/c4-model.md) — Context L1, Container L2, Component L3, Code L4 + [deploy view](docs/10-architecture/deployment.md) + [dynamic views](docs/10-architecture/dynamic-views.md) (6 luồng có thứ tự gọi, timeout, điểm fail).
+
+**Tài liệu open-source**: [`docs/10-opensource/`](docs/10-opensource/README.md) — audit 23 repo (stars/license/archived thật từ GitHub API), quyết định dùng/đọc/không-dùng. Kèm [`scripts/audit-opensource.sh`](scripts/audit-opensource.sh) để kiểm lại mỗi quý.
+
+Phụ lục bắt buộc cho Solana: [`docs/05-contracts/`](docs/05-contracts/) (kiến trúc program, PDA graph, tokenomics, threat model on-chain), [`docs/09-tokenomics/`](docs/09-tokenomics/) (thiết kế chống bot/xả) và [`docs/08-adr/`](docs/08-adr/) (**17 ADR** nền tảng).
 
 **Bảng ký gate (HITL — bắt buộc trước khi coi phase là xong):** [`docs/gates/`](docs/gates/README.md) · [P01](docs/gates/P01-signoff.md) · [P02](docs/gates/P02-signoff.md) · [P03](docs/gates/P03-signoff.md) · [P04](docs/gates/P04-signoff.md) · [P05](docs/gates/P05-signoff.md) · [P06](docs/gates/P06-signoff.md)
 
@@ -57,13 +61,13 @@ Phụ lục bắt buộc cho Solana: [`docs/05-contracts/`](docs/05-contracts/) 
 └──────┬──────────────┬───────────────┬───────────────────┘        └──────────┬──────────────────────┘
        │              │               │                                       │
 ┌──────▼─────┐ ┌──────▼──────┐ ┌──────▼─────────┐                  ┌──────────▼──────────┐
-│ PostgreSQL │ │ Redis       │ │ ClickHouse     │◄─────────────────│ Risk Engine (Py)    │
+│ PostgreSQL │ │ Valkey      │ │ ClickHouse     │◄─────────────────│ Risk Engine (Py)    │
 │ (OLTP)     │ │ (cache/strm)│ │ (OLAP events)  │                  │ PoPW + anomaly      │
 └──────┬─────┘ └─────────────┘ └────────────────┘                  └──────────┬──────────┘
        │                                                                      │
 ┌──────▼───────────────────────── Solana ──────────────────────────────────────▼──────────┐
 │  metapump_registry · metapump_curve · metapump_escrow · metapump_rewards   (4 programs)   │
-│ (Anchor 0.30.1)        + SPL Token-2022 (transfer hook + permanent delegate cho vesting)   │
+│ (Anchor 0.32.x)        + SPL Token-2022 (transfer hook + permanent delegate cho vesting)   │
 └─────────────────────────────────────────┬──────────────────────────────────────────────┘
                                           │ Geyser/Yellowstone
                                    ┌──────▼───────┐
@@ -87,8 +91,10 @@ docs/                     Living documentation (nguồn sự thật duy nhất)
   05-contracts/           Solana design: program map, tokenomics, account layouts
   06-nfr/                 P05 — NFR, WAF gap report, STRIDE threat model
   07-delivery/            P06 — roadmap, CI/CD, observability, runbook, test strategy
-  08-adr/                 Architecture Decision Records (ADR-0001 … ADR-0014)
+  08-adr/                 Architecture Decision Records (ADR-0001 … ADR-0017)
   09-tokenomics/          Thiết kế chống bot / chống xả (anti-abuse design)
+  10-architecture/        **C4 model L1–L4**, deploy view, dynamic views
+  10-opensource/          Audit open-source: dùng gì, đọc gì, không đụng gì
   gates/                  HITL sign-off P01 … P06 (file để người ký, AI không tự ký)
 prototype/                P02 clickable prototype (static, no build step)
 programs/                 Anchor workspace (spec-only; code bắt đầu sprint S6)
@@ -152,7 +158,21 @@ docs sai schema/lint/link ⇒ **không merge** (fitness function).
 3. [Version Bond curve](docs/05-contracts/tokenomics.md) — tham số curve, phí, vesting-theo-play.
 4. [Roadmap 12 sprint](docs/07-delivery/roadmap.md) — triển khai từng module.
 5. [Gate sign-off P01–P06](docs/gates/README.md) — cái gì cần con người ký, và điều kiện để pass.
+6. [C4 model](docs/10-architecture/c4-model.md) — kiến trúc 4 tầng nếu bạn là dev mới.
+7. [Open-source audit](docs/10-opensource/README.md) — vì sao không fork portal nào.
 
 ---
+
+---
+
+## 7. Quyết định đang chờ (blocking)
+
+| # | Quyết định | Chặn cái gì | ADR |
+|---|---|---|---|
+| 1 | Ai là Product Owner | Không ai ký được gate P01 | — |
+| 2 | Giấy phép game tại VN | GA | [ADR-0011](docs/08-adr/ADR-0011-legal-posture.md) |
+| 3 | **Redis 8 → Valkey, MinIO → R2** | Sprint S1 (dựng hạ tầng) | [ADR-0016](docs/08-adr/ADR-0016-license-compliance.md) |
+| 4 | **Anchor 0.30.1 → 0.32.x** | Sprint S6 (code on-chain đầu tiên) | [ADR-0017](docs/08-adr/ADR-0017-anchor-version.md) |
+| 5 | AGPL `yellowstone-grpc` (G-18) | Sprint S7 (indexer) | [ADR-0016](docs/08-adr/ADR-0016-license-compliance.md) |
 
 *MetaPump · PRD v1.0 · soạn theo AI-Agile-Framework (Gotik Consulting) · 2026-11*

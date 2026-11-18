@@ -42,7 +42,7 @@ Với MetaPump, P01→P03 được chạy **một lần cho platform core** và 
 | P01 | Claude (Projects, system prompt `docs/00-framework/prompts/p01-prd.md`) | GitHub Issues, Notion, Linear | — | System prompt yêu cầu AI **nêu giả định** thay vì hỏi vòng vo; mọi giả định nằm ở PRD §11 |
 | P02 | Claude + v0/Stitch | Figma MCP | Vercel preview, GitHub PR, Chromatic | Prototype tĩnh trong `prototype/` là bản preview của gate P02 |
 | P03 | Claude (spec gen) | Stoplight, Swagger | Prism, MSW, dbdiagram, Redocly CLI | OpenAPI lint + DDL parse là gate tự động |
-| P04 | Claude Code | GitHub, SonarQube | Anchor 0.30, `solana-test-validator`, Trident (fuzzing) | Contract phải qua `anchor test` + fuzz trước khi review người |
+| P04 | Claude Code | GitHub, SonarQube | Anchor 0.32.x, `solana-test-validator`, Trident (fuzzing) | Contract phải qua `anchor test` + fuzz trước khi review người |
 | P05 | Claude (analysis) | Azure Advisor | arc42, C4/Structurizr, OWASP Threat Dragon | STRIDE cho cả off-chain **và** on-chain program |
 | P06 | Claude (IaC gen) | GitHub Actions, ArgoCD | Terraform, Grafana, Prometheus, Tempo | Blue-green cho API; upgrade program qua Squads multisig |
 

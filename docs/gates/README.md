@@ -41,6 +41,6 @@ P02  🟡  prototype đã verify tự động (15/15 màn hình render, 0 button
      còn thiếu usability test với 5 người thật
 P03  🟡  openapi lint pass (0 error), DDL parse pass, 39 bảng khớp DBML
 P04  ⚪  chưa bắt đầu (code bắt đầu S1 off-chain, S6 on-chain)
-P05  🟡  off-chain complete; on-chain chờ audit
+P05  🟡  off-chain complete + C4 L1–L4; chờ ký ADR-0016 (license) & ADR-0017 (Anchor); on-chain chờ audit
 P06  🟡  docs complete; chờ staging soak + rollback drill
 ```
