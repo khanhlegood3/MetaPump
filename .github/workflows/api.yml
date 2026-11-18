@@ -1,0 +1,41 @@
+name: api-contract
+on:
+  pull_request:
+    paths: ['docs/03-api/**', 'docs/02-ux/**', 'docs/04-data/**']
+
+jobs:
+  api-checks:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '22' }
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.11' }
+
+      - name: OpenAPI lint (0 error required)
+        run: npx --yes @redocly/cli@latest lint docs/03-api/openapi.yaml
+
+      - name: OpenAPI parses + operationIds unique
+        run: |
+          node -e "
+          const fs=require('fs');
+          const YAML=require('yaml');
+          const doc=YAML.parse(fs.readFileSync('docs/03-api/openapi.yaml','utf8'));
+          const ids=[];
+          for (const [p,ops] of Object.entries(doc.paths))
+            for (const m of ['get','post','patch','put','delete'])
+              if (ops[m]) { if(!ops[m].operationId) throw new Error('missing operationId '+m+' '+p); ids.push(ops[m].operationId); }
+          const dup=ids.filter((v,i)=>ids.indexOf(v)!==i);
+          if (dup.length) throw new Error('duplicate operationIds: '+dup);
+          console.log(ids.length+' operations, all with unique operationId');
+          "
+
+      - name: Screen → API traceability
+        run: python3 scripts/check_traceability.py
+
+      - name: DDL parses
+        run: python3 -c "import pglast,sys; s=pglast.parse_sql(open('docs/04-data/schema.sql').read()); print(len(s),'statements OK')"
+
+      - name: DBML ↔ SQL table parity
+        run: python3 scripts/check_dbml_parity.py

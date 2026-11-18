@@ -1,0 +1,29 @@
+# Architecture Decision Records
+
+> AI-Agile: *"Every decision is an ADR."* Quyết định nằm ngoài repo (Slack, họp) **không tồn tại**.
+> Mỗi ADR phải có người quyết có tên. ADR chưa ký = `Proposed` và **không** được dùng để justify code đã merge.
+
+| # | Quyết định | Trạng thái | Ảnh hưởng |
+|---|---|---|---|
+| [0001](ADR-0001-modular-phase-loop.md) | Vòng lặp phase theo module, không tuyến tính | Accepted (chờ ký) | Quy trình |
+| [0002](ADR-0002-four-programs.md) | 4 program Solana tách theo vòng đời tiền | Accepted (chờ ký) | On-chain |
+| [0003](ADR-0003-non-custodial.md) | Non-custodial, server không giữ khoá | Accepted (chờ ký) | Bảo mật, pháp lý |
+| [0004](ADR-0004-guest-first.md) | Guest-first, ví là opt-in | Accepted (chờ ký) | UX, tăng trưởng |
+| [0005](ADR-0005-permissioned-launch.md) | Chỉ Silver+ được launch ở GA1 | Accepted (chờ ký) | Go-to-market |
+| [0006](ADR-0006-token2022-extensions.md) | Token-2022: hook + permanent delegate (escrow) | Accepted (chờ ký) | On-chain |
+| [0007](ADR-0007-program-upgrade-policy.md) | Multisig 4/7, timelock 48h, immutable 90 ngày | Accepted (chờ ký) | Bảo mật on-chain |
+| [0008](ADR-0008-redis-streams.md) | Redis Streams thay Kafka | Accepted (chờ ký) | Hạ tầng |
+| [0009](ADR-0009-clickhouse-olap.md) | ClickHouse cho raw event, PG cho tiền | Accepted (chờ ký) | Data |
+| [0010](ADR-0010-rust-indexer.md) | Indexer bằng Rust | Accepted (chờ ký) | Hạ tầng |
+| [0011](ADR-0011-legal-posture.md) | Lập trường pháp lý cho bond | **Proposed — blocking GA** | Pháp lý |
+| [0012](ADR-0012-modular-monolith.md) | Modular monolith trước microservice | Accepted (chờ ký) | Kiến trúc |
+| [0013](ADR-0013-single-region.md) | Single-region, RTO 30' | Accepted (chờ ký) | Vận hành |
+| [0014](ADR-0014-chaos-testing.md) | Chaos thủ công trước GA | Accepted (chờ ký) | Vận hành |
+
+## Cách thêm ADR
+
+1. Copy template ở cuối file bất kỳ.
+2. Số tiếp theo, không tái sử dụng số đã xoá.
+3. Trạng thái: `Proposed` → (review) → `Accepted` / `Rejected` → `Superseded by ADR-xxxx`.
+4. Không sửa ADR đã `Accepted`; tạo ADR mới và supersede.
+5. CI check: mỗi ADR phải được link từ ≥ 1 tài liệu khác (NFR-T-04).

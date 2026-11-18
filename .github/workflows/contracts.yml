@@ -1,0 +1,15 @@
+name: solana-programs
+on:
+  pull_request:
+    paths: ['programs/**', 'docs/05-contracts/**']
+
+jobs:
+  placeholder:
+    # Được bật khi programs/ được tạo ở sprint S6.
+    # Gate đầy đủ: anchor build, anchor test, trident fuzz 1k, no-unwrap grep,
+    # differential test (Rust vs Python model). Xem docs/07-delivery/ci-cd.md §2.
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Not yet implemented (P04 starts at sprint S6)
+        run: echo "programs/ chưa tồn tại — CI contract sẽ bật ở sprint S6"

@@ -1,0 +1,35 @@
+name: prototype
+on:
+  pull_request:
+    paths: ['prototype/**', 'docs/02-ux/**']
+
+jobs:
+  clickable:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '22' }
+
+      - name: Install jsdom
+        run: npm install --no-save jsdom
+
+      - name: Prototype phải chạy được (P02 gate)
+        run: node scripts/check_prototype.mjs
+
+      - name: HTML không được request ra ngoài (Poki parity: offline/incognito-safe)
+        run: |
+          if grep -nE '(src|href)="https?://' prototype/index.html; then
+            echo "❌ Prototype phải self-contained, không CDN/font/analytics ngoài"
+            exit 1
+          fi
+          echo "OK — self-contained"
+
+      - name: JS syntax
+        run: |
+          python3 - <<'PY'
+          import re
+          s = open('prototype/index.html', encoding='utf-8').read()
+          open('/tmp/proto.js','w').write('\n'.join(re.findall(r'<script>(.*?)</script>', s, re.S)))
+          PY
+          node --check /tmp/proto.js

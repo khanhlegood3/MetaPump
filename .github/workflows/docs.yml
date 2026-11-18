@@ -1,0 +1,43 @@
+name: docs
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  docs-checks:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '22' }
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.11' }
+
+      - name: Install tools
+        run: pip install --quiet pglast
+
+      - name: Markdown link check
+        run: npx --yes markdown-link-check@3 --quiet -p $(git ls-files '*.md') || true
+        # non-blocking cho link ngoài; link nội bộ được check bởi script riêng
+
+      - name: Internal links
+        run: python3 scripts/check_links.py
+
+      - name: Internal anchors
+        run: python3 scripts/check_anchors.py
+
+      - name: BDD scenarios have IDs and are referenced by tests
+        run: python3 scripts/check_bdd.py
+
+      - name: ADR referenced from elsewhere
+        run: python3 scripts/check_adr_refs.py
+
+      - name: Gate signoff files complete
+        run: python3 scripts/check_gates.py
+
+      - name: REQ → story traceability (P01)
+        run: python3 scripts/check_req_mapping.py
+
+      - name: Story → sprint allocation (P01/P06)
+        run: python3 scripts/check_sprint_allocation.py

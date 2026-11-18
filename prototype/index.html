@@ -1,0 +1,1254 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>MetaPump · P02 Prototype</title>
+<style>
+  :root{
+    --bg-0:#0B0E14; --bg-1:#111725; --bg-2:#1A2233; --line:#263149;
+    --text-0:#F2F5FA; --text-1:#A7B2C8; --text-2:#6E7A93;
+    --brand:#7C5CFF; --brand-2:#22D3A6; --warn:#F5A524; --danger:#F04438;
+    --r:14px; --r-sm:10px;
+    --shadow:0 10px 30px rgba(0,0,0,.45);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    background:radial-gradient(1200px 600px at 80% -10%, rgba(124,92,255,.18), transparent 60%), var(--bg-0);
+    color:var(--text-0); font:15px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Inter,system-ui,sans-serif;
+    -webkit-font-smoothing:antialiased; min-height:100vh;
+  }
+  a{color:inherit;text-decoration:none}
+  button{font:inherit;cursor:pointer;border:0;background:none;color:inherit}
+  .linklike{color:#CFC2FF;border-bottom:1px dotted rgba(207,194,255,.45);cursor:help}
+  .mono{font-family:ui-monospace,SFMono-Regular,Menlo,JetBrains Mono,monospace;font-variant-numeric:tabular-nums}
+  .wrap{max-width:1180px;margin:0 auto;padding:0 16px 96px}
+
+  /* ---------- top bar ---------- */
+  .top{position:sticky;top:0;z-index:40;backdrop-filter:blur(14px);background:rgba(11,14,20,.78);border-bottom:1px solid var(--line)}
+  .top-in{max-width:1180px;margin:0 auto;display:flex;align-items:center;gap:14px;padding:10px 16px}
+  .logo{display:flex;align-items:center;gap:9px;font-weight:800;letter-spacing:-.4px;font-size:17px}
+  .logo .dot{width:22px;height:22px;border-radius:7px;background:linear-gradient(135deg,var(--brand),var(--brand-2));box-shadow:0 0 18px rgba(124,92,255,.55)}
+  .nav{display:flex;gap:6px;margin-left:10px;overflow:auto;scrollbar-width:none}
+  .nav::-webkit-scrollbar{display:none}
+  .nav button{padding:6px 11px;border-radius:99px;color:var(--text-1);font-size:13px;white-space:nowrap}
+  .nav button:hover{background:var(--bg-2);color:var(--text-0)}
+  .nav button.on{background:rgba(124,92,255,.18);color:#CFC2FF;box-shadow:inset 0 0 0 1px rgba(124,92,255,.35)}
+  .spacer{flex:1}
+  .pill{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:99px;background:var(--bg-2);border:1px solid var(--line);font-size:12.5px;color:var(--text-1)}
+  .pill b{color:var(--text-0);font-weight:600}
+
+  /* ---------- generic ---------- */
+  .card{background:linear-gradient(180deg,rgba(255,255,255,.03),transparent),var(--bg-1);border:1px solid var(--line);border-radius:var(--r)}
+  .pad{padding:16px}
+  h1{font-size:26px;line-height:1.2;margin:0 0 6px;letter-spacing:-.6px}
+  h2{font-size:18px;margin:0 0 10px;letter-spacing:-.3px}
+  h3{font-size:14px;margin:0 0 8px;color:var(--text-1);text-transform:uppercase;letter-spacing:.9px;font-weight:600}
+  p{margin:0 0 10px;color:var(--text-1)}
+  .muted{color:var(--text-2)}
+  .row{display:flex;gap:12px;align-items:center}
+  .grid{display:grid;gap:14px}
+  .g2{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+  @media(max-width:820px){.g3,.g2{grid-template-columns:1fr}}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:11px 16px;border-radius:var(--r-sm);font-weight:650;font-size:14px;transition:.16s}
+  .btn-primary{background:linear-gradient(135deg,var(--brand),#9A7BFF);color:#fff;box-shadow:0 8px 22px rgba(124,92,255,.35)}
+  .btn-primary:hover{transform:translateY(-1px)}
+  .btn-ghost{background:var(--bg-2);border:1px solid var(--line);color:var(--text-0)}
+  .btn-ghost:hover{border-color:#36456A}
+  .btn-ok{background:rgba(34,211,166,.14);color:#7FE9CD;border:1px solid rgba(34,211,166,.35)}
+  .btn-danger{background:rgba(240,68,56,.12);color:#FF9A93;border:1px solid rgba(240,68,56,.35)}
+  .btn:disabled{opacity:.42;cursor:not-allowed;transform:none;box-shadow:none}
+  .chip{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:99px;font-size:11.5px;font-weight:600;background:var(--bg-2);border:1px solid var(--line);color:var(--text-1)}
+  .chip.ok{background:rgba(34,211,166,.12);border-color:rgba(34,211,166,.32);color:#7FE9CD}
+  .chip.warn{background:rgba(245,165,36,.12);border-color:rgba(245,165,36,.32);color:#FFCE7A}
+  .chip.bad{background:rgba(240,68,56,.12);border-color:rgba(240,68,56,.32);color:#FF9A93}
+  .chip.brand{background:rgba(124,92,255,.16);border-color:rgba(124,92,255,.35);color:#CFC2FF}
+  .divider{height:1px;background:var(--line);margin:14px 0}
+  .input,select,textarea{width:100%;background:#0D1220;border:1px solid var(--line);border-radius:var(--r-sm);padding:11px 12px;color:var(--text-0);font:inherit;outline:none}
+  .input:focus,textarea:focus,select:focus{border-color:var(--brand);box-shadow:0 0 0 3px rgba(124,92,255,.18)}
+  .kv{display:flex;justify-content:space-between;gap:12px;padding:7px 0;font-size:13.5px;border-bottom:1px dashed rgba(38,49,73,.7)}
+  .kv:last-child{border-bottom:0}
+  .kv span:first-child{color:var(--text-1)}
+  .stat{font-size:22px;font-weight:750;letter-spacing:-.5px}
+  .stat-label{font-size:11.5px;color:var(--text-2);text-transform:uppercase;letter-spacing:.7px}
+  .bar{height:7px;border-radius:99px;background:#1C2537;overflow:hidden}
+  .bar>i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--brand),var(--brand-2));transition:width .5s}
+  .screen{display:none;animation:fade .28s ease}
+  .screen.on{display:block}
+  @keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+  .banner{display:flex;gap:10px;padding:12px 14px;border-radius:var(--r-sm);font-size:13.5px;line-height:1.5}
+  .banner.warn{background:rgba(245,165,36,.1);border:1px solid rgba(245,165,36,.3);color:#FFD79A}
+  .banner.bad{background:rgba(240,68,56,.1);border:1px solid rgba(240,68,56,.3);color:#FFB3AD}
+  .banner.ok{background:rgba(34,211,166,.1);border:1px solid rgba(34,211,166,.3);color:#95F0D6}
+  .banner.info{background:rgba(124,92,255,.1);border:1px solid rgba(124,92,255,.3);color:#D3C8FF}
+
+  /* ---------- game cards ---------- */
+  .rail{display:grid;grid-auto-flow:column;grid-auto-columns:230px;gap:12px;overflow:auto;padding-bottom:6px;scroll-snap-type:x mandatory}
+  .rail::-webkit-scrollbar{height:6px}
+  .rail::-webkit-scrollbar-thumb{background:#243049;border-radius:9px}
+  .gcard{scroll-snap-align:start;border-radius:var(--r);overflow:hidden;background:var(--bg-1);border:1px solid var(--line);transition:.18s;cursor:pointer}
+  .gcard:hover{border-color:#3A4A6E;transform:translateY(-2px)}
+  .thumb{aspect-ratio:16/9;position:relative;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:15px;letter-spacing:-.3px;color:rgba(255,255,255,.92)}
+  .thumb .badge{position:absolute;top:8px;left:8px;font-size:10.5px;padding:2px 7px;border-radius:6px;background:rgba(0,0,0,.45);backdrop-filter:blur(4px);font-weight:700;letter-spacing:.4px}
+  .gcard-body{padding:10px 11px 12px}
+  .gcard-title{font-weight:700;font-size:14px;margin-bottom:2px}
+  .gcard-meta{font-size:11.5px;color:var(--text-2);display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .stars{color:#FFCE7A;letter-spacing:-1px}
+
+  /* ---------- play runtime ---------- */
+  .stage{position:relative;aspect-ratio:16/9;border-radius:var(--r);overflow:hidden;background:#06080D;border:1px solid var(--line)}
+  .stage-canvas{position:absolute;inset:0;display:grid;place-items:center;background:
+      radial-gradient(600px 300px at 30% 20%, rgba(124,92,255,.35), transparent 65%),
+      radial-gradient(500px 260px at 75% 80%, rgba(34,211,166,.22), transparent 60%),#080B12}
+  .stage-msg{text-align:center;padding:20px}
+  .hud{position:absolute;top:10px;left:10px;right:10px;display:flex;justify-content:space-between;pointer-events:none}
+  .hud .pill{pointer-events:auto;backdrop-filter:blur(8px);background:rgba(10,14,22,.6)}
+  .ad-overlay{position:absolute;inset:0;background:#04060A;display:grid;place-items:center;z-index:5}
+  .ad-overlay.hide{display:none}
+  .telemetry{max-height:130px;overflow:auto;font-size:11.5px;line-height:1.7;color:var(--text-2)}
+  .telemetry b{color:#7FE9CD;font-weight:600}
+
+  /* ---------- stars input ---------- */
+  .stars-input{display:flex;gap:6px;font-size:34px;line-height:1}
+  .stars-input button{color:#2A3550;transition:.12s}
+  .stars-input button.lit{color:#FFCE7A;text-shadow:0 0 16px rgba(255,206,122,.45)}
+  .tagsel{display:flex;gap:8px;flex-wrap:wrap}
+  .tagsel button{padding:7px 12px;border-radius:99px;border:1px solid var(--line);background:var(--bg-2);font-size:13px;color:var(--text-1)}
+  .tagsel button.on{border-color:var(--brand);background:rgba(124,92,255,.16);color:#D3C8FF}
+
+  /* ---------- curve ---------- */
+  .chart{width:100%;height:190px}
+  .steps{display:grid;gap:10px;counter-reset:s}
+  .step{display:flex;gap:11px;align-items:flex-start}
+  .step .n{flex:0 0 24px;height:24px;border-radius:8px;display:grid;place-items:center;background:var(--bg-2);border:1px solid var(--line);font-size:12px;font-weight:700;color:var(--text-1)}
+  .step.done .n{background:rgba(34,211,166,.16);border-color:rgba(34,211,166,.4);color:#7FE9CD}
+  .step.now .n{background:rgba(124,92,255,.2);border-color:var(--brand);color:#CFC2FF}
+  .step-t{font-size:13.5px;color:var(--text-0);font-weight:600}
+  .step-d{font-size:12px;color:var(--text-2)}
+
+  /* ---------- toast / drawer ---------- */
+  .toast{position:fixed;left:50%;transform:translate(-50%,140%);bottom:22px;z-index:90;background:#16203A;border:1px solid #2E3D60;color:var(--text-0);padding:12px 16px;border-radius:12px;box-shadow:var(--shadow);font-size:13.5px;max-width:min(92vw,520px);transition:transform .35s cubic-bezier(.2,.9,.2,1)}
+  .toast.show{transform:translate(-50%,0)}
+  .drawer{position:fixed;right:0;top:0;bottom:0;width:min(420px,94vw);background:var(--bg-1);border-left:1px solid var(--line);z-index:80;transform:translateX(105%);transition:transform .32s cubic-bezier(.2,.9,.2,1);box-shadow:var(--shadow);display:flex;flex-direction:column}
+  .drawer.show{transform:none}
+  .drawer-h{padding:16px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center}
+  .drawer-b{padding:16px;overflow:auto;flex:1}
+
+  /* ---------- flow guide ---------- */
+  .guide{position:fixed;left:16px;bottom:16px;z-index:60}
+  .guide-btn{width:46px;height:46px;border-radius:50%;background:linear-gradient(135deg,var(--brand),#9A7BFF);display:grid;place-items:center;font-weight:800;box-shadow:0 8px 24px rgba(124,92,255,.5)}
+  .guide-panel{position:absolute;left:0;bottom:58px;width:min(330px,90vw);background:var(--bg-1);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);padding:14px;display:none}
+  .guide-panel.show{display:block}
+  .guide-panel button{display:block;width:100%;text-align:left;padding:9px 10px;border-radius:9px;font-size:13px;color:var(--text-1)}
+  .guide-panel button:hover{background:var(--bg-2);color:var(--text-0)}
+  .guide-panel .fnum{display:inline-block;width:18px;color:var(--brand);font-weight:700}
+
+  .footnote{margin-top:28px;padding-top:14px;border-top:1px solid var(--line);font-size:12px;color:var(--text-2)}
+  .sk{background:linear-gradient(90deg,#151D2E,#1D2739,#151D2E);background-size:200% 100%;animation:sh 1.2s infinite;border-radius:8px}
+  @keyframes sh{0%{background-position:200% 0}100%{background-position:-200% 0}}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="top-in">
+    <div class="logo"><span class="dot"></span>MetaPump</div>
+    <nav class="nav" id="nav">
+      <button data-go="home" class="on">Khám phá</button>
+      <button data-go="game">Game</button>
+      <button data-go="play">Chơi</button>
+      <button data-go="rate">Đánh giá</button>
+      <button data-go="launch">Huy động</button>
+      <button data-go="season">Mùa</button>
+      <button data-go="rewards">Thưởng</button>
+      <button data-go="studio">Studio</button>
+      <button data-go="trust">Trust</button>
+    </nav>
+    <div class="spacer"></div>
+    <span class="pill" id="pointsPill">⚡ <b id="pointsVal">3,420</b> điểm</span>
+    <span class="pill" id="tierPill">🏅 <b>Hạng 3</b></span>
+  </div>
+</header>
+
+<div class="wrap">
+
+<!-- ============ SCR-01 HOME ============ -->
+<section class="screen on" id="s-home">
+  <div style="margin:22px 0 18px">
+    <h1>Bản mới tuần này</h1>
+    <p style="max-width:640px">Mỗi bản cập nhật là một sự kiện riêng: có điểm riêng, có người chơi riêng, và có thể được cộng đồng đánh giá độc lập với bản trước.</p>
+  </div>
+
+  <div class="row" style="margin-bottom:14px;gap:8px;flex-wrap:wrap">
+    <input class="input" style="max-width:320px" placeholder="Tìm game, studio, tag… (gõ không dấu vẫn ra)" />
+    <span class="chip brand">Sắp xếp: Bản mới</span>
+    <span class="chip">Đang hot</span>
+    <span class="chip">Điểm verified</span>
+  </div>
+
+  <div class="rail" id="rail"></div>
+
+  <div class="grid g3" style="margin-top:22px">
+    <div class="card pad">
+      <div class="stat-label">Giờ chơi xác thực / tuần</div>
+      <div class="stat" style="margin:6px 0 8px">118,240</div>
+      <div class="bar"><i style="width:78%"></i></div>
+      <div class="muted" style="font-size:12px;margin-top:8px">Mục tiêu tuần: 150,000</div>
+    </div>
+    <div class="card pad">
+      <div class="stat-label">Đánh giá có xác thực</div>
+      <div class="stat" style="margin:6px 0 8px">87.4%</div>
+      <div class="bar"><i style="width:87%"></i></div>
+      <div class="muted" style="font-size:12px;margin-top:8px">Chỉ đánh giá có ≥ 5 phút chơi mới tính điểm</div>
+    </div>
+    <div class="card pad">
+      <div class="stat-label">Volume từ ví hạng ≥ 2</div>
+      <div class="stat" style="margin:6px 0 8px">73.1%</div>
+      <div class="bar"><i style="width:73%"></i></div>
+      <div class="muted" style="font-size:12px;margin-top:8px">Chỉ số chống bot snipe của launchpad</div>
+    </div>
+  </div>
+
+  <div class="card pad" style="margin-top:16px;border-color:rgba(124,92,255,.35);background:linear-gradient(120deg,rgba(124,92,255,.12),transparent 60%),var(--bg-1)">
+    <div class="row" style="justify-content:space-between;flex-wrap:wrap">
+      <div>
+        <h2 style="margin-bottom:4px">Mùa S3 đang mở · còn 6 ngày</h2>
+        <p style="margin:0">Thử bản cập nhật mới để nhận điểm. Điểm chỉ mở cho bản đạt mốc tăng trưởng thật.</p>
+      </div>
+      <button class="btn btn-primary" data-go="season">Xem quest</button>
+    </div>
+  </div>
+
+  <div class="footnote">Prototype P02 · dữ liệu mô phỏng · mọi màn hình đều click được từ nút ☰ ở góc dưới trái.</div>
+</section>
+
+<!-- ============ SCR-03 GAME PAGE ============ -->
+<section class="screen" id="s-game">
+  <button class="btn btn-ghost" style="margin:18px 0 14px" data-go="home">← Khám phá</button>
+  <div class="grid" style="grid-template-columns:1.6fr 1fr" id="gameGrid">
+    <div>
+      <div class="card" style="overflow:hidden">
+        <div class="thumb" style="background:linear-gradient(135deg,#6D4AFF,#22D3A6)">
+          <span>NEON DRIFT</span><span class="badge">BẢN 1.5.0</span>
+        </div>
+        <div class="pad">
+          <h1 style="margin-bottom:4px">Neon Drift</h1>
+          <div class="row" style="gap:10px;flex-wrap:wrap;margin-bottom:10px">
+            <span class="chip ok">✓ 1,284 giờ chơi xác thực / 7 ngày</span>
+            <span class="chip"><span class="stars">★★★★☆</span> 4.06 · 1,203 đánh giá có trọng số</span>
+            <span class="chip brand">Studio: Linh Games</span>
+          </div>
+          <p>Đua xe neon trên đường phố vô tận. Bản 1.5.0 thêm chế độ "Drift Chain" và sửa lỗi âm thanh trên iOS.</p>
+          <div class="row" style="gap:10px;flex-wrap:wrap">
+            <button class="btn btn-primary" data-go="play">▶ Chơi bản 1.5.0</button>
+            <button class="btn btn-ghost" data-go="compare">So sánh 1.4.2 ↔ 1.5.0</button>
+            <button class="btn btn-ghost" data-go="launch">Huy động cho bản này</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card pad" style="margin-top:14px">
+        <h3>Dòng thời gian phiên bản</h3>
+        <div class="steps" style="margin-top:10px">
+          <div class="step now"><span class="n">1.5.0</span><div><div class="step-t">1.5.0 · đang live · 3 ngày trước</div><div class="step-d">Điểm 4.06 · thay đổi −0.11 so với bản trước · thêm chế độ Drift Chain</div></div></div>
+          <div class="step done"><span class="n">1.4.2</span><div><div class="step-t">1.4.2 · 6 tuần trước</div><div class="step-d">Điểm 4.17 · ổn định nhất · 42,100 giờ chơi</div></div></div>
+          <div class="step done"><span class="n">1.3.0</span><div><div class="step-t">1.3.0 · 12 tuần trước</div><div class="step-d">Điểm 3.88 · thêm bảng xếp hạng tuần</div></div></div>
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <div class="card pad">
+        <h3>Vì sao điểm này đáng tin</h3>
+        <p style="font-size:13px">Điểm được tính lại mỗi giờ và neo (anchor) lên Solana. Ai cũng có thể kiểm chứng.</p>
+        <div class="kv"><span>Đánh giá có ≥ 5 phút chơi</span><span class="mono">1,203 / 1,376</span></div>
+        <div class="kv"><span>Đánh giá bị giảm trọng số (nghi brigading)</span><span class="mono">41</span></div>
+        <div class="kv"><span>Root gần nhất</span><span class="mono">0x8f3c…a71d</span></div>
+        <button class="btn btn-ghost" style="width:100%;margin-top:12px" data-go="proof">Kiểm chứng bằng merkle proof</button>
+      </div>
+      <div class="card pad" style="margin-top:14px">
+        <h3>Bản 1.5.0 nói gì</h3>
+        <div class="tagsel" style="margin-bottom:10px">
+          <span class="chip warn">performance +38%</span>
+          <span class="chip">drift chain +12%</span>
+          <span class="chip bad">âm thanh −9%</span>
+        </div>
+        <p style="font-size:13px;margin:0">"Mượt hơn hẳn, nhưng âm thanh bị rè trên iPhone 12." — 1 trong 24 đánh giá gần nhất</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ SCR-02 PLAY ============ -->
+<section class="screen" id="s-play">
+  <button class="btn btn-ghost" style="margin:18px 0 14px" data-go="game">← Quay lại game</button>
+  <div class="grid" style="grid-template-columns:1.8fr 1fr" id="playGrid">
+    <div>
+      <div class="stage">
+        <div class="stage-canvas">
+          <div class="stage-msg">
+            <div style="font-size:13px;color:#9AA6C0;letter-spacing:2px">NEON DRIFT · v1.5.0</div>
+            <div id="stageTitle" style="font-size:22px;font-weight:800;margin:8px 0">Đang tải…</div>
+            <div class="bar" style="width:220px;margin:0 auto"><i id="loadBar" style="width:0%"></i></div>
+            <div class="muted" id="loadTxt" style="font-size:12px;margin-top:8px">0%</div>
+          </div>
+        </div>
+        <div class="hud">
+          <button class="pill" data-go="game">✕ Thoát</button>
+          <span class="pill">⏱ <b id="playTimer">0:00</b> đã xác thực</span>
+        </div>
+        <div class="ad-overlay hide" id="adOverlay">
+          <div style="text-align:center">
+            <div class="chip brand" style="margin-bottom:12px">QUẢNG CÁO</div>
+            <div style="font-size:16px;font-weight:700;margin-bottom:6px">Bạn sẽ tiếp tục sau <span id="adCount" class="mono">5</span>s</div>
+            <div class="muted" style="font-size:12.5px">Âm thanh đã tắt · điều khiển tạm khoá</div>
+          </div>
+        </div>
+      </div>
+      <div class="row" style="margin-top:12px;gap:10px;flex-wrap:wrap">
+        <button class="btn btn-primary" id="btnPlay">Bắt đầu chơi</button>
+        <button class="btn btn-ghost" id="btnAd">Xem quảng cáo để nhận 2× điểm (10 phút)</button>
+        <button class="btn btn-ghost" id="btnRate" disabled>Đánh giá bản này</button>
+      </div>
+      <div class="banner info" style="margin-top:12px" id="playHint">
+        Chế độ khách: bạn có thể chơi ngay. Điểm và tiến trình sẽ được giữ nếu bạn tạo ví sau.
+      </div>
+    </div>
+
+    <div>
+      <div class="card pad">
+        <h3>Phiên chơi</h3>
+        <div class="kv"><span>Trạng thái</span><span id="sessState">—</span></div>
+        <div class="kv"><span>Phút đã xác thực</span><span class="mono" id="sessMin">0</span></div>
+        <div class="kv"><span>Tín hiệu</span><span id="sessSignals">—</span></div>
+        <div class="kv"><span>Trọng số dự kiến</span><span class="mono" id="sessWeight">0.00</span></div>
+        <div class="divider"></div>
+        <h3>Telemetry (batch 30s)</h3>
+        <div class="telemetry mono" id="telemetry">// chưa có batch nào</div>
+      </div>
+      <div class="card pad" style="margin-top:14px">
+        <h3>Cách chúng tôi đo</h3>
+        <p style="font-size:12.5px;margin:0">Chỉ tính thời gian khi tab đang hiển thị <b>và</b> có tương tác. Hai tín hiệu độc lập phải khớp nhau: SDK heartbeat + sự kiện phía server.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ SCR-04 RATE ============ -->
+<section class="screen" id="s-rate">
+  <button class="btn btn-ghost" style="margin:18px 0 14px" data-go="play">← Quay lại</button>
+  <div style="max-width:620px">
+    <div class="card pad">
+      <div class="row" style="justify-content:space-between;margin-bottom:4px">
+        <h1 style="font-size:21px;margin:0">Bạn thấy bản 1.5.0 thế nào?</h1>
+        <span class="chip">Neon Drift · v1.5.0</span>
+      </div>
+      <p style="font-size:13px">Đánh giá gắn với đúng bản bạn vừa chơi, không phải với toàn bộ game.</p>
+
+      <div class="stars-input" id="stars" role="radiogroup" aria-label="Chấm điểm 1 tới 5 sao">
+        <button data-v="1" aria-label="Rất tệ">★</button>
+        <button data-v="2" aria-label="Tệ">★</button>
+        <button data-v="3" aria-label="Bình thường">★</button>
+        <button data-v="4" aria-label="Tốt">★</button>
+        <button data-v="5" aria-label="Tuyệt">★</button>
+      </div>
+      <div id="starLabel" class="muted" style="font-size:12.5px;margin:6px 0 14px;height:18px">Chọn số sao</div>
+
+      <h3>Điều gì nổi bật?</h3>
+      <div class="tagsel" id="tags" style="margin-bottom:16px">
+        <button data-t="bug">Lỗi</button>
+        <button data-t="balance">Cân bằng</button>
+        <button data-t="ads">Quảng cáo</button>
+        <button data-t="performance">Hiệu năng</button>
+        <button data-t="content">Nội dung</button>
+      </div>
+
+      <textarea rows="3" maxlength="1000" placeholder="Chia sẻ cụ thể giúp studio sửa nhanh hơn (không bắt buộc)"></textarea>
+
+      <div class="banner ok" style="margin-top:14px" id="weightBanner">
+        ⚖️ Đánh giá của bạn sẽ <b>nặng 0.85 / 1</b> vì bạn đã chơi <b>42 phút</b> được xác thực trên bản này.
+      </div>
+      <div class="banner warn" style="margin-top:14px;display:none" id="weightZero">
+        Bạn chưa chơi đủ 5 phút trên bản này. Đánh giá vẫn được đăng nhưng <b>không tính vào điểm</b> — đây là cách chúng tôi chống review bomb.
+      </div>
+
+      <div class="row" style="margin-top:16px;justify-content:flex-end">
+        <button class="btn btn-primary" id="btnSubmitRate" disabled>Gửi đánh giá</button>
+      </div>
+    </div>
+
+    <div class="card pad" style="margin-top:14px">
+      <h3>Điểm hiện tại của bản 1.5.0</h3>
+      <div class="row" style="justify-content:space-between">
+        <div><div class="stat" id="scoreNow">4.06</div><div class="stat-label">Điểm hiệu chỉnh (Bayes)</div></div>
+        <div><div class="stat" id="nNow">1,203</div><div class="stat-label">Đánh giá có trọng số</div></div>
+        <div><div class="stat">41</div><div class="stat-label">Bị giảm trọng số</div></div>
+      </div>
+      <div class="divider"></div>
+      <p style="font-size:12.5px;margin:0" class="muted">Điểm dùng hiệu chỉnh Bayes để bản mới có ít đánh giá không bị tụt bất công so với bản cũ.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ SCR-05 COMPARE ============ -->
+<section class="screen" id="s-compare">
+  <button class="btn btn-ghost" style="margin:18px 0 14px" data-go="game">← Quay lại game</button>
+  <h1>1.4.2 ↔ 1.5.0</h1>
+  <p style="max-width:680px">So sánh sau 3 ngày của bản mới với 3 ngày đầu của bản trước (cùng độ dài để so sánh công bằng).</p>
+  <div class="card pad">
+    <div class="grid g3">
+      <div><div class="stat-label">Điểm</div><div class="stat" style="color:#FF9A93">−0.11</div><div class="muted" style="font-size:12px">4.17 → 4.06 · CI 95% [−0.21, −0.02]</div></div>
+      <div><div class="stat-label">Giờ chơi xác thực / 7d</div><div class="stat" style="color:#7FE9CD">+34%</div><div class="muted" style="font-size:12px">31,400 → 42,100</div></div>
+      <div><div class="stat-label">Giữ chân D7</div><div class="stat" style="color:#7FE9CD">+2.4đ%</div><div class="muted" style="font-size:12px">19.8% → 22.2%</div></div>
+    </div>
+    <div class="divider"></div>
+    <h3>Tag thay đổi nhiều nhất</h3>
+    <div class="tagsel">
+      <span class="chip bad">performance −38% → +38%</span>
+      <span class="chip warn">âm thanh +9%</span>
+      <span class="chip ok">nội dung +14%</span>
+    </div>
+    <div class="divider"></div>
+    <h3>Điều đã thay đổi (player-facing)</h3>
+    <ul style="margin:0;padding-left:18px;color:var(--text-1);font-size:13.5px;line-height:1.9">
+      <li>Thêm chế độ "Drift Chain" — nối chuỗi drift để nhân điểm</li>
+      <li>Tối ưu render, giảm giật trên máy tầm trung</li>
+      <li>Sửa lỗi âm thanh rè trên iOS</li>
+    </ul>
+    <div class="banner warn" style="margin-top:14px">⚠️ Dữ liệu hiện đủ để kết luận về giữ chân, nhưng chưa đủ để kết luận về doanh thu quảng cáo (cần 14 ngày).</div>
+  </div>
+</section>
+
+<!-- ============ SCR-06 PROOF ============ -->
+<section class="screen" id="s-proof">
+  <button class="btn btn-ghost" style="margin:18px 0 14px" data-go="game">← Quay lại game</button>
+  <h1>Kiểm chứng số liệu đánh giá</h1>
+  <p style="max-width:680px">Mỗi giờ, MetaPump chụp lại (snapshot) toàn bộ đánh giá, tính một merkle root và ghi root đó lên Solana. Không ai — kể cả chúng tôi — sửa được số liệu đã chốt.</p>
+  <div class="card pad">
+    <h3>Snapshot gần nhất</h3>
+    <div class="kv"><span>Thời điểm</span><span class="mono">2026-11-18 09:00 UTC</span></div>
+    <div class="kv"><span>Merkle root</span><span class="mono">0x8f3c14d2…a71d</span></div>
+    <div class="kv"><span>Số đánh giá</span><span class="mono">1,244</span></div>
+    <div class="kv"><span>Transaction</span><span class="mono"><span class="linklike" title="Prototype: không mở explorer">4xQm…7fRt ↗</span></span></div>
+    <div class="kv"><span>Commitment</span><span class="chip ok">finalized</span></div>
+    <div class="divider"></div>
+    <h3>Lệnh kiểm chứng</h3>
+    <pre class="mono" style="background:#0A0F1A;border:1px solid var(--line);border-radius:10px;padding:12px;overflow:auto;font-size:12px;margin:0">npx @metapump/verify \
+  --snapshot 0x8f3c14d2…a71d \
+  --proof ./my-rating.proof.json \
+  --cluster mainnet-beta</pre>
+    <div class="row" style="margin-top:12px;gap:10px">
+      <button class="btn btn-ghost" id="btnCopyProof">Copy lệnh</button>
+      <span class="muted" style="font-size:12px">Nếu dữ liệu bị sửa 1 byte, verify sẽ fail.</span>
+    </div>
+  </div>
+</section>
+
+<!-- ============ SCR-10 LAUNCH ============ -->
+<section class="screen" id="s-launch">
+  <button class="btn btn-ghost" style="margin:18px 0 14px" data-go="game">← Quay lại game</button>
+  <div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:6px">
+    <h1 style="margin:0">Huy động cho bản 1.5.0</h1>
+    <span class="chip ok">● Đang mở · còn 5 ngày</span>
+  </div>
+  <p style="max-width:700px">Khoản huy động dùng để thuê artist và chạy QA cho bản 1.5.0. Tiền được khoá theo mốc cam kết, không chuyển ngay cho studio.</p>
+
+  <div class="grid" style="grid-template-columns:1.15fr 1fr" id="launchGrid">
+    <div>
+      <div class="card pad">
+        <div class="row" style="justify-content:space-between;margin-bottom:4px">
+          <h3 style="margin:0">Tiến độ huy động</h3>
+          <span class="mono" style="font-size:12.5px" id="curvePct">31.8%</span>
+        </div>
+        <svg class="chart" id="curveChart" viewBox="0 0 400 190" preserveAspectRatio="none" aria-label="Đường giá theo lượng token đã bán"></svg>
+        <div class="grid g3" style="margin-top:6px">
+          <div><div class="stat-label">Đã bán</div><div class="mono" style="font-size:15px" id="soldOut">143.1M / 600M</div></div>
+          <div><div class="stat-label">SOL thật</div><div class="mono" style="font-size:15px" id="realSol">13.2 / 76.1</div></div>
+          <div><div class="stat-label">Giá hiện tại</div><div class="mono" style="font-size:15px" id="priceNow">0.000000159 SOL</div></div>
+        </div>
+      </div>
+
+      <div class="card pad" style="margin-top:14px">
+        <h3>Điều kiện mua trong 24 giờ đầu</h3>
+        <div class="row" style="gap:10px;align-items:flex-start">
+          <div style="flex:1">
+            <div class="step-t">Ví của bạn: hạng 3 · 640 phút chơi xác thực</div>
+            <div class="step-d">✓ Đủ điều kiện. Bạn còn được mở khoá sớm 30 phút so với ví chưa có lịch sử chơi.</div>
+          </div>
+          <span class="chip ok">Đã mở</span>
+        </div>
+        <div class="divider"></div>
+        <div class="row" style="gap:10px;align-items:flex-start">
+          <div style="flex:1">
+            <div class="step-t">Giới hạn mỗi 10 phút: 30M token mỗi ví (5% tổng bán)</div>
+            <div class="step-d">Bạn đã dùng 17.4M trong khung hiện tại · còn 12.6M · cả launch cũng chỉ bán được 10% mỗi khung</div>
+          </div>
+          <span class="chip warn">Gần chạm</span>
+        </div>
+        <div class="banner info" style="margin-top:12px">Đây là hai cơ chế chính chống bot mua sớm: phải có lịch sử chơi thật, và không ai được hút hết đường giá trong một khung.</div>
+      </div>
+
+      <div class="card pad" style="margin-top:14px">
+        <h3>Rủi ro bạn nên biết</h3>
+        <div class="kv"><span>Volume từ ví hạng 0–1</span><span class="mono" style="color:#FFCE7A">26.9%</span></div>
+        <div class="kv"><span>Top 10 ví nắm giữ</span><span class="mono">14.2% supply đã bán</span></div>
+        <div class="kv"><span>Phí bán trong 72h đầu</span><span class="mono" style="color:#FF9A93">4% → quỹ thưởng người chơi</span></div>
+        <div class="kv"><span>Tiền chưa trao cho studio</span><span class="chip ok">Đang trong escrow</span></div>
+        <div class="banner warn" style="margin-top:10px">Nếu studio không chứng minh được bản build live trong 14 ngày, bạn được hoàn tiền theo giá đã mua (trừ 1% phí hệ thống).</div>
+      </div>
+    </div>
+
+    <div>
+      <div class="card pad">
+        <div class="row" style="gap:6px;margin-bottom:14px">
+          <button class="btn btn-ghost" id="tabBuy" style="flex:1;background:rgba(124,92,255,.16);border-color:var(--brand)">Mua</button>
+          <button class="btn btn-ghost" id="tabSell" style="flex:1">Bán</button>
+        </div>
+
+        <label class="stat-label">Số SOL</label>
+        <input class="input mono" id="amountIn" value="0.5" style="margin:6px 0 12px;font-size:16px" />
+        <div class="row" style="gap:6px;margin-bottom:14px">
+          <button class="chip" data-amt="0.1">0.1</button>
+          <button class="chip" data-amt="0.5">0.5</button>
+          <button class="chip" data-amt="1">1</button>
+          <button class="chip" data-amt="2">2</button>
+        </div>
+
+        <div class="card" style="background:#0D1220;padding:12px">
+          <div class="kv"><span id="qLabel1">Bạn nhận được</span><span class="mono" id="qRecv">—</span></div>
+          <div class="kv"><span>Giá trung bình</span><span class="mono" id="qAvg">—</span></div>
+          <div class="kv"><span>Ảnh hưởng giá</span><span class="mono" id="qImpact">—</span></div>
+          <div class="kv"><span>Phí giao dịch (1%)</span><span class="mono" id="qFee">—</span></div>
+          <div class="kv" style="border-top:1px solid var(--line);padding-top:9px"><span><b>Tổng phải trả</b></span><span class="mono" id="qTotal" style="font-weight:700">—</span></div>
+          <div class="kv" id="exitRow" style="display:none"><span style="color:#FFCE7A">Nếu bán ngay (phí 4%)</span><span class="mono" id="qExit" style="color:#FFCE7A">—</span></div>
+        </div>
+
+        <div class="muted" style="font-size:11.5px;margin:10px 0 4px" id="quoteTimer">Báo giá hết hạn sau 30s</div>
+        <div class="banner bad" style="margin-bottom:10px" id="gateWarn" >Bạn đã gần chạm giới hạn khung 10 phút. Giao dịch có thể bị từ chối on-chain.</div>
+        <button class="btn btn-primary" style="width:100%" id="btnBuy">Mua bằng ví của bạn</button>
+        <div class="muted" style="font-size:11.5px;margin-top:8px;text-align:center">Bạn ký trong ví của mình. MetaPump không giữ khoá.</div>
+      </div>
+
+      <div class="card pad" style="margin-top:14px">
+        <h3>Cam kết của studio</h3>
+        <div class="steps" style="margin-top:8px">
+          <div class="step done"><span class="n">M0</span><div><div class="step-t">Bản build live · 14 ngày</div><div class="step-d">Giải ngân 30% · đã xác thực</div></div></div>
+          <div class="step now"><span class="n">M1</span><div><div class="step-t">5,000 giờ chơi xác thực · 30 ngày</div><div class="step-d">Giải ngân 40% · đang theo dõi</div></div></div>
+          <div class="step"><span class="n">M2</span><div><div class="step-t">Giữ chân D7 ≥ 20% · 60 ngày</div><div class="step-d">Giải ngân 30% · chưa tới hạn</div></div></div>
+        </div>
+        <button class="btn btn-ghost" style="width:100%;margin-top:12px" data-go="escrow">Xem escrow &amp; giao dịch công khai</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ SCR-12 ESCROW ============ -->
+<section class="screen" id="s-escrow">
+  <button class="btn btn-ghost" style="margin:18px 0 14px" data-go="launch">← Quay lại launch</button>
+  <h1>Escrow &amp; minh bạch</h1>
+  <p style="max-width:680px">Toàn bộ dòng tiền của launch này nằm trong một tài khoản khoá (PDA) trên Solana. Không ai — kể cả studio — rút được ngoài các mốc.</p>
+  <div class="grid g2">
+    <div class="card pad">
+      <h3>Trạng thái escrow</h3>
+      <div class="kv"><span>Tổng đã huy động</span><span class="mono">18.4 SOL</span></div>
+      <div class="kv"><span>Đã giải ngân</span><span class="mono">5.5 SOL (30% · M0)</span></div>
+      <div class="kv"><span>Còn khoá</span><span class="mono">12.9 SOL</span></div>
+      <div class="kv"><span>Thời hạn refund</span><span class="mono">còn 11 ngày</span></div>
+      <div class="divider"></div>
+      <h3>Lịch sử giải ngân</h3>
+      <div class="kv"><span>M0 · build live</span><span class="mono">5.5 SOL · <span class="linklike" title="Prototype: không mở explorer">3nTq…9kLp ↗</span></span></div>
+      <div class="muted" style="font-size:12px;margin-top:8px">Không có giải ngân nào khác tính tới hiện tại.</div>
+    </div>
+    <div class="card pad">
+      <h3>Giao dịch gần nhất (công khai)</h3>
+      <div class="telemetry mono" id="trades" style="max-height:250px"></div>
+      <button class="btn btn-ghost" style="width:100%;margin-top:12px" data-go="proof">API công khai &amp; kiểm chứng</button>
+    </div>
+  </div>
+</section>
+
+<!-- ============ SCR-13 SEASON ============ -->
+<section class="screen" id="s-season">
+  <h1 style="margin-top:22px">Mùa S3 · còn 6 ngày</h1>
+  <p style="max-width:680px">Điểm chỉ được mở cho những bản đạt mốc tăng trưởng thật. Bản không có người chơi thì không tiêu ngân sách của cộng đồng.</p>
+  <div class="grid g2">
+    <div class="card pad">
+      <div class="stat-label">Ngân sách mùa</div>
+      <div class="stat" style="margin:6px 0 8px">500,000 điểm</div>
+      <div class="bar"><i style="width:64%"></i></div>
+      <div class="muted" style="font-size:12px;margin-top:8px">Đã phát 320,140 · phần dư quay lại quỹ, không đốt mù</div>
+    </div>
+    <div class="card pad">
+      <div class="stat-label">Bản đủ điều kiện nhận điểm</div>
+      <div class="stat" style="margin:6px 0 8px">37 / 92</div>
+      <div class="bar"><i style="width:40%"></i></div>
+      <div class="muted" style="font-size:12px;margin-top:8px">Điều kiện: ≥ 5,000 giờ chơi xác thực và ≥ 200 đánh giá có trọng số trong 14 ngày</div>
+    </div>
+  </div>
+
+  <div class="grid" style="margin-top:16px" id="questList"></div>
+</section>
+
+<!-- ============ SCR-14 REWARDS ============ -->
+<section class="screen" id="s-rewards">
+  <h1 style="margin-top:22px">Thưởng của tôi</h1>
+  <p style="max-width:680px">Mỗi dòng điểm đều truy vết được về một quest và một phiên bản cụ thể.</p>
+  <div class="grid" style="grid-template-columns:1.3fr 1fr">
+    <div class="card pad">
+      <div class="row" style="justify-content:space-between;align-items:flex-end">
+        <div><div class="stat-label">Tổng điểm mùa S3</div><div class="stat" id="rwTotal">3,420</div></div>
+        <span class="chip brand">Hệ số hạng 3: ×1.5</span>
+      </div>
+      <div class="divider"></div>
+      <div id="rwRows"></div>
+      <div class="banner ok" style="margin-top:14px">Tổng các dòng khớp đúng với tổng điểm. Nếu lệch, hệ thống tự chặn claim và báo lỗi.</div>
+    </div>
+    <div>
+      <div class="card pad">
+        <h3>Có thể nhận</h3>
+        <div class="stat" style="margin:6px 0 2px" id="claimable">1,240 điểm</div>
+        <div class="muted" style="font-size:12.5px;margin-bottom:14px">≈ 12.4 MPUMP · gộp 3 tuần trong 1 giao dịch</div>
+        <button class="btn btn-primary" style="width:100%" id="btnClaim">Nhận thưởng</button>
+        <div class="muted" style="font-size:11.5px;margin-top:10px">Lần đầu: MetaPump trả phí mạng. Hạn nhận 90 ngày.</div>
+      </div>
+      <div class="card pad" style="margin-top:14px">
+        <h3>Hạng của bạn</h3>
+        <div class="row" style="justify-content:space-between;margin-bottom:6px"><span>Hạng 3</span><span class="muted mono">640 / 1,000 phút → hạng 4</span></div>
+        <div class="bar"><i style="width:64%"></i></div>
+        <p style="font-size:12.5px;margin:10px 0 0" class="muted">Hạng đến từ lịch sử chơi thật, không phải từ việc mua token.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ SCR-15 WALLET ============ -->
+<section class="screen" id="s-wallet">
+  <h1 style="margin-top:22px">Ví của tôi</h1>
+  <div class="card pad" style="margin-bottom:14px">
+    <div class="kv"><span>SOL</span><span class="mono">2.140</span></div>
+    <div class="kv"><span>USDC</span><span class="mono">0.00</span></div>
+    <div class="kv"><span>Neon Drift 1.5.0 (bond)</span><span class="mono">1,204,882</span></div>
+    <div class="kv"><span>MPUMP</span><span class="mono">0.00</span></div>
+  </div>
+  <div class="card pad">
+    <h3>Lịch sử</h3>
+    <div class="kv"><span>Mua bond 1.5.0</span><span class="mono">−0.50 SOL · 2 giờ trước</span></div>
+    <div class="kv"><span>Nhận thưởng mùa S2</span><span class="mono">+9.80 MPUMP · 12 ngày trước</span></div>
+  </div>
+</section>
+
+<!-- ============ SCR-23 STUDIO PUBLISH ============ -->
+<section class="screen" id="s-studio">
+  <h1 style="margin-top:22px">Studio · Phát hành bản mới</h1>
+  <p style="max-width:700px">Bản build được kiểm tra tự động trước khi gửi duyệt. Kiểm tra fail thì không thể submit — điều này bảo vệ cả studio và người chơi.</p>
+  <div class="grid" style="grid-template-columns:1.2fr 1fr">
+    <div class="card pad">
+      <h3>1 · Thông tin bản</h3>
+      <div class="row" style="gap:10px;margin-bottom:10px">
+        <div style="flex:1"><label class="stat-label">Phiên bản</label><input class="input mono" value="1.5.1" style="margin-top:5px" /></div>
+        <div style="flex:1"><label class="stat-label">Kích thước sau gzip</label><input class="input mono" value="4.2 MB" readonly style="margin-top:5px;opacity:.7" /></div>
+      </div>
+      <label class="stat-label">Changelog cho người chơi (bắt buộc)</label>
+      <textarea rows="2" style="margin-top:5px">Sửa lỗi âm thanh rè trên iPhone 12, giảm giật khi drift liên tục.</textarea>
+      <div class="divider"></div>
+      <div class="row" style="justify-content:space-between">
+        <h3 style="margin:0">2 · Kiểm tra tự động</h3>
+        <button class="btn btn-ghost" id="btnCheck">Chạy lại</button>
+      </div>
+      <div id="checks" style="margin-top:10px"></div>
+      <div class="row" style="justify-content:flex-end;margin-top:14px">
+        <button class="btn btn-primary" id="btnSubmitVersion" disabled>Gửi duyệt</button>
+      </div>
+    </div>
+    <div>
+      <div class="card pad">
+        <h3>Vì sao phải kiểm tra</h3>
+        <p style="font-size:13px">Game chạy trong iframe bị chặn request ra ngoài. Nếu build gọi font từ Google Fonts, game sẽ hỏng với một số người dùng và studio mất traffic mà không biết.</p>
+        <div class="kv"><span>Kích thước ban đầu</span><span class="mono">≤ 8 MB</span></div>
+        <div class="kv"><span>Tỉ lệ khung hình</span><span class="mono">16:9 co giãn</span></div>
+        <div class="kv"><span>Sự kiện SDK</span><span class="mono">start / stop bắt buộc</span></div>
+        <div class="kv"><span>Request ngoài</span><span class="mono">không được phép</span></div>
+        <div class="kv"><span>Chế độ ẩn danh</span><span class="mono">localStorage phải try/catch</span></div>
+      </div>
+      <div class="card pad" style="margin-top:14px">
+        <h3>Trạng thái phát hành</h3>
+        <div class="steps">
+          <div class="step done"><span class="n">1</span><div><div class="step-t">1.4.2 · live toàn bộ</div><div class="step-d">Điểm 4.17 · ổn định</div></div></div>
+          <div class="step now"><span class="n">2</span><div><div class="step-t">1.5.0 · canary 5%</div><div class="step-d">Lỗi 0.8% · tự động rollback nếu &gt; 3%</div></div></div>
+          <div class="step"><span class="n">3</span><div><div class="step-t">1.5.1 · nháp</div><div class="step-d">Chờ kiểm tra tự động</div></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ SCR-31 TRUST ============ -->
+<section class="screen" id="s-trust">
+  <h1 style="margin-top:22px">Trust · Hàng đợi kiểm duyệt</h1>
+  <div class="grid" style="grid-template-columns:1fr 1.25fr">
+    <div class="card pad">
+      <h3>Case đang mở (3)</h3>
+      <div id="caseList"></div>
+    </div>
+    <div class="card pad" id="caseDetail">
+      <div class="row" style="justify-content:space-between;margin-bottom:4px">
+        <h3 style="margin:0">Case #4821 · rating_burst</h3>
+        <span class="chip bad">SLA còn 6h</span>
+      </div>
+      <p style="font-size:13px">200 đánh giá 1 sao cho Neon Drift 1.5.0 trong 10 phút, từ 200 ví tạo cùng ngày.</p>
+      <div class="grid g3" style="margin:12px 0">
+        <div><div class="stat-label">Tuổi ví TB</div><div class="stat" style="font-size:18px">0.4 ngày</div></div>
+        <div><div class="stat-label">Chơi TB</div><div class="stat" style="font-size:18px">38 giây</div></div>
+        <div><div class="stat-label">Cùng ASN</div><div class="stat" style="font-size:18px">92%</div></div>
+      </div>
+      <div class="card" style="background:#0D1220;padding:12px">
+        <div class="stat-label" style="margin-bottom:6px">Phân bố thời điểm gửi</div>
+        <svg viewBox="0 0 300 60" width="100%" height="60" aria-label="Biểu đồ cột số đánh giá theo phút">
+          <g fill="#F04438">
+            <rect x="8" y="50" width="10" height="8"/><rect x="26" y="46" width="10" height="12"/><rect x="44" y="30" width="10" height="28"/><rect x="62" y="8" width="10" height="50"/><rect x="80" y="14" width="10" height="44"/><rect x="98" y="36" width="10" height="22"/><rect x="116" y="48" width="10" height="10"/><rect x="134" y="52" width="10" height="6"/>
+          </g>
+          <g fill="#263149"><rect x="170" y="54" width="10" height="4"/><rect x="188" y="55" width="10" height="3"/><rect x="206" y="54" width="10" height="4"/><rect x="224" y="56" width="10" height="2"/><rect x="242" y="55" width="10" height="3"/><rect x="260" y="56" width="10" height="2"/></g>
+        </svg>
+        <div class="muted" style="font-size:11.5px">Đỏ: batch bị nghi · Xám: lưu lượng bình thường cùng giờ</div>
+      </div>
+      <div class="divider"></div>
+      <label class="stat-label">Lý do quyết định (bắt buộc ≥ 20 ký tự)</label>
+      <textarea rows="2" id="reason" style="margin-top:6px" placeholder="Ví dụ: 92% cùng ASN, tuổi ví 0.4 ngày, thời gian chơi dưới 60 giây, phân bố gửi dồn trong 4 phút."></textarea>
+      <div class="row" style="gap:8px;margin-top:12px;flex-wrap:wrap">
+        <button class="btn btn-danger" data-dec="discount">Giảm trọng số batch</button>
+        <button class="btn btn-ghost" data-dec="keep">Giữ nguyên</button>
+        <button class="btn btn-ghost" data-dec="escalate">Chuyển cấp cao hơn</button>
+      </div>
+      <div class="banner info" style="margin-top:12px">Mọi quyết định ghi kèm hash của bằng chứng vào audit log không thể sửa.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ SCR-25 STUDIO DASHBOARD ============ -->
+<section class="screen" id="s-dash">
+  <h1 style="margin-top:22px">Studio dashboard</h1>
+  <div class="grid g3">
+    <div class="card pad"><div class="stat-label">Giờ chơi xác thực / 7d</div><div class="stat" style="margin:6px 0">42,118</div><div class="chip ok">+34% so với tuần trước</div></div>
+    <div class="card pad"><div class="stat-label">Doanh thu / 7d</div><div class="stat" style="margin:6px 0">$1,284</div><div class="chip ok">+12%</div></div>
+    <div class="card pad"><div class="stat-label">Giữ chân D7</div><div class="stat" style="margin:6px 0">22.2%</div><div class="chip ok">+2.4đ%</div></div>
+  </div>
+  <div class="card pad" style="margin-top:16px">
+    <h3>Việc cần làm</h3>
+    <div class="kv"><span>Bản 1.5.0 có tag "âm thanh" tăng 9%</span><span class="chip warn">Xem chi tiết</span></div>
+    <div class="kv"><span>Milestone M1 còn 12 ngày · cần 5,000 giờ chơi (đang 4,180)</span><span class="chip">Theo dõi</span></div>
+    <div class="kv"><span>Payout kỳ 11 chờ KYC</span><span class="chip bad">Cần xử lý</span></div>
+  </div>
+</section>
+
+<!-- ============ SCR-11 AUTH ============ -->
+<section class="screen" id="s-auth">
+  <div style="max-width:460px;margin:40px auto">
+    <div class="card pad">
+      <h1 style="font-size:22px">Tạo ví để giữ tiến trình</h1>
+      <p style="font-size:13px">Bạn đã chơi 12 phút và có 340 điểm. Tạo ví để không mất những thứ này.</p>
+      <button class="btn btn-primary" style="width:100%;margin-bottom:10px" data-go="rewards">Tạo ví mới (không cần cài gì)</button>
+      <button class="btn btn-ghost" style="width:100%;margin-bottom:14px">Kết nối ví có sẵn</button>
+      <div class="banner info">Chúng tôi không giữ khoá riêng tư của bạn. Nếu bạn chọn "để sau", tiến trình vẫn còn trên thiết bị này.</div>
+      <button class="btn btn-ghost" style="width:100%;margin-top:12px" data-go="play">Để sau</button>
+    </div>
+  </div>
+</section>
+
+</div><!-- /wrap -->
+
+<div class="toast" id="toast"></div>
+
+<div class="drawer" id="drawer">
+  <div class="drawer-h"><b>Giao dịch</b><button class="pill" id="drawerClose">Đóng</button></div>
+  <div class="drawer-b" id="drawerBody"></div>
+</div>
+
+<div class="guide">
+  <div class="guide-panel" id="guidePanel">
+    <div style="font-size:11.5px;color:var(--text-2);text-transform:uppercase;letter-spacing:.8px;margin-bottom:8px">6 luồng bắt buộc (P02)</div>
+    <button data-flow="1"><span class="fnum">1</span> PLAY — chơi không cần ví</button>
+    <button data-flow="2"><span class="fnum">2</span> RATE — đánh giá có trọng số</button>
+    <button data-flow="3"><span class="fnum">3</span> FUND — mua bond theo mốc</button>
+    <button data-flow="4"><span class="fnum">4</span> EARN — quest mùa &amp; claim</button>
+    <button data-flow="5"><span class="fnum">5</span> PUBLISH — kiểm tra &amp; phát hành</button>
+    <button data-flow="6"><span class="fnum">6</span> TRUST — kiểm duyệt có bằng chứng</button>
+    <div style="height:1px;background:var(--line);margin:8px 0"></div>
+    <button data-go="compare"><span class="fnum">↔</span> So sánh hai phiên bản</button>
+    <button data-go="proof"><span class="fnum">🔒</span> Kiểm chứng merkle</button>
+    <button data-go="auth"><span class="fnum">👤</span> Guest → ví</button>
+  </div>
+  <button class="guide-btn" id="guideBtn">☰</button>
+</div>
+
+<script>
+/* =========================================================
+   MetaPump P02 prototype — vanilla JS, no build step
+   ========================================================= */
+const $ = (s, r=document) => r.querySelector(s);
+const $$ = (s, r=document) => [...r.querySelectorAll(s)];
+const fmt = n => n.toLocaleString('en-US');
+const toastEl = $('#toast');
+let toastT;
+function toast(msg){
+  toastEl.textContent = msg; toastEl.classList.add('show');
+  clearTimeout(toastT); toastT = setTimeout(()=>toastEl.classList.remove('show'), 3200);
+}
+
+/* ---------- router ---------- */
+const SCREENS = ['home','game','play','rate','compare','proof','launch','escrow','season','rewards','wallet','studio','dash','trust','auth'];
+const NAVMAP = {home:'home', game:'game', play:'play', rate:'rate', launch:'launch', season:'season', rewards:'rewards', studio:'studio', trust:'trust'};
+function go(name){
+  if(!SCREENS.includes(name)) name = 'home';
+  SCREENS.forEach(s => $('#s-'+s).classList.toggle('on', s === name));
+  $$('#nav button').forEach(b => b.classList.toggle('on', NAVMAP[name] === b.dataset.go));
+  try{
+    // Một số môi trường nhúng/headless không implement scrollTo ⇒ gán trực tiếp, không gọi method.
+    if(document.documentElement && 'scrollTop' in document.documentElement){
+      document.documentElement.scrollTop = 0;
+      document.body.scrollTop = 0;
+    }
+  }catch(_){ /* không quan trọng */ }
+  if(location.hash.slice(1) !== name){
+    try{ history.replaceState(null,'','#'+name); }catch(_){ location.hash = name; }
+  }
+  if(name === 'launch') drawCurve();
+  if(name === 'play') resetPlay();
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-go]');
+  if(b){ go(b.dataset.go); }
+});
+window.addEventListener('hashchange', ()=> go(location.hash.slice(1)));
+
+/* ---------- flow guide ---------- */
+$('#guideBtn').onclick = () => $('#guidePanel').classList.toggle('show');
+$$('#guidePanel [data-flow]').forEach(b => b.onclick = () => {
+  const f = b.dataset.flow;
+  $('#guidePanel').classList.remove('show');
+  const seq = {
+    1:['home','game','play'],
+    2:['play','rate'],
+    3:['game','launch'],
+    4:['season','rewards'],
+    5:['studio'],
+    6:['trust']
+  }[f];
+  go(seq[0]);
+  toast('Luồng ' + f + ': ' + seq.map(s=>s.toUpperCase()).join(' → '));
+});
+
+/* ---------- data ---------- */
+const GAMES = [
+  {t:'Neon Drift', s:'Linh Games', v:'1.5.0', score:4.06, n:1203, vph:'42.1k', grad:'linear-gradient(135deg,#6D4AFF,#22D3A6)', badge:'BẢN MỚI'},
+  {t:'Bubble Tactics', s:'Minh Studio', v:'2.1.0', score:4.32, n:2841, vph:'61.8k', grad:'linear-gradient(135deg,#F5A524,#F04438)', badge:'BẢN MỚI'},
+  {t:'Paper Kingdom', s:'An Games', v:'0.9.4', score:3.74, n:412, vph:'8.2k', grad:'linear-gradient(135deg,#22D3A6,#3B82F6)', badge:'BETA'},
+  {t:'Rush Hour 9', s:'Vy Interactive', v:'3.0.1', score:4.51, n:5902, vph:'88.4k', grad:'linear-gradient(135deg,#8B5CF6,#EC4899)', badge:''},
+  {t:'Tile Zen', s:'Linh Games', v:'1.2.3', score:4.18, n:1760, vph:'27.5k', grad:'linear-gradient(135deg,#0EA5E9,#22D3A6)', badge:''},
+  {t:'Mecha Brawl', s:'Nova Lab', v:'0.4.0', score:3.12, n:96, vph:'1.9k', grad:'linear-gradient(135deg,#64748B,#0F172A)', badge:'MỚI'}
+];
+$('#rail').innerHTML = GAMES.map(g => `
+  <div class="gcard" data-go="game">
+    <div class="thumb" style="background:${g.grad}">${g.t.toUpperCase()}${g.badge?`<span class="badge">${g.badge}</span>`:''}</div>
+    <div class="gcard-body">
+      <div class="gcard-title">${g.t}</div>
+      <div class="gcard-meta">
+        <span class="chip" style="padding:1px 6px">v${g.v}</span>
+        <span><span class="stars">★★★★☆</span> ${g.score.toFixed(2)}</span>
+      </div>
+      <div class="gcard-meta" style="margin-top:5px">
+        <span>${fmt(g.n)} đánh giá có xác thực</span>
+      </div>
+      <div class="gcard-meta" style="margin-top:3px;color:#7FE9CD">${g.vph} giờ chơi / 7d</div>
+    </div>
+  </div>`).join('');
+
+/* ---------- play runtime ---------- */
+let play = {state:'idle', minutes:0, timer:null, weight:0, adBoost:false};
+const telemetryEl = $('#telemetry');
+function resetPlay(){
+  clearInterval(play.timer);
+  play = {state:'idle', minutes:0, timer:null, weight:0, adBoost:false};
+  $('#loadBar').style.width = '0%'; $('#loadTxt').textContent = '0%';
+  $('#stageTitle').textContent = 'Đang tải…';
+  $('#playTimer').textContent = '0:00';
+  $('#sessState').textContent = '—'; $('#sessMin').textContent = '0';
+  $('#sessSignals').textContent = '—'; $('#sessWeight').textContent = '0.00';
+  $('#adOverlay').classList.add('hide');
+  $('#telemetry').textContent = '// chưa có batch nào';
+  $('#btnRate').disabled = true;
+  $('#btnPlay').textContent = 'Bắt đầu chơi';
+  $('#playHint').style.display = 'block';
+  $('#playHint').className = 'banner info';
+  $('#playHint').innerHTML = 'Chế độ khách: bạn có thể chơi ngay. Điểm và tiến trình sẽ được giữ nếu bạn tạo ví sau.';
+}
+$('#btnPlay').onclick = () => {
+  if(play.state === 'playing'){ // pause
+    clearInterval(play.timer); play.state = 'paused';
+    $('#sessState').innerHTML = '<span class="chip warn">tạm dừng</span>';
+    $('#btnPlay').textContent = 'Tiếp tục';
+    return;
+  }
+  if(play.state === 'loading') return;
+  if(play.state === 'idle' || play.state === 'ended'){
+    play.state = 'loading'; $('#stageTitle').textContent = 'Đang tải…';
+    $('#sessState').innerHTML = '<span class="chip">đang tải</span>';
+    let p = 0;
+    const li = setInterval(()=>{
+      p += Math.random()*22 + 8;
+      if(p >= 100){ p = 100; clearInterval(li); startPlaying(); }
+      $('#loadBar').style.width = p + '%';
+      $('#loadTxt').textContent = Math.round(p) + '%';
+    }, 180);
+    return;
+  }
+  // resume
+  startPlaying();
+};
+function startPlaying(){
+  play.state = 'playing';
+  $('#stageTitle').textContent = 'ĐANG CHƠI';
+  $('#sessState').innerHTML = '<span class="chip ok">đang chơi</span>';
+  $('#btnPlay').textContent = 'Tạm dừng';
+  $('#playHint').style.display = 'none';
+  // fake 1 minute per 700ms for demo
+  let tick = 0;
+  clearInterval(play.timer);
+  play.timer = setInterval(()=>{
+    if(play.state !== 'playing') return;
+    tick++;
+    play.minutes = +(tick * 0.7).toFixed(1);
+    const mm = Math.floor(play.minutes), ss = Math.floor((play.minutes%1)*60);
+    $('#playTimer').textContent = mm + ':' + String(ss).padStart(2,'0');
+    $('#sessMin').textContent = play.minutes.toFixed(1);
+    // two independent signals
+    const sdk = Math.min(1, play.minutes / 6);
+    const srv = Math.min(1, (play.minutes + 0.4) / 6);
+    play.weight = +(Math.min(sdk, srv) * 0.95).toFixed(2);
+    $('#sessWeight').textContent = play.weight.toFixed(2);
+    $('#sessSignals').innerHTML = `<span class="chip ok">SDK ✓</span> <span class="chip ok">server ✓</span>`;
+    if(play.minutes >= 5) $('#btnRate').disabled = false;
+    if(tick % 8 === 0){
+      telemetryEl.innerHTML = `<b>batch #${tick/8}</b> · ${play.minutes.toFixed(1)}' · events 214 · sig ed25519 · <span style="color:#7FE9CD">accepted</span><br>` + telemetryEl.innerHTML;
+    }
+  }, 700);
+}
+$('#btnAd').onclick = ()=>{
+  if(play.state !== 'playing'){ toast('Bắt đầu chơi trước đã.'); return; }
+  const ov = $('#adOverlay'); ov.classList.remove('hide');
+  let c = 5; $('#adCount').textContent = c;
+  const wasState = play.state;
+  play.state = 'ad';
+  const t = setInterval(()=>{
+    c--; $('#adCount').textContent = c;
+    if(c <= 0){
+      clearInterval(t); ov.classList.add('hide'); play.state = 'playing';
+      play.adBoost = true;
+      toast('Đã nhận 2× điểm trong 10 phút.');
+    }
+  }, 700);
+};
+$('#btnRate').onclick = ()=> go('rate');
+
+/* ---------- rating ---------- */
+let rating = {v:0, tags:new Set()};
+const starBtns = $$('#stars button');
+const LABELS = {1:'Rất tệ',2:'Tệ',3:'Bình thường',4:'Tốt',5:'Tuyệt'};
+starBtns.forEach(b => b.onclick = ()=>{
+  rating.v = +b.dataset.v;
+  starBtns.forEach(x => x.classList.toggle('lit', +x.dataset.v <= rating.v));
+  $('#starLabel').textContent = LABELS[rating.v];
+  $('#btnSubmitRate').disabled = false;
+});
+$$('#tags button').forEach(b => b.onclick = ()=>{
+  const t = b.dataset.t;
+  rating.tags.has(t) ? rating.tags.delete(t) : rating.tags.add(t);
+  b.classList.toggle('on');
+});
+$('#btnSubmitRate').onclick = ()=>{
+  const w = play.weight > 0 ? play.weight : 0.85;
+  $('#btnSubmitRate').disabled = true;
+  $('#btnSubmitRate').textContent = 'Đang gửi…';
+  setTimeout(()=>{
+    const score = 4.06, delta = ((rating.v - score) * w / 1204).toFixed(4);
+    $('#scoreNow').textContent = (score + +delta).toFixed(3);
+    $('#nNow').textContent = fmt(1204);
+    $('#btnSubmitRate').textContent = 'Đã gửi ✓';
+    toast(`Đánh giá đã gửi · trọng số ${w.toFixed(2)} · ảnh hưởng ${delta > 0 ? '+' : ''}${delta} điểm`);
+  }, 900);
+};
+// weight banner based on play time
+function syncWeight(){
+  const w = play.weight;
+  const has = w > 0.05;
+  $('#weightBanner').style.display = has ? 'flex' : 'none';
+  $('#weightZero').style.display = has ? 'none' : 'flex';
+  if(has) $('#weightBanner').innerHTML = `⚖️ Đánh giá của bạn sẽ <b>nặng ${w.toFixed(2)} / 1</b> vì bạn đã chơi <b>${play.minutes.toFixed(0)} phút</b> được xác thực trên bản này.`;
+}
+setInterval(syncWeight, 500);
+
+/* ---------- bonding curve math (constant product, virtual reserves) ---------- */
+const VIRTUAL_SOL = 60;
+const VIRTUAL_TOKENS = 1073000000;
+const CURVE_SUPPLY = 600000000;
+const FEE_BPS = 100;
+const EXIT_BPS = 400;
+
+function curveState(){
+  // demo: 143.1M sold, 18.4 real SOL
+  return { sold: 143100000, realSol: 13.24 };
+}
+function priceAt(sold){
+  const x = VIRTUAL_SOL + curveState().realSol * (sold / curveState().sold || 0);
+  const y = VIRTUAL_TOKENS - sold;
+  return (VIRTUAL_SOL + curveState().realSol) / (VIRTUAL_TOKENS);
+}
+// exact: tokens out for dSOL in, given current real sol and sold
+function tokensOut(dsol, sold, realSol){
+  const k = (VIRTUAL_SOL + realSol) * (VIRTUAL_TOKENS - sold);
+  const newSol = VIRTUAL_SOL + realSol + dsol;
+  const newTokens = k / newSol;
+  return (VIRTUAL_TOKENS - sold) - newTokens;
+}
+function solOut(dtokens, sold, realSol){
+  const k = (VIRTUAL_SOL + realSol) * (VIRTUAL_TOKENS - sold);
+  const newTokens = (VIRTUAL_TOKENS - sold) + dtokens;
+  const newSol = k / newTokens;
+  return (VIRTUAL_SOL + realSol) - newSol;
+}
+let side = 'buy';
+$('#tabBuy').onclick = ()=> setSide('buy');
+$('#tabSell').onclick = ()=> setSide('sell');
+function setSide(s){
+  side = s;
+  $('#tabBuy').style.background = s==='buy' ? 'rgba(124,92,255,.16)' : 'var(--bg-2)';
+  $('#tabBuy').style.borderColor = s==='buy' ? 'var(--brand)' : 'var(--line)';
+  $('#tabSell').style.background = s==='sell' ? 'rgba(124,92,255,.16)' : 'var(--bg-2)';
+  $('#tabSell').style.borderColor = s==='sell' ? 'var(--brand)' : 'var(--line)';
+  $('#qLabel1').textContent = s==='buy' ? 'Bạn nhận được' : 'Bạn nhận được';
+  $('#exitRow').style.display = s==='buy' ? 'flex' : 'none';
+  quote();
+}
+function quote(){
+  const amt = Math.max(0, parseFloat($('#amountIn').value) || 0);
+  const st = curveState();
+  if(side === 'buy'){
+    const fee = amt * FEE_BPS/10000;
+    const net = amt - fee;
+    const out = tokensOut(net, st.sold, st.realSol);
+    const p0 = (VIRTUAL_SOL + st.realSol) / (VIRTUAL_TOKENS - st.sold);
+    const p1 = (VIRTUAL_SOL + st.realSol + net) / (VIRTUAL_TOKENS - st.sold - out);
+    const avg = net / out;
+    const impact = ((avg - p0) / p0) * 100;
+    $('#qRecv').textContent = fmt(Math.round(out)) + ' bond';
+    $('#qAvg').textContent = avg.toFixed(9) + ' SOL';
+    $('#qImpact').textContent = '+' + impact.toFixed(2) + '%';
+    $('#qFee').textContent = fee.toFixed(4) + ' SOL';
+    $('#qTotal').textContent = amt.toFixed(4) + ' SOL';
+    // if sell immediately
+    const back = solOut(out, st.sold + out, st.realSol + net);
+    const exitFee = back * EXIT_BPS/10000;
+    $('#qExit').textContent = (back - exitFee).toFixed(4) + ' SOL (−' + exitFee.toFixed(4) + ' phí sớm)';
+    $('#gateWarn').style.display = amt > 1.2 ? 'flex' : 'none';
+  } else {
+    const out = solOut(amt, st.sold, st.realSol);
+    const fee = out * FEE_BPS/10000;
+    const exitFee = out * EXIT_BPS/10000;
+    const net = out - fee - exitFee;
+    $('#qRecv').textContent = net.toFixed(4) + ' SOL';
+    $('#qAvg').textContent = (out/amt).toFixed(9) + ' SOL';
+    $('#qImpact').textContent = '−' + ((exitFee+0)/out*100).toFixed(2) + '% (phí)';
+    $('#qFee').textContent = (fee + exitFee).toFixed(4) + ' SOL';
+    $('#qTotal').textContent = fmt(Math.round(amt)) + ' bond';
+    $('#exitRow').style.display = 'none';
+  }
+}
+$('#amountIn').oninput = quote;
+$$('[data-amt]').forEach(b => b.onclick = ()=>{ $('#amountIn').value = b.dataset.amt; quote(); });
+
+$('#btnBuy').onclick = ()=>{
+  const amt = parseFloat($('#amountIn').value) || 0;
+  const d = $('#drawer'); $('#drawerBody').innerHTML = `
+    <div class="banner info" style="margin-bottom:14px">Giao dịch mẫu — không có tiền thật trong prototype.</div>
+    <div class="steps">
+      <div class="step done"><span class="n">1</span><div><div class="step-t">Báo giá</div><div class="step-d">${amt.toFixed(2)} SOL · hết hạn 30s</div></div></div>
+      <div class="step done"><span class="n">2</span><div><div class="step-t">Bạn ký trong ví</div><div class="step-d">MetaPump không giữ khoá</div></div></div>
+      <div class="step now"><span class="n">3</span><div><div class="step-t">Đang gửi lên Solana</div><div class="step-d">commitment: confirmed</div></div></div>
+      <div class="step"><span class="n">4</span><div><div class="step-t">Hoàn tất</div><div class="step-d">Số dư và vị thế được cập nhật</div></div></div>
+    </div>
+    <div class="divider"></div>
+    <div class="kv"><span>Bạn nhận</span><span class="mono">${$('#qRecv').textContent}</span></div>
+    <div class="kv"><span>Tổng trả</span><span class="mono">${$('#qTotal').textContent}</span></div>
+    <div class="kv"><span>Phí bán sớm nếu thoát trong 72h</span><span class="mono" style="color:#FFCE7A">4% → quỹ thưởng người chơi</span></div>
+    <div class="banner ok" style="margin-top:14px">Điều kiện của bạn: hạng 3, đủ 10 phút chơi xác thực. Mua trong 24h đầu đã được mở khoá.</div>`;
+  d.classList.add('show');
+  setTimeout(()=>{
+    $$('#drawerBody .step.now .step-d')[0] && ($$('#drawerBody .step.now')[0].className = 'step done');
+    const steps = $$('#drawerBody .step');
+    if(steps[3]) steps[3].className = 'step now';
+    toast('Giao dịch đã hoàn tất (mô phỏng).');
+  }, 1800);
+};
+$('#drawerClose').onclick = ()=> $('#drawer').classList.remove('show');
+
+/* ---------- curve chart ---------- */
+function drawCurve(){
+  const svg = $('#curveChart');
+  if(!svg) return;
+  const W = 400, H = 190, pad = 8;
+  const st = curveState();
+  const pts = [];
+  const N = 60;
+  for(let i=0;i<=N;i++){
+    const sold = (CURVE_SUPPLY) * i/N;
+    const realSol = st.realSol * (sold / st.sold);
+    const p = (VIRTUAL_SOL + realSol) / (VIRTUAL_TOKENS - sold);
+    pts.push([sold, p]);
+  }
+  const maxP = pts[N][1];
+  const path = pts.map(([s,p],i)=>{
+    const x = pad + (s / CURVE_SUPPLY) * (W - 2*pad);
+    const y = H - pad - (p / maxP) * (H - 2*pad);
+    return (i?'L':'M') + x.toFixed(1) + ' ' + y.toFixed(1);
+  }).join(' ');
+  const curX = pad + (st.sold / CURVE_SUPPLY) * (W - 2*pad);
+  const curP = (VIRTUAL_SOL + st.realSol) / (VIRTUAL_TOKENS - st.sold);
+  const curY = H - pad - (curP / maxP) * (H - 2*pad);
+  svg.innerHTML = `
+    <defs>
+      <linearGradient id="cg" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0" stop-color="#22D3A6"/><stop offset="1" stop-color="#7C5CFF"/>
+      </linearGradient>
+    </defs>
+    <g stroke="#1B2436" stroke-width="1">
+      ${[0,1,2,3,4].map(i=>`<line x1="${pad}" y1="${pad + i*(H-2*pad)/4}" x2="${W-pad}" y2="${pad + i*(H-2*pad)/4}"/>`).join('')}
+    </g>
+    <path d="${path}" fill="none" stroke="url(#cg)" stroke-width="2.5" stroke-linecap="round"/>
+    <path d="${path} L ${W-pad} ${H-pad} L ${pad} ${H-pad} Z" fill="url(#cg)" opacity="0.09"/>
+    <line x1="${curX}" y1="${pad}" x2="${curX}" y2="${H-pad}" stroke="#F5A524" stroke-dasharray="3 4" stroke-width="1.5"/>
+    <circle cx="${curX}" cy="${curY}" r="4.5" fill="#F5A524"/>
+    <text x="${Math.min(curX+8, W-90)}" y="${Math.max(curY-8, 16)}" fill="#FFCE7A" font-size="10" font-family="monospace">hiện tại</text>
+  `;
+}
+
+/* ---------- escrow trades ---------- */
+const TRADES = [
+  ['7xKX…4fRt','0.42 SOL','+4.1M','2 phút trước'],
+  ['3nTq…9kLp','0.08 SOL','+0.8M','5 phút trước'],
+  ['Bt2m…1vQz','1.20 SOL','+11.6M','11 phút trước'],
+  ['Hk9s…7wXd','0.15 SOL','+1.5M','18 phút trước'],
+  ['Qp4r…2nMb','−0.60 SOL','−5.9M','25 phút trước'],
+  ['Jw8d…5tYc','0.31 SOL','+3.0M','34 phút trước']
+];
+$('#trades').innerHTML = TRADES.map(([w,a,t,ago])=>
+  `<div style="padding:6px 0;border-bottom:1px dashed rgba(38,49,73,.6);color:var(--text-1)">${w} · <b style="color:${a.startsWith('−')?'#FF9A93':'#7FE9CD'}">${a}</b> · ${t} · ${ago}</div>`
+).join('');
+
+/* ---------- season quests ---------- */
+const QUESTS = [
+  {t:'Thử bản mới: Neon Drift 1.5.0', d:'Chơi 15 phút trên bản 1.5.0 trong mùa này', prog:16, need:15, rw:'+250 điểm', done:true},
+  {t:'Thử bản mới: Bubble Tactics 2.1.0', d:'Chơi 20 phút trên bản 2.1.0', prog:8, need:20, rw:'+300 điểm'},
+  {t:'Quay lại sau 7 ngày', d:'Chơi lại một game bạn đã bỏ sau 7 ngày', prog:0, need:1, rw:'+180 điểm'},
+  {t:'Đánh giá có ảnh', d:'Đánh giá một bản mới kèm ảnh chụp (đang chờ duyệt)', prog:0, need:1, rw:'+220 điểm'},
+  {t:'Khám phá 3 bản mới', d:'Mỗi bản ít nhất 5 phút xác thực', prog:1, need:3, rw:'+400 điểm'}
+];
+$('#questList').innerHTML = QUESTS.map(q=>{
+  const pct = Math.min(100, q.prog/q.need*100);
+  return `<div class="card pad">
+    <div class="row" style="justify-content:space-between;align-items:flex-start;gap:12px">
+      <div><div class="step-t">${q.t}</div><div class="step-d">${q.d}</div></div>
+      <span class="chip ${q.done?'ok':''}">${q.done?'✓ Đã xong':q.rw}</span>
+    </div>
+    <div class="bar" style="margin-top:12px"><i style="width:${pct}%"></i></div>
+    <div class="row" style="justify-content:space-between;margin-top:6px">
+      <span class="muted" style="font-size:11.5px">${q.prog} / ${q.need}</span>
+      ${q.done?'<span class="muted" style="font-size:11.5px">Điểm đã cộng tự động</span>':`<button class="chip brand" data-go="${q.t.includes('Neon')||q.t.includes('Bubble')?'game':'season'}">Làm →</button>`}
+    </div>
+  </div>`;
+}).join('');
+
+/* ---------- rewards rows ---------- */
+const RW = [
+  ['Thử bản mới: Neon Drift 1.5.0','Neon Drift 1.5.0','15 phút','250','×1.5 = 375'],
+  ['Khám phá 3 bản mới (1/3)','Paper Kingdom 0.9.4','5 phút','120','×1.5 = 180'],
+  ['Đánh giá có trọng số','Rush Hour 9 3.0.1','1 đánh giá','90','×1.5 = 135'],
+  ['Quest tuần 1–2 (gộp)','nhiều bản','—','1,620','×1.5 = 2,430'],
+  ['Thưởng giữ chân','Neon Drift 1.4.2','quay lại D7','200','×1.5 = 300']
+];
+$('#rwRows').innerHTML = RW.map(([q,vw,d,p,w])=>
+  `<div class="kv"><span>${q}<br><span class="muted" style="font-size:11.5px">${vw} · ${d}</span></span><span class="mono" style="text-align:right">${w}</span></div>`
+).join('');
+$('#btnClaim').onclick = ()=>{
+  $('#btnClaim').disabled = true; $('#btnClaim').textContent = 'Đang gửi…';
+  setTimeout(()=>{
+    $('#btnClaim').textContent = 'Đã nhận ✓';
+    $('#claimable').textContent = '0 điểm';
+    toast('Đã nhận 1,240 điểm trong 1 giao dịch (gộp 3 tuần). Phí mạng do MetaPump trả.');
+  }, 1400);
+};
+
+/* ---------- studio checks ---------- */
+const CHECKS = [
+  {id:'SIZE', label:'Kích thước ban đầu ≤ 8 MB', ok:true, d:'4.2 MB sau gzip · lazy load 3 level'},
+  {id:'ASPECT', label:'Khung hình 16:9 co giãn', ok:true, d:'canvas 1280×720, scale mode FIT'},
+  {id:'SDK_EVENTS', label:'Sự kiện SDK bắt buộc', ok:false, d:'Thiếu gameplayStop() khi pause. Xem src/main.ts:142'},
+  {id:'EXTERNAL', label:'Không request ra ngoài', ok:false, d:'Phát hiện fonts.googleapis.com (2 request). Hãy bundle font.'},
+  {id:'INCOGNITO', label:'Chạy được ở chế độ ẩn danh', ok:true, d:'localStorage được bọc try/catch'},
+  {id:'NOSPLASH', label:'Không splash / link ra ngoài', ok:true, d:'Không phát hiện'}
+];
+function renderChecks(){
+  $('#checks').innerHTML = CHECKS.map(c=>`
+    <div class="row" style="gap:10px;padding:9px 0;border-bottom:1px dashed rgba(38,49,73,.6);align-items:flex-start">
+      <span class="chip ${c.ok?'ok':'bad'}" style="flex:0 0 auto">${c.ok?'✓':'✕'}</span>
+      <div style="flex:1">
+        <div style="font-size:13.5px;font-weight:600">${c.label}</div>
+        <div class="muted" style="font-size:11.5px">${c.d}</div>
+      </div>
+    </div>`).join('');
+  const allOk = CHECKS.every(c=>c.ok);
+  $('#btnSubmitVersion').disabled = !allOk;
+  $('#btnSubmitVersion').textContent = allOk ? 'Gửi duyệt' : 'Gửi duyệt (còn 2 lỗi)';
+}
+renderChecks();
+$('#btnCheck').onclick = ()=>{
+  $('#btnCheck').textContent = 'Đang chạy…';
+  setTimeout(()=>{ $('#btnCheck').textContent = 'Chạy lại'; toast('Đã chạy lại 6 kiểm tra · vẫn còn 2 lỗi.'); }, 900);
+};
+$('#btnSubmitVersion').onclick = ()=> toast('Không thể gửi: còn 2 lỗi kiểm tra.');
+
+/* ---------- trust cases ---------- */
+const CASES = [
+  {id:'#4821', t:'rating_burst', d:'Neon Drift 1.5.0 · 200 đánh giá', sla:'6h', sev:'bad'},
+  {id:'#4820', t:'version_review', d:'Mecha Brawl 0.4.0 · kiểm duyệt nội dung', sla:'18h', sev:'warn'},
+  {id:'#4818', t:'payout_dispute', d:'Linh Games · 4,000 phút bị loại', sla:'2 ngày', sev:'warn'}
+];
+$('#caseList').innerHTML = CASES.map(c=>`
+  <div class="row" style="justify-content:space-between;padding:10px 0;border-bottom:1px dashed rgba(38,49,73,.6)">
+    <div>
+      <div style="font-size:13.5px;font-weight:600">${c.id} · ${c.t}</div>
+      <div class="muted" style="font-size:11.5px">${c.d}</div>
+    </div>
+    <span class="chip ${c.sev}">${c.sla}</span>
+  </div>`).join('');
+$$('[data-dec]').forEach(b => b.onclick = ()=>{
+  const reason = $('#reason').value.trim();
+  if(reason.length < 20){ toast('Cần lý do ≥ 20 ký tự để lưu quyết định.'); $('#reason').focus(); return; }
+  const map = {discount:'Giảm trọng số batch', keep:'Giữ nguyên', escalate:'Chuyển cấp cao hơn'};
+  toast('Đã ghi: ' + map[b.dataset.dec] + ' · hash bằng chứng 0x8f3c…a71d · audit entry tạo cùng transaction.');
+  $('#reason').value = '';
+});
+
+/* ---------- misc ---------- */
+$('#btnCopyProof').onclick = ()=> toast('Đã copy lệnh verify.');
+$('#drawer').addEventListener('click', e => { if(e.target.id === 'drawer') $('#drawer').classList.remove('show'); });
+document.addEventListener('keydown', e => { if(e.key === 'Escape'){ $('#drawer').classList.remove('show'); $('#guidePanel').classList.remove('show'); }});
+
+/* boot */
+go(location.hash.slice(1) || 'home');
+drawCurve();
+quote();
+setSide('buy');
+</script>
+</body>
+</html>

@@ -1,0 +1,570 @@
+// MetaPump — DBML (dbdiagram.io / dbdocs.io)
+// Nguồn: docs/04-data/schema.sql. Dùng để render ERD tương tác.
+// npx dbml2sql metapump.dbml --postgres  => SQL tham chiếu
+
+Project MetaPump {
+  database_type: 'PostgreSQL'
+  Note: '''
+  OLTP schema cho Portal + Version Launchpad.
+  Nguyên tắc: tiền là NUMERIC(20,0) theo đơn vị nhỏ nhất; bảng tiền tệ là append-only hoặc có audit.
+  '''
+}
+
+// ============================================================ IDENTITY
+Table users {
+  user_id uuid [pk]
+  wallet_address text [unique, note: 'NULL khi còn là guest']
+  display_name text
+  is_guest boolean [not null, default: true]
+  locale text [not null, default: 'vi']
+  tier smallint [not null, default: 0, note: 'Suy ra từ lịch sử PoPW, không mua được']
+  verified_minutes integer [not null, default: 0]
+  created_at timestamptz [not null]
+  updated_at timestamptz [not null]
+}
+
+Table auth_challenges {
+  challenge_id uuid [pk]
+  wallet_address text [not null]
+  nonce text [not null, unique]
+  intent text [not null]
+  used_at timestamptz
+  expires_at timestamptz [not null]
+  created_at timestamptz [not null]
+}
+
+Table auth_sessions {
+  session_id uuid [pk]
+  user_id uuid [not null, ref: > users.user_id]
+  refresh_token_hash text [not null, unique]
+  rotated_to uuid [ref: > auth_sessions.session_id]
+  revoked_at timestamptz
+  expires_at timestamptz [not null]
+  created_at timestamptz [not null]
+}
+
+Table user_roles {
+  user_id uuid [not null, ref: > users.user_id]
+  role user_role [not null]
+  studio_id uuid [note: 'NULL cho vai trò hệ thống']
+  granted_at timestamptz [not null]
+  indexes {
+    (user_id, role, studio_id) [pk]
+  }
+}
+
+// ============================================================ REGISTRY
+Table studios {
+  studio_id uuid [pk]
+  slug text [not null, unique]
+  display_name text [not null]
+  description text
+  logo_url text
+  payout_wallet text [not null, note: 'Khuyến nghị multisig']
+  country text [not null, default: 'VN']
+  tier studio_tier [not null, default: 'guest']
+  tier_reason text
+  kyc_status kyc_status [not null, default: 'not_started']
+  created_at timestamptz [not null]
+  updated_at timestamptz [not null]
+}
+
+Table games {
+  game_id uuid [pk]
+  studio_id uuid [not null, ref: > studios.studio_id]
+  slug text [not null, unique]
+  title text [not null]
+  description text
+  category text [not null]
+  tags text[] [not null]
+  thumbnail_url text [not null]
+  animated_thumb_url text
+  languages text[] [not null]
+  status text [not null, default: 'active']
+  search_blob text [note: 'Generated, dùng GIN trigram cho tìm kiếm tiếng Việt không dấu']
+  created_at timestamptz [not null]
+  updated_at timestamptz [not null]
+}
+
+Table versions {
+  version_id uuid [pk]
+  game_id uuid [not null, ref: > games.game_id]
+  version text [not null, note: 'semver']
+  status version_status [not null, default: 'draft']
+  bundle_url text [not null]
+  bundle_hash text [not null]
+  bundle_bytes bigint [not null]
+  changelog text [not null, note: 'Bắt buộc >= 40 ký tự, player-facing']
+  internal_notes text
+  traffic_percent smallint [not null, default: 100, note: 'Canary routing']
+  auto_rollback_bps integer [not null, default: 300]
+  released_at timestamptz
+  paused_at timestamptz
+  score_bayes numeric(3,2)
+  score_raw numeric(3,2)
+  n_weighted integer [not null, default: 0]
+  n_total integer [not null, default: 0]
+  created_at timestamptz [not null]
+  updated_at timestamptz [not null]
+  indexes {
+    (game_id, version) [unique]
+  }
+}
+
+Table compliance_runs {
+  run_id uuid [pk]
+  version_id uuid [not null, ref: > versions.version_id]
+  bundle_hash text [not null]
+  status text [not null]
+  checks jsonb [not null, note: '6 check: size/aspect/sdk-events/external/incognito/splash']
+  started_at timestamptz [not null]
+  finished_at timestamptz
+}
+
+Table ab_tests {
+  test_id uuid [pk]
+  game_id uuid [not null, ref: > games.game_id]
+  variant_a_version uuid [not null, ref: > versions.version_id]
+  variant_b_version uuid [not null, ref: > versions.version_id]
+  split_bps integer [not null]
+  primary_metric text [not null]
+  status text [not null]
+  result jsonb
+  created_at timestamptz [not null]
+}
+
+// ============================================================ PLAY
+Table play_sessions {
+  session_id uuid [pk]
+  user_id uuid [ref: > users.user_id]
+  guest_id text
+  version_id uuid [not null, ref: > versions.version_id]
+  session_key text [not null, note: 'ed25519 public key, ephemeral 2h']
+  key_expires_at timestamptz [not null]
+  state session_state [not null, default: 'active']
+  started_at timestamptz [not null]
+  ended_at timestamptz
+  verified_ms bigint [not null, default: 0]
+  idle_ms bigint [not null, default: 0]
+  hidden_ms bigint [not null, default: 0]
+  powp numeric(4,3) [not null, default: 0]
+  risk_flags text[] [not null]
+  risk_detail jsonb
+  ip_hash text [note: 'Không lưu IP thô']
+  asn text
+  device_fingerprint text
+  created_at timestamptz [not null]
+}
+
+Table telemetry_batches {
+  batch_id text [pk, note: 'Client sinh, idempotent']
+  session_id uuid [not null, ref: > play_sessions.session_id]
+  sequence integer [not null]
+  captured_at timestamptz [not null]
+  received_at timestamptz [not null]
+  active_ms integer [not null]
+  idle_ms integer [not null]
+  hidden_ms integer [not null]
+  event_count smallint [not null]
+  signature text [not null]
+  accepted boolean [not null]
+  reject_reason text
+  indexes {
+    (session_id, sequence) [unique]
+  }
+}
+
+// ============================================================ RATINGS
+Table ratings {
+  rating_id uuid [pk]
+  version_id uuid [not null, ref: > versions.version_id]
+  user_id uuid [not null, ref: > users.user_id]
+  stars smallint [not null]
+  weight numeric(4,3) [not null, note: 'Server tính từ PoPW; 0 => comment']
+  weight_reason text [not null]
+  type rating_type [not null]
+  tags text[] [not null]
+  body text
+  under_review boolean [not null, default: false]
+  hidden boolean [not null, default: false]
+  hidden_reason text
+  created_at timestamptz [not null]
+  updated_at timestamptz [not null]
+  indexes {
+    (version_id, user_id) [unique, note: '1 user 1 đánh giá / version']
+  }
+}
+
+Table rating_replies {
+  rating_id uuid [pk, ref: - ratings.rating_id]
+  studio_id uuid [not null, ref: > studios.studio_id]
+  body text [not null]
+  created_at timestamptz [not null]
+}
+
+Table rating_flags {
+  flag_id uuid [pk]
+  rating_id uuid [not null, ref: > ratings.rating_id]
+  reported_by uuid [ref: > users.user_id]
+  reason text [not null]
+  detail text
+  created_at timestamptz [not null]
+}
+
+Table rating_snapshots {
+  snapshot_id uuid [pk]
+  version_id uuid [not null, ref: > versions.version_id]
+  captured_at timestamptz [not null]
+  merkle_root text [not null]
+  rating_count integer [not null]
+  score_bayes numeric(3,2) [not null]
+  anchor_tx text
+  commitment text [not null]
+  created_at timestamptz [not null]
+  indexes {
+    (version_id, captured_at) [unique]
+  }
+}
+
+// ============================================================ LAUNCHPAD
+Table launches {
+  launch_id uuid [pk]
+  version_id uuid [not null, unique, ref: - versions.version_id, note: '1 version = 1 bond']
+  studio_id uuid [not null, ref: > studios.studio_id]
+  status launch_status [not null]
+  mint_address text [unique]
+  curve_pda text [unique]
+  escrow_pda text [unique]
+  virtual_sol_lamports numeric(20,0) [not null]
+  virtual_tokens numeric(20,0) [not null]
+  curve_supply numeric(20,0) [not null]
+  graduation_sol_lamports numeric(20,0) [not null]
+  trade_fee_bps integer [not null, default: 100]
+  early_exit_fee_bps integer [not null, default: 400]
+  global_epoch_cap_bps integer [not null, default: 1000, note: '10% curve / 10 phút']
+  wallet_epoch_cap_bps integer [not null, default: 500, note: '5% curve / 10 phút']
+  epoch_seconds integer [not null, default: 600]
+  tokens_sold numeric(20,0) [not null]
+  real_sol_lamports numeric(20,0) [not null]
+  opens_at timestamptz [not null]
+  graduated_at timestamptz
+  refund_window_ends_at timestamptz
+  created_at timestamptz [not null]
+  updated_at timestamptz [not null]
+}
+
+Table supply_splits {
+  launch_id uuid [pk, ref: - launches.launch_id]
+  curve_bps integer [not null]
+  player_reward_bps integer [not null]
+  creator_bps integer [not null]
+  liquidity_bps integer [not null]
+  team_bps integer [not null]
+  Note: 'Tổng = 10000'
+}
+
+Table launch_milestones {
+  milestone_id uuid [pk]
+  launch_id uuid [not null, ref: > launches.launch_id]
+  code milestone_code [not null]
+  title text [not null]
+  description text
+  verification text [not null]
+  params jsonb [not null]
+  payout_bps integer [not null]
+  deadline_days integer [not null]
+  status milestone_status [not null]
+  evidence jsonb
+  verified_at timestamptz
+  paid_lamports numeric(20,0)
+  paid_signature text
+  created_at timestamptz [not null]
+  indexes {
+    (launch_id, code) [unique]
+  }
+}
+
+Table trades {
+  trade_id uuid [pk]
+  launch_id uuid [not null, ref: > launches.launch_id]
+  signature text [not null]
+  instruction_idx smallint [not null]
+  wallet_address text [not null]
+  kind text [not null]
+  sol_lamports numeric(20,0) [not null]
+  tokens numeric(20,0) [not null]
+  fee_lamports numeric(20,0) [not null]
+  exit_fee_lamports numeric(20,0) [not null]
+  price_lamports_per_token numeric(30,0)
+  slot bigint [not null]
+  block_time timestamptz [not null]
+  commitment text [not null]
+  created_at timestamptz [not null]
+  indexes {
+    (signature, instruction_idx) [unique, note: 'Chống trùng khi indexer replay']
+  }
+}
+
+Table escrow_disbursements {
+  disbursement_id uuid [pk]
+  launch_id uuid [not null, ref: > launches.launch_id]
+  milestone_id uuid [not null, ref: > launch_milestones.milestone_id]
+  amount_lamports numeric(20,0) [not null]
+  signature text [not null, unique]
+  at timestamptz [not null]
+}
+
+Table refund_requests {
+  refund_id uuid [pk]
+  launch_id uuid [not null, ref: > launches.launch_id]
+  wallet_address text [not null]
+  amount_lamports numeric(20,0) [not null]
+  fee_lamports numeric(20,0) [not null]
+  status tx_status [not null]
+  signature text
+  created_at timestamptz [not null]
+  indexes {
+    (launch_id, wallet_address) [unique]
+  }
+}
+
+// ============================================================ SEASON / REWARDS
+Table seasons {
+  season_id text [pk]
+  title text [not null]
+  starts_at timestamptz [not null]
+  ends_at timestamptz [not null]
+  budget_points integer [not null]
+  distributed_points integer [not null]
+  status season_status [not null]
+  traction_params jsonb [not null]
+  created_at timestamptz [not null]
+}
+
+Table quests {
+  quest_id uuid [pk]
+  season_id text [not null, ref: > seasons.season_id]
+  title text [not null]
+  description text [not null]
+  kind text [not null]
+  version_id uuid [ref: > versions.version_id]
+  target integer [not null]
+  points integer [not null]
+  max_per_user_per_season integer [not null, default: 1]
+  expires_at timestamptz
+  created_at timestamptz [not null]
+}
+
+Table quest_progress {
+  user_id uuid [not null, ref: > users.user_id]
+  quest_id uuid [not null, ref: > quests.quest_id]
+  progress integer [not null]
+  status quest_status [not null]
+  completed_at timestamptz
+  indexes {
+    (user_id, quest_id) [pk]
+  }
+}
+
+Table point_ledger {
+  entry_id bigserial [pk]
+  user_id uuid [not null, ref: > users.user_id]
+  season_id text [not null, ref: > seasons.season_id]
+  quest_id uuid [ref: > quests.quest_id]
+  version_id uuid [ref: > versions.version_id]
+  base_points integer [not null]
+  multiplier numeric(4,2) [not null]
+  points integer [not null]
+  reason text [not null]
+  created_at timestamptz [not null]
+  Note: 'Append-only. Chống trigger UPDATE/DELETE.'
+}
+
+Table season_emission_weights {
+  season_id text [not null, ref: > seasons.season_id]
+  version_id uuid [not null, ref: > versions.version_id]
+  vph integer [not null]
+  rating_count_weighted integer [not null]
+  milestone_met boolean [not null]
+  emission_weight numeric(8,4) [not null]
+  reason_if_zero text
+  computed_at timestamptz [not null]
+  indexes {
+    (season_id, version_id) [pk]
+  }
+}
+
+Table claims {
+  claim_id uuid [pk]
+  user_id uuid [not null, ref: > users.user_id]
+  season_ids text[] [not null]
+  amount numeric(30,0) [not null]
+  fee_payer text [not null]
+  status claim_status [not null]
+  signature text
+  merkle_root text
+  prepared_at timestamptz [not null]
+  expires_at timestamptz [not null]
+  finalized_at timestamptz
+}
+
+// ============================================================ PAYOUT / LEDGER
+Table payouts {
+  payout_id uuid [pk]
+  studio_id uuid [not null, ref: > studios.studio_id]
+  period text [not null]
+  gross_usdc numeric(20,2) [not null]
+  share_pct numeric(5,2) [not null]
+  fees_usdc numeric(20,2) [not null]
+  tax_withheld_usdc numeric(20,2) [not null]
+  net_usdc numeric(20,2) [not null]
+  status payout_status [not null]
+  signature text
+  paid_at timestamptz
+  line_items jsonb [not null]
+  created_at timestamptz [not null]
+  indexes {
+    (studio_id, period) [unique]
+  }
+}
+
+Table ledger_entries {
+  entry_id bigserial [pk]
+  txn_id uuid [not null, note: 'Nhóm dòng của 1 giao dịch; SUM(debit)=SUM(credit)']
+  account ledger_account [not null]
+  studio_id uuid [ref: > studios.studio_id]
+  user_id uuid [ref: > users.user_id]
+  debit_usdc numeric(20,2) [not null]
+  credit_usdc numeric(20,2) [not null]
+  ref_type text [not null]
+  ref_id text [not null]
+  created_at timestamptz [not null]
+}
+
+// ============================================================ TRUST
+Table moderation_cases {
+  case_id uuid [pk]
+  kind case_kind [not null]
+  status case_status [not null]
+  priority text [not null]
+  subject_type text [not null]
+  subject_id text [not null]
+  summary text [not null]
+  evidence jsonb
+  evidence_hash text
+  assignee uuid [ref: > users.user_id]
+  sla_due_at timestamptz [not null]
+  decided_at timestamptz
+  decision decision_kind
+  created_at timestamptz [not null]
+}
+
+Table audit_log {
+  audit_id bigserial [pk]
+  at timestamptz [not null]
+  actor_id uuid
+  actor_label text [not null]
+  action text [not null]
+  target_type text [not null]
+  target_id text [not null]
+  reason text
+  evidence_hash text
+  meta jsonb [not null]
+  hash_prev text [not null]
+  hash_self text [not null]
+  Note: 'Append-only, hash chain verify hàng ngày'
+}
+
+Table disputes {
+  dispute_id uuid [pk]
+  payout_id uuid [not null, ref: > payouts.payout_id]
+  studio_id uuid [not null, ref: > studios.studio_id]
+  status dispute_status [not null]
+  statement text [not null]
+  session_ids uuid[] [not null]
+  attachments text[] [not null]
+  sla_due_at timestamptz [not null]
+  outcome jsonb
+  created_at timestamptz [not null]
+  updated_at timestamptz [not null]
+}
+
+Table dispute_messages {
+  message_id bigserial [pk]
+  dispute_id uuid [not null, ref: > disputes.dispute_id]
+  actor text [not null]
+  actor_id uuid
+  body text [not null]
+  created_at timestamptz [not null]
+}
+
+Table takedowns {
+  takedown_id uuid [pk]
+  target_type text [not null]
+  target_id text [not null]
+  reason_code text [not null]
+  legal_basis text [not null]
+  immediate boolean [not null]
+  effective_at timestamptz [not null]
+  by_user_id uuid [ref: > users.user_id]
+  audit_id bigint [ref: > audit_log.audit_id]
+  created_at timestamptz [not null]
+}
+
+// ============================================================ OPS
+Table tx_intents {
+  intent_id uuid [pk]
+  signature text [not null, unique]
+  user_id uuid [ref: > users.user_id]
+  intent text [not null]
+  context_id text
+  status tx_status [not null]
+  slot bigint
+  error_code text
+  error_message text
+  created_at timestamptz [not null]
+  updated_at timestamptz [not null]
+}
+
+Table idempotency_keys {
+  key text [not null]
+  user_id uuid
+  route text [not null]
+  payload_hash text [not null]
+  status_code smallint [not null]
+  response jsonb [not null]
+  created_at timestamptz [not null]
+  expires_at timestamptz [not null]
+  indexes {
+    (key, route) [pk]
+  }
+}
+
+Table feature_flags {
+  flag_key text [pk]
+  enabled boolean [not null]
+  rollout_bps integer [not null]
+  cohorts jsonb [not null]
+  updated_at timestamptz [not null]
+}
+
+Table indexer_checkpoints {
+  stream text [pk]
+  last_slot bigint [not null]
+  last_signature text
+  updated_at timestamptz [not null]
+}
+
+Table version_daily_stats {
+  version_id uuid [not null, ref: > versions.version_id]
+  day date [not null]
+  verified_minutes bigint [not null]
+  sessions integer [not null]
+  unique_players integer [not null]
+  sessions_flagged integer [not null]
+  ratings_new integer [not null]
+  updated_at timestamptz [not null]
+  indexes {
+    (version_id, day) [pk]
+  }
+}

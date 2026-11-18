@@ -1,0 +1,3339 @@
+openapi: 3.1.0
+info:
+  title: MetaPump API
+  version: 1.0.0
+  summary: Game Portal + Version Launchpad trên Solana
+  description: |
+    Hợp đồng API duy nhất giữa Portal/Creator Console/Trust Console và backend.
+
+    **Nguyên tắc (P03, AI-Agile):**
+    1. Mọi endpoint suy ra từ một màn hình trong `docs/02-ux/screen-specs.md` (bảng traceability ghi rõ).
+    2. Mọi mutation tiền tệ **bắt buộc** header `Idempotency-Key` (24 giờ TTL).
+    3. Mọi mutation on-chain trả về **unsigned transaction**; client ký; server chỉ submit và theo dõi.
+       Server **không bao giờ** giữ private key.
+    4. Mọi thời gian là ISO-8601 UTC; số tiền on-chain là **string** (đơn vị nhỏ nhất: lamports/token base units)
+       để tránh mất chính xác.
+    5. Lỗi dùng `application/problem+json` (RFC 9457) với `type`, `title`, `status`, `code`, `detail`, `trace_id`.
+
+    **Không có endpoint nào** cho phép nạp tiền fiat, rút tiền mặt, hoặc chuyển token giữa người dùng.
+  contact:
+    name: MetaPump Platform Team
+    url: https://github.com/lexuankhanh1612/MetaPump
+  license:
+    name: Proprietary (all rights reserved)
+    identifier: LicenseRef-Proprietary
+servers:
+  - url: https://api.metapump.gg/v1
+    description: Production
+  - url: https://staging-api.metapump.gg/v1
+    description: Staging (dữ liệu mô phỏng)
+tags:
+  - name: Auth
+    description: SIWS, guest upgrade, session
+  - name: Games
+    description: Discovery và metadata game/version
+  - name: Play
+    description: Play session, telemetry, proof-of-play
+  - name: Ratings
+    description: Đánh giá theo phiên bản, snapshot & merkle proof
+  - name: Launchpad
+    description: Version Bond, curve quote, transaction building
+  - name: Escrow
+    description: Milestone và giải ngân
+  - name: Rewards
+    description: Season, quest, claim
+  - name: Studios
+    description: Studio profile, publish, analytics, payout
+  - name: Moderation
+    description: Hàng đợi, quyết định, audit
+  - name: Wallet
+    description: Số dư và lịch sử
+  - name: Public
+    description: API minh bạch, không cần auth
+  - name: Ops
+    description: Health, flags, DORA
+
+security:
+  - bearerAuth: []
+
+paths:
+  # ============================================================ AUTH
+  /auth/challenge:
+    post:
+      tags: [Auth]
+      operationId: createAuthChallenge
+      summary: Tạo nonce challenge cho SIWS
+      description: |
+        Challenge có TTL 5 phút, dùng một lần. Message theo chuẩn SIWS (domain, address,
+        statement, nonce, issued_at, expiration_time, chain_id).
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [wallet_address]
+              properties:
+                wallet_address:
+                  type: string
+                  pattern: '^[1-9A-HJ-NP-Za-km-z]{32,44}$'
+                intent:
+                  type: string
+                  enum: [login, upgrade_guest, link_session]
+                  default: login
+                session_id:
+                  type: string
+                  description: Bắt buộc khi intent = upgrade_guest (session khách cần gắn)
+      responses:
+        '200':
+          description: Challenge đã tạo
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [nonce, message, expires_at]
+                properties:
+                  nonce: { type: string }
+                  message: { type: string, description: Chuỗi ký theo SIWS }
+                  expires_at: { type: string, format: date-time }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /auth/verify:
+    post:
+      tags: [Auth]
+      operationId: verifyAuthSignature
+      summary: Xác thực chữ ký và cấp token
+      description: |
+        Với `intent=upgrade_guest`, play session và quest progress của khách được gắn vào ví
+        trong cùng transaction với việc tạo user.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [wallet_address, nonce, signature]
+              properties:
+                wallet_address: { type: string }
+                nonce: { type: string }
+                signature: { type: string, description: base58 ed25519 signature }
+                intent:
+                  type: string
+                  enum: [login, upgrade_guest, link_session]
+                session_id: { type: string }
+      responses:
+        '200':
+          description: Đăng nhập thành công
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [access_token, refresh_token, expires_in, user]
+                properties:
+                  access_token: { type: string }
+                  refresh_token: { type: string }
+                  expires_in: { type: integer, example: 900 }
+                  user: { $ref: '#/components/schemas/User' }
+        '401':
+          description: nonce_already_used | challenge_expired | bad_signature
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+
+  /auth/refresh:
+    post:
+      tags: [Auth]
+      operationId: refreshSession
+      summary: Gia hạn phiên
+      description: Refresh token là one-time. Dùng lại ⇒ thu hồi toàn bộ phiên của ví đó.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [refresh_token]
+              properties:
+                refresh_token: { type: string }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  access_token: { type: string }
+                  refresh_token: { type: string }
+                  expires_in: { type: integer }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /auth/logout:
+    post:
+      tags: [Auth]
+      operationId: logoutSession
+      summary: Thu hồi phiên hiện tại
+      responses:
+        '204': { description: Đã thu hồi }
+        '403':
+          description: Forbidden (thiếu quyền, sai trạng thái, hoặc chưa đủ điều kiện)
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+
+  /me:
+    get:
+      tags: [Auth]
+      operationId: getMe
+      summary: Profile người dùng hiện tại
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/User' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  # ============================================================ GAMES
+  /games:
+    get:
+      tags: [Games]
+      operationId: listGames
+      summary: Danh sách game cho discovery
+      description: |
+        Hỗ trợ tìm kiếm tiếng Việt không dấu (`q=hieu` khớp "Hiếu"). Sort theo:
+        `new_versions` | `trending` | `top_verified`.
+      security: []
+      parameters:
+        - name: q
+          in: query
+          schema: { type: string, maxLength: 80 }
+        - name: sort
+          in: query
+          schema:
+            type: string
+            enum: [new_versions, trending, top_verified]
+            default: new_versions
+        - name: category
+          in: query
+          schema: { type: string }
+        - name: cursor
+          in: query
+          schema: { type: string }
+        - name: limit
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 50, default: 20 }
+        - name: region
+          in: query
+          description: Ẩn nội dung không được phép ở region
+          schema: { type: string, example: VN }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: '#/components/schemas/GameCard' }
+                  next_cursor: { type: ['string', 'null'] }
+              example:
+                data:
+                  - slug: neon-drift
+                    title: Neon Drift
+                    studio:
+                      slug: linh-games
+                      display_name: Linh Games
+                      is_verified: true
+                    current_version: '1.5.0'
+                    thumbnail_url: https://cdn.metapump.gg/nd-1600.webp
+                    score_bayes: 4.06
+                    rating_count_weighted: 1203
+                    vph_7d: 42118
+                    is_new_version: true
+                    released_at: '2026-11-15T09:00:00Z'
+                next_cursor: eyJvIjoxfQ
+        '403':
+          description: Forbidden (thiếu quyền, sai trạng thái, hoặc chưa đủ điều kiện)
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+
+  /games/{slug}:
+    get:
+      tags: [Games]
+      operationId: getGame
+      summary: Chi tiết game + version hiện tại
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/GameSlug'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Game' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /games/{slug}/versions:
+    get:
+      tags: [Games]
+      operationId: listGameVersions
+      summary: Dòng thời gian phiên bản
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/GameSlug'
+        - name: include
+          in: query
+          description: Thêm số liệu so sánh với bản trước
+          schema:
+            type: string
+            enum: [none, deltas]
+            default: deltas
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: '#/components/schemas/VersionSummary' }
+        '403':
+          description: Forbidden (thiếu quyền, sai trạng thái, hoặc chưa đủ điều kiện)
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+
+  /games/{slug}/versions/{version}:
+    get:
+      tags: [Games]
+      operationId: getVersion
+      summary: Chi tiết một phiên bản (dùng cho SCR-02, SCR-07)
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/GameSlug'
+        - $ref: '#/components/parameters/VersionString'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Version' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /games/{slug}/versions/{version}/diff/{other}:
+    get:
+      tags: [Games, Ratings]
+      operationId: getVersionDiff
+      summary: So sánh hai phiên bản (SCR-05)
+      description: |
+        Trả về delta có khoảng tin cậy. Nếu số session mỗi nhánh < 500, `sufficient_data=false`
+        và retention delta bị `null` (không hiển thị kết luận thiếu cơ sở).
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/GameSlug'
+        - $ref: '#/components/parameters/VersionString'
+        - name: other
+          in: path
+          required: true
+          schema: { type: string, example: '1.4.2' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/VersionDiff' }
+        '403':
+          description: Forbidden (thiếu quyền, sai trạng thái, hoặc chưa đủ điều kiện)
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+
+  /games/{slug}/versions/{version}/score:
+    get:
+      tags: [Ratings]
+      operationId: getVersionScore
+      summary: Điểm của phiên bản + phân bố
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/GameSlug'
+        - $ref: '#/components/parameters/VersionString'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/VersionScore' }
+        '403':
+          description: Forbidden (thiếu quyền, sai trạng thái, hoặc chưa đủ điều kiện)
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+
+  # ============================================================ PLAY
+  /play-sessions:
+    post:
+      tags: [Play]
+      operationId: startPlaySession
+      summary: Bắt đầu phiên chơi (cho phép khách)
+      description: |
+        Khách không cần token. Server trả `session_key` (ed25519, TTL 2h) để client ký telemetry.
+        Key là **ephemeral**, chỉ dùng để chứng minh batch do cùng một client gửi.
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [game_slug, version]
+              properties:
+                game_slug: { type: string }
+                version: { type: string }
+                guest_id:
+                  type: string
+                  description: UUID lưu ở localStorage; server dùng để gắn tiến trình khách
+                client:
+                  type: object
+                  properties:
+                    user_agent: { type: string }
+                    screen: { type: string, example: 390x844 }
+                    timezone: { type: string, example: Asia/Ho_Chi_Minh }
+                    reduced_motion: { type: boolean }
+      responses:
+        '201':
+          description: Phiên đã tạo
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [session_id, session_key, expires_at, game_url]
+                properties:
+                  session_id: { type: string, format: uuid }
+                  session_key: { type: string, description: base58 ed25519 public key của session }
+                  session_key_expires_at: { type: string, format: date-time }
+                  game_url: { type: string, description: URL iframe có nonce + origin allowlist }
+                  expires_at: { type: string, format: date-time }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/UnprocessableEntity' }
+
+  /play-sessions/{sessionId}:
+    get:
+      tags: [Play]
+      operationId: getPlaySession
+      summary: Trạng thái phiên chơi (dùng cho console & debugging)
+      parameters:
+        - $ref: '#/components/parameters/SessionId'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PlaySession' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /play-sessions/{sessionId}/summary:
+    get:
+      tags: [Play]
+      operationId: getPlaySessionSummary
+      summary: Tổng hợp phút đã xác thực của phiên (SCR-02 HUD)
+      parameters:
+        - $ref: '#/components/parameters/SessionId'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  session_id: { type: string }
+                  verified_minutes: { type: number, example: 12.4 }
+                  flagged: { type: boolean }
+                  flags:
+                    type: array
+                    items: { type: string, enum: [too_fast, impossible_input, asn_cluster, device_reuse, headless, background_tab] }
+                  weight_preview: { type: number, minimum: 0, maximum: 1 }
+                  signals:
+                    type: object
+                    properties:
+                      sdk_heartbeat: { type: boolean }
+                      server_side_event: { type: boolean }
+                      visibility_ok: { type: boolean }
+        '403':
+          description: Forbidden (thiếu quyền, sai trạng thái, hoặc chưa đủ điều kiện)
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+
+  /play-sessions/{sessionId}/end:
+    post:
+      tags: [Play]
+      operationId: endPlaySession
+      summary: Kết thúc phiên chơi
+      parameters:
+        - $ref: '#/components/parameters/SessionId'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                reason:
+                  type: string
+                  enum: [user_exit, error, timeout, takedown]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  session_id: { type: string }
+                  final_verified_minutes: { type: number }
+                  powp: { type: number }
+        '410':
+          description: session_revoked
+
+  /telemetry/batches:
+    post:
+      tags: [Play]
+      operationId: postTelemetryBatch
+      summary: Gửi batch telemetry đã ký
+      description: |
+        Batch ≤ 5 KB (gzip), chứa tối đa 50 event trong 30 giây. Bắt buộc idempotent theo `batch_id`.
+        `captured_at` lệch quá 10 phút so với thời điểm nhận ⇒ loại (`stale_batch`).
+      security: []
+      parameters:
+        - name: X-Session-Key
+          in: header
+          required: true
+          description: Session key trả về khi startPlaySession
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TelemetryBatch' }
+      responses:
+        '202':
+          description: Đã nhận batch mới
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  batch_id: { type: string }
+                  accepted_minutes: { type: number }
+                  already_processed: { type: boolean }
+        '200':
+          description: Batch đã được xử lý trước đó (idempotent replay)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  batch_id: { type: string }
+                  already_processed: { type: boolean, example: true }
+        '400':
+          description: Batch quá lớn hoặc sai format
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '422':
+          description: stale_batch | replay_detected | session_mismatch
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+
+  # ============================================================ RATINGS
+  /games/{slug}/versions/{version}/ratings:
+    post:
+      tags: [Ratings]
+      operationId: createRating
+      summary: Gửi đánh giá cho một phiên bản
+      description: |
+        Trọng số `w` được server tính từ PoPW, **không** nhận từ client.
+        `w = 0` ⇒ đánh giá lưu dạng `comment`, không ảnh hưởng điểm.
+        Nếu batch bị gắn cờ brigading, đánh giá vẫn được lưu nhưng có `under_review=true`.
+      parameters:
+        - $ref: '#/components/parameters/GameSlug'
+        - $ref: '#/components/parameters/VersionString'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [stars]
+              properties:
+                stars: { type: integer, minimum: 1, maximum: 5 }
+                tags:
+                  type: array
+                  maxItems: 5
+                  items: { type: string, enum: [bug, balance, ads, performance, content] }
+                body: { type: string, maxLength: 1000 }
+                play_session_ids:
+                  type: array
+                  description: Các phiên chơi client cho là của mình; server verify lại
+                  items: { type: string }
+      responses:
+        '201':
+          description: Đã tạo đánh giá
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Rating' }
+        '403':
+          description: unverified_play (áp dụng khi version yêu cầu play tối thiểu để bình luận)
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        '409':
+          description: already_rated (dùng PATCH để sửa)
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /ratings/{ratingId}:
+    patch:
+      tags: [Ratings]
+      operationId: updateRating
+      summary: Sửa đánh giá của chính mình (trong 30 ngày)
+      parameters:
+        - name: ratingId
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                stars: { type: integer, minimum: 1, maximum: 5 }
+                tags:
+                  type: array
+                  items: { type: string }
+                body: { type: string, maxLength: 1000 }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Rating' }
+        '403':
+          description: Không phải chủ đánh giá, hoặc quá 30 ngày
+
+  /ratings/{ratingId}/reply:
+    post:
+      tags: [Ratings]
+      operationId: replyToRating
+      summary: Studio trả lời đánh giá (1 lần duy nhất)
+      parameters:
+        - name: ratingId
+          in: path
+          required: true
+          schema: { type: string }
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [body]
+              properties:
+                body: { type: string, maxLength: 600 }
+      responses:
+        '201':
+          description: Đã trả lời
+        '409':
+          description: already_replied
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        '403':
+          description: Không thuộc studio sở hữu game
+
+  /ratings/{ratingId}/report:
+    post:
+      tags: [Ratings]
+      operationId: reportRating
+      summary: Báo cáo đánh giá vi phạm
+      parameters:
+        - name: ratingId
+          in: path
+          required: true
+          schema: { type: string }
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reason]
+              properties:
+                reason:
+                  type: string
+                  enum: [spam, harassment, off_topic, illegal, impersonation]
+                detail: { type: string, maxLength: 500 }
+      responses:
+        '201':
+          description: Đã tạo case; đánh giá bị ẩn tạm thời nếu mức độ cao
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  case_id: { type: string }
+                  rating_hidden: { type: boolean }
+        '403':
+          description: Forbidden (thiếu quyền, sai trạng thái, hoặc chưa đủ điều kiện)
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+
+  /games/{slug}/versions/{version}/ratings/{ratingId}/proof:
+    get:
+      tags: [Ratings]
+      operationId: getRatingMerkleProof
+      summary: Merkle proof cho một đánh giá trong snapshot
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/GameSlug'
+        - $ref: '#/components/parameters/VersionString'
+        - name: ratingId
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  snapshot_id: { type: string }
+                  merkle_root: { type: string }
+                  leaf_hash: { type: string }
+                  proof:
+                    type: array
+                    items: { type: string }
+                  anchor_tx: { type: ['string', 'null'] }
+                  commitment: { type: string, enum: [processed, confirmed, finalized] }
+        '403':
+          description: Forbidden (thiếu quyền, sai trạng thái, hoặc chưa đủ điều kiện)
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+
+  /games/{slug}/versions/{version}/snapshots:
+    get:
+      tags: [Ratings, Public]
+      operationId: getRatingSnapshot
+      summary: Danh sách snapshot rating đã neo on-chain
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/GameSlug'
+        - $ref: '#/components/parameters/VersionString'
+        - name: limit
+          in: query
+          schema: { type: integer, maximum: 100, default: 24 }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        snapshot_id: { type: string }
+                        captured_at: { type: string, format: date-time }
+                        merkle_root: { type: string }
+                        rating_count: { type: integer }
+                        score_bayes: { type: number }
+                        anchor_tx: { type: ['string', 'null'] }
+                        commitment: { type: string }
+        '403':
+          description: Forbidden (thiếu quyền, sai trạng thái, hoặc chưa đủ điều kiện)
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+
+  # ============================================================ LEADERBOARD
+  /leaderboard/players:
+    get:
+      tags: [Public, Games]
+      operationId: listPlayerLeaderboard
+      summary: Bảng xếp hạng người chơi theo VPH đã xác thực
+      security: []
+      parameters:
+        - name: season_id
+          in: query
+          schema: { type: string }
+        - name: limit
+          in: query
+          schema: { type: integer, maximum: 100, default: 20 }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        rank: { type: integer }
+                        display_name: { type: string }
+                        wallet_short: { type: string, example: 7xKX…4fRt }
+                        verified_minutes: { type: integer }
+                        tier: { type: integer }
+        '403':
+          description: Forbidden (thiếu quyền, sai trạng thái, hoặc chưa đủ điều kiện)
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+
+  # ============================================================ LAUNCHPAD
+  /launches:
+    post:
+      tags: [Launchpad]
+      operationId: createLaunch
+      summary: Tạo launch cho một phiên bản đã approved
+      description: |
+        Chỉ studio tier ≥ Silver. Tham số curve nằm trong biên cho phép của protocol
+        (không cho studio tự do đặt curve). Trả về launch ở trạng thái `pending_review`.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [version_id, milestones, acknowledged_terms]
+              properties:
+                version_id: { type: string }
+                supply_split:
+                  allOf: [{ $ref: '#/components/schemas/SupplySplit' }]
+                  description: Nếu bỏ trống, dùng mặc định 45/20/20/10/5
+                milestones:
+                  type: array
+                  minItems: 1
+                  maxItems: 4
+                  items: { $ref: '#/components/schemas/LaunchMilestone' }
+                acknowledged_terms:
+                  type: boolean
+                  const: true
+                  description: Studio xác nhận escrow + refund path
+                opens_at: { type: string, format: date-time }
+      responses:
+        '201':
+          description: Đã tạo (chờ duyệt)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Launch' }
+        '403':
+          description: studio_tier_insufficient | studio_kyc_required
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        '409':
+          description: version_not_approved | launch_already_exists
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+
+  /launches/{launchId}:
+    get:
+      tags: [Launchpad]
+      operationId: getLaunch
+      summary: Trạng thái launch (SCR-10)
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/LaunchId'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Launch' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /launches/{launchId}/quote:
+    get:
+      tags: [Launchpad]
+      operationId: quoteBuy
+      summary: Báo giá mua trên curve
+      description: |
+        `amount_in` tính bằng lamports, đã bao gồm phí. Trả về cả `exit_preview` (nếu bán ngay)
+        để người dùng thấy đầy đủ hệ quả trước khi ký. Quote TTL 30 giây.
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/LaunchId'
+        - name: amount_in
+          in: query
+          required: true
+          description: Số lamports vào curve, đã bao gồm phí (ví dụ 500000000 = 0.5 SOL)
+          schema: { type: string, pattern: '^[0-9]+$', example: '500000000' }
+        - name: slippage_bps
+          in: query
+          schema: { type: integer, minimum: 0, maximum: 500, default: 100 }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/BuyQuote' }
+        '409':
+          description: curve_closed | launch_not_open
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+
+  /launches/{launchId}/quote-sell:
+    get:
+      tags: [Launchpad]
+      operationId: quoteSell
+      summary: Báo giá bán, bao gồm exit fee
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/LaunchId'
+        - name: amount_in
+          in: query
+          required: true
+          schema: { type: string, description: token base units }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SellQuote' }
+        '403':
+          description: Forbidden (thiếu quyền, sai trạng thái, hoặc chưa đủ điều kiện)
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+
+  /launches/{launchId}/prepare-buy:
+    post:
+      tags: [Launchpad]
+      operationId: prepareBuyTransaction
+      summary: Tạo unsigned transaction để client ký
+      description: |
+        Server **không** ký và **không** giữ khoá. Instruction on-chain tự enforce
+        play-gate và epoch cap, nên kể cả khi API bị bypass, giao dịch vẫn bị từ chối.
+      parameters:
+        - $ref: '#/components/parameters/LaunchId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [quote_id, wallet_address]
+              properties:
+                quote_id: { type: string }
+                wallet_address: { type: string }
+                max_amount_in: { type: string }
+      responses:
+        '200':
+          description: Transaction chưa ký
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [unsigned_tx_base64, quote_id, expires_at]
+                properties:
+                  unsigned_tx_base64: { type: string }
+                  quote_id: { type: string }
+                  expires_at: { type: string, format: date-time }
+                  recent_blockhash: { type: string }
+                  instructions_summary:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        program: { type: string }
+                        description: { type: string }
+        '403':
+          description: play_gate_not_satisfied | launch_not_open | wallet_not_eligible
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        '409':
+          description: epoch_cap_exceeded | quote_expired
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+
+  /tx/submit:
+    post:
+      tags: [Launchpad, Rewards, Escrow]
+      operationId: postTransactionSignature
+      summary: Gửi signature của transaction đã ký
+      description: |
+        Endpoint dùng chung cho mua/bán bond, claim thưởng, refund, payout.
+        Idempotent theo `signature`: gửi lại trả cùng trạng thái, không tạo thêm gì.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [signature, intent]
+              properties:
+                signature: { type: string }
+                intent:
+                  type: string
+                  enum: [bond_buy, bond_sell, claim, refund, payout]
+                context_id: { type: string, description: launch_id / claim_id / refund_id }
+      responses:
+        '202':
+          description: Đã nhận, đang theo dõi
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TxStatus' }
+        '400':
+          description: signature_invalid
+        '409':
+          description: quote_expired | intent_mismatch
+
+  /tx/{signature}:
+    get:
+      tags: [Launchpad]
+      operationId: getTransactionStatus
+      summary: Theo dõi trạng thái transaction
+      security: []
+      parameters:
+        - name: signature
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TxStatus' }
+        '403':
+          description: Forbidden (thiếu quyền, sai trạng thái, hoặc chưa đủ điều kiện)
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+
+  /launches/{launchId}/holders:
+    get:
+      tags: [Launchpad, Public]
+      operationId: getLaunchHolders
+      summary: Phân bố holder theo tier (cảnh báo snipe)
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/LaunchId'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  total_holders: { type: integer }
+                  by_tier:
+                    type: object
+                    additionalProperties: { type: integer }
+                    example: { '0': 120, '1': 88, '2': 41, '3': 19, '4': 4 }
+                  top10_share_bps: { type: integer, example: 1420 }
+                  low_tier_volume_share_bps: { type: integer, example: 2690 }
+                  snipe_risk: { type: string, enum: [low, medium, high] }
+        '403':
+          description: Forbidden (thiếu quyền, sai trạng thái, hoặc chưa đủ điều kiện)
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+
+  /launches/{launchId}/trades:
+    get:
+      tags: [Public, Launchpad]
+      operationId: listLaunchTrades
+      summary: Mọi giao dịch công khai của launch
+      description: |
+        Dữ liệu chỉ gồm trade đã `finalized` (≥ 32 slot). Có `signature` để người dùng
+        tự kiểm chứng trên explorer. Không chứa thông tin cá nhân.
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/LaunchId'
+        - name: cursor
+          in: query
+          schema: { type: string }
+        - name: limit
+          in: query
+          schema: { type: integer, maximum: 200, default: 50 }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: '#/components/schemas/Trade' }
+                  next_cursor: { type: ['string', 'null'] }
+        '403':
+          description: Forbidden (thiếu quyền, sai trạng thái, hoặc chưa đủ điều kiện)
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+
+  /launches/{launchId}/refund-requests:
+    post:
+      tags: [Escrow]
+      operationId: requestRefund
+      summary: Yêu cầu hoàn tiền khi studio fail Milestone 0
+      parameters:
+        - $ref: '#/components/parameters/LaunchId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                wallet_address: { type: string }
+      responses:
+        '201':
+          description: Đã tạo yêu cầu; trả unsigned tx để ký
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RefundRequest' }
+        '409':
+          description: refund_window_closed | milestone_0_verified
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+
+  # ============================================================ ESCROW
+  /launches/{launchId}/escrow:
+    get:
+      tags: [Escrow]
+      operationId: getEscrow
+      summary: Trạng thái escrow và các milestone (SCR-12, SCR-28)
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/LaunchId'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Escrow' }
+        '403':
+          description: Forbidden (thiếu quyền, sai trạng thái, hoặc chưa đủ điều kiện)
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+
+  /launches/{launchId}/escrow/milestones:
+    get:
+      tags: [Escrow, Public]
+      operationId: listEscrowMilestones
+      summary: Danh sách milestone + bằng chứng + giải ngân
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/LaunchId'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: '#/components/schemas/LaunchMilestone' }
+        '403':
+          description: Forbidden (thiếu quyền, sai trạng thái, hoặc chưa đủ điều kiện)
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+
+  /launches/{launchId}/escrow/payout-requests:
+    post:
+      tags: [Escrow]
+      operationId: requestMilestonePayout
+      summary: Studio yêu cầu giải ngân một milestone
+      parameters:
+        - $ref: '#/components/parameters/LaunchId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [milestone_id, evidence]
+              properties:
+                milestone_id: { type: string }
+                evidence:
+                  type: array
+                  minItems: 1
+                  items:
+                    type: object
+                    properties:
+                      kind: { type: string, enum: [url, file_hash, onchain_signature, event_query] }
+                      value: { type: string }
+      responses:
+        '201':
+          description: Đã tạo yêu cầu
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  payout_request_id: { type: string }
+                  status: { type: string, enum: [pending_verification, verified, rejected] }
+                  amount_lamports: { type: string }
+        '409':
+          description: milestone_not_reached | already_paid
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+
+  # ============================================================ REWARDS
+  /seasons/{seasonId}:
+    get:
+      tags: [Rewards, Public]
+      operationId: getSeason
+      summary: Thông tin mùa
+      security: []
+      parameters:
+        - name: seasonId
+          in: path
+          required: true
+          schema: { type: string, example: S3 }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Season' }
+        '403':
+          description: Forbidden (thiếu quyền, sai trạng thái, hoặc chưa đủ điều kiện)
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+
+  /seasons/{seasonId}/quests:
+    get:
+      tags: [Rewards]
+      operationId: listQuests
+      summary: Quest của mùa + tiến độ của tôi (SCR-13)
+      parameters:
+        - name: seasonId
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: '#/components/schemas/Quest' }
+        '403':
+          description: Forbidden (thiếu quyền, sai trạng thái, hoặc chưa đủ điều kiện)
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+
+  /quests/{questId}:
+    get:
+      tags: [Rewards]
+      operationId: getQuest
+      summary: Chi tiết quest
+      parameters:
+        - name: questId
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Quest' }
+        '403':
+          description: Forbidden (thiếu quyền, sai trạng thái, hoặc chưa đủ điều kiện)
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+
+  /quests/{questId}/complete:
+    post:
+      tags: [Rewards]
+      operationId: completeQuest
+      summary: Đánh dấu quest hoàn thành (chỉ quest server-side verify được)
+      description: |
+        Hầu hết quest **tự động** hoàn thành qua telemetry. Endpoint này chỉ dùng cho quest
+        cần hành động rõ ràng (ví dụ "bật thông báo") và **luôn** verify lại điều kiện.
+      parameters:
+        - name: questId
+          in: path
+          required: true
+          schema: { type: string }
+        - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  quest_id: { type: string }
+                  status: { type: string, enum: [completed, already_completed, not_eligible] }
+                  points_awarded: { type: integer }
+        '422':
+          description: condition_not_met
+
+  /rewards/summary:
+    get:
+      tags: [Rewards]
+      operationId: getRewardSummary
+      summary: Tổng điểm mùa + breakdown từng dòng (SCR-14)
+      parameters:
+        - name: season_id
+          in: query
+          schema: { type: string }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RewardSummary' }
+        '403':
+          description: Forbidden (thiếu quyền, sai trạng thái, hoặc chưa đủ điều kiện)
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+
+  /seasons/{seasonId}/rewards:
+    get:
+      tags: [Rewards]
+      operationId: getSeasonRewards
+      summary: Phân bổ emission của mùa (public, cho creator xem lý do)
+      security: []
+      parameters:
+        - name: seasonId
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  season_id: { type: string }
+                  total_points: { type: integer }
+                  distributed_points: { type: integer }
+                  eligible_versions:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        version_id: { type: string }
+                        vph: { type: integer }
+                        rating_count_weighted: { type: integer }
+                        traction_milestone_met: { type: boolean }
+                        emission_weight: { type: number, description: 0 nếu chưa đạt milestone }
+                        reason_if_zero: { type: ['string', 'null'] }
+        '403':
+          description: Forbidden (thiếu quyền, sai trạng thái, hoặc chưa đủ điều kiện)
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+
+  /rewards/claims/prepare:
+    post:
+      tags: [Rewards]
+      operationId: prepareClaim
+      summary: Chuẩn bị claim (gộp nhiều kỳ) → unsigned tx
+      description: |
+        Claim gộp mọi kỳ còn hạn trong một giao dịch duy nhất (merkle proof gộp).
+        Lần claim đầu tiên của ví được protocol trả phí mạng.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                wallet_address: { type: string }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  claim_id: { type: string }
+                  unsigned_tx_base64: { type: string }
+                  total_amount: { type: string }
+                  periods:
+                    type: array
+                    items: { type: string }
+                  fee_payer: { type: string, enum: [protocol, user] }
+                  expires_at: { type: string, format: date-time }
+        '403':
+          description: tier_too_low
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        '410':
+          description: claim_window_expired
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+
+  /rewards/claims/{claimId}:
+    get:
+      tags: [Rewards]
+      operationId: getClaimStatus
+      summary: Trạng thái claim
+      parameters:
+        - name: claimId
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  claim_id: { type: string }
+                  status: { type: string, enum: [prepared, submitted, confirmed, finalized, failed] }
+                  amount: { type: string }
+                  signature: { type: ['string', 'null'] }
+                  finalized_at: { type: ['string', 'null'], format: date-time }
+        '403':
+          description: Forbidden (thiếu quyền, sai trạng thái, hoặc chưa đủ điều kiện)
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+
+  /powp/breakdown:
+    get:
+      tags: [Rewards, Play]
+      operationId: getPowpBreakdown
+      summary: Giải thích chi tiết PoPW (vì sao tôi nhận X điểm)
+      parameters:
+        - name: session_id
+          in: query
+          schema: { type: string }
+        - name: season_id
+          in: query
+          schema: { type: string }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  formula_version: { type: string, example: powp-v3 }
+                  components:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        name: { type: string, example: verified_minutes }
+                        raw_value: { type: number }
+                        weight: { type: number }
+                        contribution: { type: number }
+                        note: { type: string }
+                  flags:
+                    type: array
+                    items: { type: string }
+                  total: { type: number }
+        '403':
+          description: Forbidden (thiếu quyền, sai trạng thái, hoặc chưa đủ điều kiện)
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+
+  # ============================================================ STUDIOS
+  /studios:
+    post:
+      tags: [Studios]
+      operationId: createStudio
+      summary: Tạo hồ sơ studio
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [display_name, payout_wallet]
+              properties:
+                display_name: { type: string, maxLength: 80 }
+                slug: { type: string, pattern: '^[a-z0-9-]{3,40}$' }
+                description: { type: string, maxLength: 600 }
+                logo_url: { type: string, format: uri }
+                payout_wallet: { type: string, description: Khuyến nghị multisig }
+                country: { type: string, example: VN }
+      responses:
+        '201':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Studio' }
+        '403':
+          description: Forbidden (thiếu quyền, sai trạng thái, hoặc chưa đủ điều kiện)
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+
+  /studios/{studioId}:
+    get:
+      tags: [Studios]
+      operationId: getStudio
+      summary: Chi tiết studio
+      parameters:
+        - name: studioId
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Studio' }
+        '403':
+          description: Forbidden (thiếu quyền, sai trạng thái, hoặc chưa đủ điều kiện)
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+
+  /studios/{studioId}/games:
+    post:
+      tags: [Studios]
+      operationId: createGame
+      summary: Tạo game
+      parameters:
+        - name: studioId
+          in: path
+          required: true
+          schema: { type: string }
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [title, slug, category, thumbnail_url]
+              properties:
+                title: { type: string, maxLength: 80 }
+                slug: { type: string, pattern: '^[a-z0-9-]{3,60}$' }
+                category: { type: string, enum: [action, puzzle, racing, strategy, arcade, casual, sports, simulation] }
+                tags:
+                  type: array
+                  maxItems: 8
+                  items: { type: string }
+                description: { type: string, maxLength: 1000 }
+                thumbnail_url: { type: string, format: uri }
+                animated_thumbnail_url: { type: string, format: uri }
+                languages:
+                  type: array
+                  items: { type: string, example: vi }
+      responses:
+        '201':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Game' }
+        '409':
+          description: slug_taken
+
+  /studios/{studioId}/games/{gameId}:
+    patch:
+      tags: [Studios]
+      operationId: updateGame
+      summary: Cập nhật metadata game
+      parameters:
+        - name: studioId
+          in: path
+          required: true
+          schema: { type: string }
+        - name: gameId
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                title: { type: string }
+                description: { type: string }
+                thumbnail_url: { type: string, format: uri }
+                tags:
+                  type: array
+                  items: { type: string }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Game' }
+        '403':
+          description: Forbidden (thiếu quyền, sai trạng thái, hoặc chưa đủ điều kiện)
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+
+  /studios/{studioId}/games/{gameId}/versions:
+    post:
+      tags: [Studios]
+      operationId: createVersion
+      summary: Tạo version mới (draft)
+      description: |
+        `bundle_hash` được tính cả client (hiển thị cho studio) và server (nguồn sự thật).
+        Changelog player-facing bắt buộc ≥ 40 ký tự — vì người chơi cần hiểu cái gì đổi.
+      parameters:
+        - name: studioId
+          in: path
+          required: true
+          schema: { type: string }
+        - name: gameId
+          in: path
+          required: true
+          schema: { type: string }
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [version, bundle_url, bundle_hash, changelog]
+              properties:
+                version: { type: string, pattern: '^\d+\.\d+\.\d+$', example: '1.5.0' }
+                bundle_url: { type: string, format: uri }
+                bundle_hash: { type: string, pattern: '^sha256:[a-f0-9]{64}$' }
+                bundle_bytes: { type: integer }
+                changelog: { type: string, minLength: 40, maxLength: 2000 }
+                internal_notes: { type: string, maxLength: 2000 }
+                target_languages:
+                  type: array
+                  items: { type: string }
+      responses:
+        '201':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Version' }
+        '409':
+          description: version_exists | version_not_greater
+        '422':
+          description: changelog_too_short | bundle_hash_mismatch
+
+  /versions/{versionId}/compliance-runs:
+    post:
+      tags: [Studios]
+      operationId: runSdkComplianceCheck
+      summary: Chạy 6 kiểm tra tự động trên build (SCR-23)
+      parameters:
+        - name: versionId
+          in: path
+          required: true
+          schema: { type: string }
+        - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '202':
+          description: Đang chạy
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ComplianceRun' }
+        '409':
+          description: version_not_draft
+
+  /versions/{versionId}/compliance-runs/{runId}:
+    get:
+      tags: [Studios]
+      operationId: getSdkComplianceRun
+      summary: Kết quả kiểm tra
+      parameters:
+        - name: versionId
+          in: path
+          required: true
+          schema: { type: string }
+        - name: runId
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ComplianceRun' }
+        '403':
+          description: Forbidden (thiếu quyền, sai trạng thái, hoặc chưa đủ điều kiện)
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+
+  /versions/{versionId}/submit:
+    post:
+      tags: [Studios]
+      operationId: submitVersionForReview
+      summary: Gửi version lên kiểm duyệt
+      description: Bắt buộc compliance run gần nhất pass toàn bộ.
+      parameters:
+        - name: versionId
+          in: path
+          required: true
+          schema: { type: string }
+        - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '202':
+          description: Đã vào hàng đợi (SLA 24h)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Version' }
+        '409':
+          description: compliance_not_passed | invalid_state_transition
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+
+  /versions/{versionId}/publish:
+    post:
+      tags: [Studios]
+      operationId: publishVersion
+      summary: Phát hành (canary hoặc 100%)
+      parameters:
+        - name: versionId
+          in: path
+          required: true
+          schema: { type: string }
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [traffic_percent]
+              properties:
+                traffic_percent: { type: integer, minimum: 1, maximum: 100 }
+                auto_rollback_error_rate_bps:
+                  type: integer
+                  minimum: 50
+                  maximum: 1000
+                  default: 300
+                  description: Ngưỡng lỗi để tự động rollback (300 = 3%)
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Version' }
+        '409':
+          description: invalid_state_transition
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+
+  /versions/{versionId}/rollback:
+    post:
+      tags: [Studios]
+      operationId: rollbackVersion
+      summary: Rollback về version trước
+      parameters:
+        - name: versionId
+          in: path
+          required: true
+          schema: { type: string }
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reason]
+              properties:
+                reason: { type: string, minLength: 10, maxLength: 500 }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  rolled_back_to: { type: string }
+                  affected_sessions: { type: integer }
+        '403':
+          description: Forbidden (thiếu quyền, sai trạng thái, hoặc chưa đủ điều kiện)
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+
+  /ab-tests:
+    post:
+      tags: [Studios]
+      operationId: createAbTest
+      summary: Tạo A/B test giữa hai version
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [game_id, variant_a_version_id, variant_b_version_id, split_bps]
+              properties:
+                game_id: { type: string }
+                variant_a_version_id: { type: string }
+                variant_b_version_id: { type: string }
+                split_bps: { type: integer, minimum: 1000, maximum: 9000 }
+                primary_metric: { type: string, enum: [retention_d1, retention_d7, arpdau, vph] }
+      responses:
+        '201':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AbTest' }
+        '403':
+          description: Forbidden (thiếu quyền, sai trạng thái, hoặc chưa đủ điều kiện)
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+
+  /ab-tests/{testId}:
+    patch:
+      tags: [Studios]
+      operationId: updateAbTest
+      summary: Dừng hoặc điều chỉnh A/B test
+      parameters:
+        - name: testId
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                status: { type: string, enum: [running, paused, concluded] }
+                split_bps: { type: integer, minimum: 1000, maximum: 9000 }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AbTest' }
+        '403':
+          description: Forbidden (thiếu quyền, sai trạng thái, hoặc chưa đủ điều kiện)
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+
+  /studios/{studioId}/dashboard:
+    get:
+      tags: [Studios]
+      operationId: getCreatorDashboard
+      summary: KPI tổng hợp cho studio (SCR-25)
+      parameters:
+        - name: studioId
+          in: path
+          required: true
+          schema: { type: string }
+        - name: range
+          in: query
+          schema: { type: string, enum: [7d, 14d, 28d], default: 14d }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CreatorDashboard' }
+        '403':
+          description: Forbidden (thiếu quyền, sai trạng thái, hoặc chưa đủ điều kiện)
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+
+  /studios/{studioId}/games/{gameId}/versions/{version}/analytics:
+    get:
+      tags: [Studios]
+      operationId: getVersionAnalytics
+      summary: Analytics theo version (SCR-27)
+      description: Số liệu với version trước được so trên **cùng số ngày** để công bằng.
+      parameters:
+        - name: studioId
+          in: path
+          required: true
+          schema: { type: string }
+        - name: gameId
+          in: path
+          required: true
+          schema: { type: string }
+        - name: version
+          in: path
+          required: true
+          schema: { type: string }
+        - name: range
+          in: query
+          schema: { type: string, enum: [7d, 14d, 28d], default: 7d }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/VersionAnalytics' }
+        '403':
+          description: Forbidden (thiếu quyền, sai trạng thái, hoặc chưa đủ điều kiện)
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+
+  /studios/{studioId}/payouts:
+    get:
+      tags: [Studios]
+      operationId: listPayouts
+      summary: Danh sách kỳ payout (SCR-26)
+      parameters:
+        - name: studioId
+          in: path
+          required: true
+          schema: { type: string }
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [pending_kyc, approved, paid, failed]
+        - name: cursor
+          in: query
+          schema: { type: string }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: '#/components/schemas/Payout' }
+                  next_cursor: { type: ['string', 'null'] }
+        '403':
+          description: Forbidden (thiếu quyền, sai trạng thái, hoặc chưa đủ điều kiện)
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+
+  /studios/{studioId}/payouts/{payoutId}:
+    get:
+      tags: [Studios]
+      operationId: getPayout
+      summary: Chi tiết một kỳ payout
+      parameters:
+        - name: studioId
+          in: path
+          required: true
+          schema: { type: string }
+        - name: payoutId
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Payout' }
+        '403':
+          description: Forbidden (thiếu quyền, sai trạng thái, hoặc chưa đủ điều kiện)
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+
+  /studios/{studioId}/payouts/{payoutId}/request:
+    post:
+      tags: [Studios]
+      operationId: requestPayout
+      summary: Yêu cầu payout (chặn nếu chưa KYC)
+      parameters:
+        - name: studioId
+          in: path
+          required: true
+          schema: { type: string }
+        - name: payoutId
+          in: path
+          required: true
+          schema: { type: string }
+        - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '202':
+          description: Đã tạo yêu cầu
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TxStatus' }
+        '403':
+          description: kyc_required | payout_hold
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        '409':
+          description: already_requested
+
+  /studios/{studioId}/kyc:
+    get:
+      tags: [Studios]
+      operationId: getKycStatus
+      summary: Trạng thái KYC của studio
+      parameters:
+        - name: studioId
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status: { type: string, enum: [not_started, pending, verified, rejected] }
+                  threshold_usdc: { type: string }
+                  current_period_amount_usdc: { type: string }
+                  required_now: { type: boolean }
+        '403':
+          description: Forbidden (thiếu quyền, sai trạng thái, hoặc chưa đủ điều kiện)
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+
+  # ============================================================ DISPUTES
+  /disputes:
+    post:
+      tags: [Studios, Moderation]
+      operationId: createPayoutDispute
+      summary: Khiếu nại số liệu VPH / payout (SCR-29)
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [studio_id, payout_id, statement]
+              properties:
+                studio_id: { type: string }
+                payout_id: { type: string }
+                statement: { type: string, minLength: 50, maxLength: 5000 }
+                session_ids:
+                  type: array
+                  maxItems: 200
+                  items: { type: string }
+                attachments:
+                  type: array
+                  maxItems: 5
+                  items: { type: string, description: file hash đã upload }
+      responses:
+        '201':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Dispute' }
+        '403':
+          description: Forbidden (thiếu quyền, sai trạng thái, hoặc chưa đủ điều kiện)
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+
+  /disputes/{disputeId}:
+    get:
+      tags: [Studios]
+      operationId: getPayoutDispute
+      summary: Trạng thái khiếu nại + lịch sử phản hồi
+      parameters:
+        - name: disputeId
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Dispute' }
+        '403':
+          description: Forbidden (thiếu quyền, sai trạng thái, hoặc chưa đủ điều kiện)
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+
+  # ============================================================ MODERATION
+  /moderation/cases:
+    get:
+      tags: [Moderation]
+      operationId: listModerationQueue
+      summary: Hàng đợi hợp nhất (SCR-30)
+      parameters:
+        - name: status
+          in: query
+          schema: { type: string, enum: [open, in_review, decided, escalated], default: open }
+        - name: kind
+          in: query
+          schema:
+            type: string
+            enum: [new_game, new_version, rating_report, rating_burst, payout_dispute, sybil_cluster, abuse]
+        - name: assignee
+          in: query
+          schema: { type: string, enum: [me, unassigned, any], default: any }
+        - name: cursor
+          in: query
+          schema: { type: string }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: '#/components/schemas/ModerationCase' }
+                  next_cursor: { type: ['string', 'null'] }
+        '403':
+          description: Forbidden (thiếu quyền, sai trạng thái, hoặc chưa đủ điều kiện)
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+
+  /moderation/cases/{caseId}:
+    get:
+      tags: [Moderation]
+      operationId: getModerationCase
+      summary: Case + evidence pack (SCR-31)
+      parameters:
+        - name: caseId
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ModerationCase'
+                  - type: object
+                    properties:
+                      evidence:
+                        $ref: '#/components/schemas/EvidencePack'
+                      history:
+                        type: array
+                        items: { $ref: '#/components/schemas/AuditEntry' }
+        '403':
+          description: Forbidden (thiếu quyền, sai trạng thái, hoặc chưa đủ điều kiện)
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+
+  /moderation/cases/{caseId}/decision:
+    post:
+      tags: [Moderation]
+      operationId: decideModerationCase
+      summary: Ra quyết định (kèm hash bằng chứng, ghi audit cùng transaction)
+      parameters:
+        - name: caseId
+          in: path
+          required: true
+          schema: { type: string }
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [decision, reason]
+              properties:
+                decision:
+                  type: string
+                  enum: [keep, remove, discount_batch, ban_wallet, escalate, request_more_info]
+                reason: { type: string, minLength: 20, maxLength: 2000 }
+                scope:
+                  type: object
+                  properties:
+                    rating_ids:
+                      type: array
+                      items: { type: string }
+                    wallet_addresses:
+                      type: array
+                      items: { type: string }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  case_id: { type: string }
+                  status: { type: string }
+                  audit_id: { type: string }
+                  evidence_hash: { type: string }
+                  score_impact:
+                    type: object
+                    properties:
+                      version_id: { type: string }
+                      score_before: { type: number }
+                      score_after: { type: number }
+        '422':
+          description: reason_too_short
+
+  /moderation/takedowns:
+    post:
+      tags: [Moderation]
+      operationId: takedownContent
+      summary: Gỡ nội dung (hiệu lực < 60 giây)
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [target_type, target_id, reason_code, legal_basis]
+              properties:
+                target_type: { type: string, enum: [game, version, rating, collection] }
+                target_id: { type: string }
+                reason_code:
+                  type: string
+                  enum: [copyright, csam, illegal, malware, policy_violation, impersonation]
+                legal_basis: { type: string, maxLength: 1000 }
+                immediate: { type: boolean, default: true }
+      responses:
+        '202':
+          description: Đã gỡ
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  takedown_id: { type: string }
+                  effective_at: { type: string, format: date-time }
+                  audit_id: { type: string }
+                  notifications_sent:
+                    type: array
+                    items: { type: string }
+        '403':
+          description: Forbidden (thiếu quyền, sai trạng thái, hoặc chưa đủ điều kiện)
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+
+  /audit/log:
+    get:
+      tags: [Moderation]
+      operationId: listAuditLog
+      summary: Audit log (hash chain)
+      parameters:
+        - name: actor
+          in: query
+          schema: { type: string }
+        - name: action
+          in: query
+          schema: { type: string }
+        - name: from
+          in: query
+          schema: { type: string, format: date-time }
+        - name: to
+          in: query
+          schema: { type: string, format: date-time }
+        - name: limit
+          in: query
+          schema: { type: integer, maximum: 200, default: 50 }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: '#/components/schemas/AuditEntry' }
+                  chain_verified: { type: boolean }
+        '403':
+          description: Forbidden (thiếu quyền, sai trạng thái, hoặc chưa đủ điều kiện)
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+
+  # ============================================================ WALLET
+  /wallet/balance:
+    get:
+      tags: [Wallet]
+      operationId: getWalletBalance
+      summary: Số dư (SOL, USDC, bond tokens, MPUMP)
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  wallet_address: { type: string }
+                  balances:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        symbol: { type: string }
+                        mint: { type: ['string', 'null'] }
+                        amount: { type: string }
+                        decimals: { type: integer }
+                        usd_estimate: { type: ['string', 'null'] }
+        '403':
+          description: Forbidden (thiếu quyền, sai trạng thái, hoặc chưa đủ điều kiện)
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+
+  /wallet/transactions:
+    get:
+      tags: [Wallet]
+      operationId: listWalletTransactions
+      summary: Lịch sử giao dịch có nhãn
+      parameters:
+        - name: kind
+          in: query
+          schema:
+            type: string
+            enum: [claim, bond_buy, bond_sell, refund, payout, iap]
+        - name: cursor
+          in: query
+          schema: { type: string }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: '#/components/schemas/Trade' }
+                  next_cursor: { type: ['string', 'null'] }
+        '403':
+          description: Forbidden (thiếu quyền, sai trạng thái, hoặc chưa đủ điều kiện)
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+
+  # ============================================================ PUBLIC / OPS
+  /public/collections/{slug}:
+    get:
+      tags: [Public]
+      operationId: listCollections
+      summary: Collection do editor tạo (SEO)
+      security: []
+      parameters:
+        - name: slug
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  slug: { type: string }
+                  title: { type: string }
+                  description: { type: string }
+                  updated_at: { type: string, format: date-time }
+                  games:
+                    type: array
+                    items: { $ref: '#/components/schemas/GameCard' }
+        '403':
+          description: Forbidden (thiếu quyền, sai trạng thái, hoặc chưa đủ điều kiện)
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+
+  /public/transparency:
+    get:
+      tags: [Public]
+      operationId: getTransparencyReport
+      summary: Transparency report hàng quý
+      security: []
+      parameters:
+        - name: quarter
+          in: query
+          schema: { type: string, example: 2026-Q4 }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  quarter: { type: string }
+                  takedowns:
+                    type: object
+                    properties:
+                      total: { type: integer }
+                      by_reason:
+                        type: object
+                        additionalProperties: { type: integer }
+                  wallets_banned: { type: integer }
+                  ratings_discounted: { type: integer }
+                  disputes:
+                    type: object
+                    properties:
+                      opened: { type: integer }
+                      upheld: { type: integer }
+                      median_resolution_days: { type: number }
+                  generated_at: { type: string, format: date-time }
+        '403':
+          description: Forbidden (thiếu quyền, sai trạng thái, hoặc chưa đủ điều kiện)
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+
+  /ops/feature-flags:
+    get:
+      tags: [Ops]
+      operationId: getFeatureFlags
+      summary: Cờ tính năng cho người dùng hiện tại
+      security: []
+      parameters:
+        - name: anon_id
+          in: query
+          schema: { type: string }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties:
+                  type: object
+                  properties:
+                    enabled: { type: boolean }
+                    variant: { type: ['string', 'null'] }
+        '403':
+          description: Forbidden (thiếu quyền, sai trạng thái, hoặc chưa đủ điều kiện)
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+
+  /ops/dora:
+    get:
+      tags: [Ops]
+      operationId: getDoraMetrics
+      summary: DORA metrics + doc-drift (dashboard nội bộ)
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  deployment_frequency_per_sprint: { type: number }
+                  lead_time_hours: { type: number }
+                  mttr_minutes: { type: number }
+                  change_failure_rate_pct: { type: number }
+                  hitl_gate_sla_hours: { type: number }
+                  docs_drift_count: { type: integer }
+        '403':
+          description: Forbidden (thiếu quyền, sai trạng thái, hoặc chưa đủ điều kiện)
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+
+  /health:
+    get:
+      tags: [Ops]
+      operationId: getHealth
+      summary: Health check (503 nếu phụ thuộc chết)
+      security: []
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Health' }
+        '503':
+          description: Degraded
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Health' }
+        '403':
+          description: Forbidden (thiếu quyền, sai trạng thái, hoặc chưa đủ điều kiện)
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+
+  /readiness:
+    get:
+      tags: [Ops]
+      operationId: getReadiness
+      summary: Readiness (loại khỏi load balancer khi chưa sẵn sàng)
+      security: []
+      responses:
+        '200':
+          description: Ready
+        '503':
+          description: Not ready
+        '403':
+          description: Forbidden (thiếu quyền, sai trạng thái, hoặc chưa đủ điều kiện)
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Access token cấp bởi /auth/verify (15 phút)
+
+  parameters:
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      description: UUID v4. TTL 24h. Cùng key + payload khác ⇒ 422.
+      schema: { type: string, minLength: 8, maxLength: 128 }
+    GameSlug:
+      name: slug
+      in: path
+      required: true
+      schema: { type: string, pattern: '^[a-z0-9-]{3,60}$' }
+    VersionString:
+      name: version
+      in: path
+      required: true
+      schema: { type: string, pattern: '^\d+\.\d+\.\d+$' }
+    SessionId:
+      name: sessionId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    LaunchId:
+      name: launchId
+      in: path
+      required: true
+      schema: { type: string }
+
+  responses:
+    Unauthorized:
+      description: Chưa đăng nhập hoặc token hết hạn
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    NotFound:
+      description: Không tìm thấy
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    Conflict:
+      description: Xung đột trạng thái
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    UnprocessableEntity:
+      description: Dữ liệu không hợp lệ
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    TooManyRequests:
+      description: Vượt rate limit
+      headers:
+        Retry-After:
+          schema: { type: integer }
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+
+  schemas:
+    Problem:
+      type: object
+      required: [type, title, status, code]
+      properties:
+        type: { type: string, example: https://errors.metapump.gg/play-gate }
+        title: { type: string }
+        status: { type: integer }
+        code:
+          type: string
+          description: Mã ổn định cho client switch
+          example: play_gate_not_satisfied
+        detail: { type: string }
+        trace_id: { type: string }
+        meta:
+          type: object
+          additionalProperties: true
+
+    User:
+      type: object
+      properties:
+        user_id: { type: string }
+        wallet_address: { type: ['string', 'null'] }
+        display_name: { type: ['string', 'null'] }
+        is_guest: { type: boolean }
+        tier: { type: integer, minimum: 0, maximum: 4 }
+        verified_minutes_total: { type: integer }
+        locale: { type: string, example: vi }
+        created_at: { type: string, format: date-time }
+
+    GameCard:
+      type: object
+      properties:
+        slug: { type: string }
+        title: { type: string }
+        studio:
+          type: object
+          properties:
+            slug: { type: string }
+            display_name: { type: string }
+            is_verified: { type: boolean }
+        current_version: { type: string }
+        thumbnail_url: { type: string, format: uri }
+        score_bayes: { type: number }
+        rating_count_weighted: { type: integer }
+        vph_7d: { type: integer }
+        is_new_version: { type: boolean }
+        released_at: { type: string, format: date-time }
+
+    Game:
+      allOf:
+        - $ref: '#/components/schemas/GameCard'
+        - type: object
+          properties:
+            description: { type: string }
+            category: { type: string }
+            tags:
+              type: array
+              items: { type: string }
+            total_vph_7d: { type: integer }
+            follower_count: { type: integer }
+            latest_version:
+              $ref: '#/components/schemas/VersionSummary'
+
+    VersionSummary:
+      type: object
+      properties:
+        version_id: { type: string }
+        version: { type: string }
+        status: { type: string, enum: [draft, in_review, approved, live, paused, sunset] }
+        released_at: { type: ['string', 'null'], format: date-time }
+        score_bayes: { type: ['number', 'null'] }
+        rating_count_weighted: { type: integer }
+        vph_7d: { type: integer }
+        delta_score_vs_previous: { type: ['number', 'null'] }
+        changelog_summary: { type: string }
+
+    Version:
+      allOf:
+        - $ref: '#/components/schemas/VersionSummary'
+        - type: object
+          properties:
+            game_slug: { type: string }
+            changelog: { type: string }
+            bundle_hash: { type: string }
+            bundle_bytes: { type: integer }
+            bundle_url: { type: string, format: uri }
+            compliance:
+              type: object
+              properties:
+                last_run_id: { type: ['string', 'null'] }
+                passed: { type: boolean }
+            launch_id: { type: ['string', 'null'] }
+            ab_test_id: { type: ['string', 'null'] }
+
+    VersionScore:
+      type: object
+      properties:
+        version_id: { type: string }
+        score_bayes: { type: number }
+        score_raw: { type: number }
+        n_weighted: { type: integer }
+        n_total: { type: integer }
+        prior: { type: number }
+        prior_weight: { type: integer }
+        histogram:
+          type: object
+          additionalProperties: { type: integer }
+          example: { '1': 42, '2': 88, '3': 190, '4': 512, '5': 611 }
+        under_review: { type: integer }
+        updated_at: { type: string, format: date-time }
+
+    VersionDiff:
+      type: object
+      properties:
+        version_a: { type: string }
+        version_b: { type: string }
+        sufficient_data: { type: boolean }
+        sessions_a: { type: integer }
+        sessions_b: { type: integer }
+        score_delta:
+          type: object
+          properties:
+            value: { type: number }
+            ci95:
+              type: array
+              items: { type: number }
+        vph_delta_pct: { type: ['number', 'null'] }
+        retention:
+          type: object
+          properties:
+            d1_delta_pct: { type: ['number', 'null'] }
+            d7_delta_pct: { type: ['number', 'null'] }
+        tag_deltas:
+          type: array
+          items:
+            type: object
+            properties:
+              tag: { type: string }
+              delta_pct: { type: number }
+        changelog: { type: string }
+
+    Rating:
+      type: object
+      properties:
+        rating_id: { type: string }
+        version_id: { type: string }
+        stars: { type: integer }
+        weight: { type: number, minimum: 0, maximum: 1 }
+        weight_reason:
+          type: string
+          example: 42 phút chơi xác thực, không có dấu hiệu bất thường
+        type: { type: string, enum: [rating, comment] }
+        tags:
+          type: array
+          items: { type: string }
+        body: { type: ['string', 'null'] }
+        under_review: { type: boolean }
+        created_at: { type: string, format: date-time }
+        reply:
+          type: ['object', 'null']
+          properties:
+            body: { type: string }
+            created_at: { type: string, format: date-time }
+
+    TelemetryBatch:
+      type: object
+      required: [batch_id, session_id, captured_at, events, signature]
+      properties:
+        batch_id: { type: string }
+        session_id: { type: string }
+        captured_at: { type: string, format: date-time }
+        sequence: { type: integer }
+        signature: { type: string, description: ed25519 của hash(payload) bằng session key }
+        events:
+          type: array
+          maxItems: 50
+          items:
+            type: object
+            required: [t, type]
+            properties:
+              t: { type: number, description: ms tương đối từ đầu session }
+              type: { type: string, enum: [heartbeat, input, level_start, level_end, gameplay_start, gameplay_stop, visibility_hidden, visibility_visible, ad_start, ad_end, error] }
+              d:
+                type: object
+                additionalProperties: true
+        totals:
+          type: object
+          properties:
+            active_ms: { type: integer }
+            idle_ms: { type: integer }
+            hidden_ms: { type: integer }
+
+    PlaySession:
+      type: object
+      properties:
+        session_id: { type: string }
+        user_id: { type: ['string', 'null'] }
+        guest_id: { type: ['string', 'null'] }
+        game_slug: { type: string }
+        version: { type: string }
+        started_at: { type: string, format: date-time }
+        ended_at: { type: ['string', 'null'], format: date-time }
+        verified_minutes: { type: number }
+        powp: { type: number }
+        risk_flags:
+          type: array
+          items: { type: string }
+        state: { type: string, enum: [active, ended, revoked] }
+
+    SupplySplit:
+      type: object
+      properties:
+        curve_bps: { type: integer, default: 4500 }
+        player_reward_bps: { type: integer, default: 2000 }
+        creator_bps: { type: integer, default: 2000 }
+        liquidity_bps: { type: integer, default: 1000 }
+        team_bps: { type: integer, default: 500 }
+      description: Tổng phải bằng 10000.
+
+    CurveParams:
+      type: object
+      properties:
+        virtual_sol_lamports: { type: string, example: '30000000000' }
+        virtual_tokens: { type: string, example: '1073000000000000' }
+        curve_supply: { type: string, example: '450000000000000' }
+        graduation_real_sol_lamports: { type: string, example: '85000000000' }
+        trade_fee_bps: { type: integer, example: 100 }
+        early_exit_fee_bps: { type: integer, example: 400 }
+        epoch_cap_bps: { type: integer, example: 50 }
+        epoch_seconds: { type: integer, example: 600 }
+
+    LaunchMilestone:
+      type: object
+      properties:
+        milestone_id: { type: string }
+        code: { type: string, enum: [M0, M1, M2, M3] }
+        title: { type: string }
+        description: { type: string }
+        verification:
+          type: string
+          enum: [build_live, vph_threshold, retention_threshold, rating_threshold, manual]
+        params:
+          type: object
+          additionalProperties: true
+          example: { vph: 5000, window_days: 30 }
+        payout_bps: { type: integer, example: 3000 }
+        deadline_days: { type: integer, example: 30 }
+        status: { type: string, enum: [pending, evidence_submitted, verified, paid, failed] }
+        paid_lamports: { type: ['string', 'null'] }
+        verified_at: { type: ['string', 'null'], format: date-time }
+
+    Launch:
+      type: object
+      properties:
+        launch_id: { type: string }
+        game_slug: { type: string }
+        version: { type: string }
+        version_id: { type: string }
+        studio:
+          type: object
+          properties:
+            slug: { type: string }
+            display_name: { type: string }
+            tier: { type: string }
+        status:
+          type: string
+          enum: [pending_review, scheduled, open, graduated, refunding, closed, cancelled]
+        opens_at: { type: string, format: date-time }
+        closes_at: { type: ['string', 'null'], format: date-time }
+        mint: { type: string, description: SPL mint của Version Bond }
+        curve:
+          $ref: '#/components/schemas/CurveParams'
+        supply_split:
+          $ref: '#/components/schemas/SupplySplit'
+        progress:
+          type: object
+          properties:
+            tokens_sold: { type: string }
+            tokens_total: { type: string }
+            real_sol_lamports: { type: string }
+            graduation_sol_lamports: { type: string }
+            sold_pct: { type: number }
+            current_price: { type: string, description: lamports per token base unit }
+        play_gate:
+          type: object
+          properties:
+            enabled: { type: boolean }
+            window_hours: { type: integer, example: 24 }
+            min_verified_minutes: { type: integer, example: 10 }
+            viewer_eligible: { type: boolean }
+            viewer_minutes: { type: integer }
+            early_access_minutes_for_tier:
+              type: object
+              additionalProperties: { type: integer }
+        epoch_cap:
+          type: object
+          properties:
+            cap_tokens: { type: string }
+            epoch_seconds: { type: integer }
+            viewer_used_tokens: { type: string }
+            resets_at: { type: string, format: date-time }
+        snipe_risk: { type: string, enum: [low, medium, high] }
+        milestones:
+          type: array
+          items: { $ref: '#/components/schemas/LaunchMilestone' }
+
+    BuyQuote:
+      type: object
+      properties:
+        quote_id: { type: string }
+        expires_at: { type: string, format: date-time }
+        amount_in_lamports: { type: string }
+        fee_lamports: { type: string }
+        tokens_out: { type: string }
+        avg_price_lamports_per_token: { type: string }
+        spot_price_before: { type: string }
+        spot_price_after: { type: string }
+        price_impact_bps: { type: integer }
+        min_tokens_out: { type: string, description: sau slippage }
+        exit_preview:
+          type: object
+          description: Nếu bán ngay sau khi mua — hiển thị để người dùng thấy hệ quả
+          properties:
+            gross_lamports: { type: string }
+            exit_fee_lamports: { type: string }
+            net_lamports: { type: string }
+            exit_fee_applies: { type: boolean }
+            exit_fee_reason: { type: string, example: Trong 72 giờ đầu kể từ khi mở bán }
+
+    SellQuote:
+      type: object
+      properties:
+        quote_id: { type: string }
+        expires_at: { type: string, format: date-time }
+        tokens_in: { type: string }
+        gross_lamports: { type: string }
+        trade_fee_lamports: { type: string }
+        exit_fee_lamports: { type: string }
+        exit_fee_bps: { type: integer }
+        net_lamports: { type: string }
+        exit_fee_destination: { type: string, example: player_reward_pool }
+        price_impact_bps: { type: integer }
+
+    Trade:
+      type: object
+      properties:
+        signature: { type: string }
+        kind: { type: string, enum: [bond_buy, bond_sell, claim, refund, payout, iap] }
+        wallet_short: { type: string, example: 7xKX…4fRt }
+        amount_lamports: { type: string }
+        tokens: { type: ['string', 'null'] }
+        fee_lamports: { type: ['string', 'null'] }
+        price: { type: ['string', 'null'] }
+        block_time: { type: string, format: date-time }
+        slot: { type: integer }
+
+    TxStatus:
+      type: object
+      properties:
+        signature: { type: string }
+        intent: { type: string }
+        status: { type: string, enum: [received, submitted, confirmed, finalized, failed] }
+        slot: { type: ['integer', 'null'] }
+        error_code: { type: ['string', 'null'] }
+        error_message: { type: ['string', 'null'] }
+        updated_at: { type: string, format: date-time }
+
+    Escrow:
+      type: object
+      properties:
+        launch_id: { type: string }
+        escrow_address: { type: string, description: PDA của program }
+        total_raised_lamports: { type: string }
+        distributed_lamports: { type: string }
+        locked_lamports: { type: string }
+        refund_window_ends_at: { type: ['string', 'null'], format: date-time }
+        milestones:
+          type: array
+          items: { $ref: '#/components/schemas/LaunchMilestone' }
+        disbursements:
+          type: array
+          items:
+            type: object
+            properties:
+              milestone_id: { type: string }
+              amount_lamports: { type: string }
+              signature: { type: string }
+              at: { type: string, format: date-time }
+
+    RefundRequest:
+      type: object
+      properties:
+        refund_id: { type: string }
+        launch_id: { type: string }
+        wallet_address: { type: string }
+        amount_lamports: { type: string }
+        fee_lamports: { type: string }
+        status: { type: string, enum: [prepared, submitted, finalized, failed] }
+        unsigned_tx_base64: { type: ['string', 'null'] }
+
+    Season:
+      type: object
+      properties:
+        season_id: { type: string }
+        title: { type: string }
+        starts_at: { type: string, format: date-time }
+        ends_at: { type: string, format: date-time }
+        budget_points: { type: integer }
+        distributed_points: { type: integer }
+        eligible_versions: { type: integer }
+        total_versions: { type: integer }
+        status: { type: string, enum: [upcoming, active, ended, settled] }
+
+    Quest:
+      type: object
+      properties:
+        quest_id: { type: string }
+        season_id: { type: string }
+        title: { type: string }
+        description: { type: string }
+        kind: { type: string, enum: [try_new_version, return_after_days, rate_with_media, explore_n_versions, daily_quest] }
+        version_id: { type: ['string', 'null'] }
+        target: { type: integer }
+        progress: { type: integer }
+        points: { type: integer }
+        status: { type: string, enum: [locked, active, completed, expired] }
+        expires_at: { type: string, format: date-time }
+
+    RewardSummary:
+      type: object
+      properties:
+        season_id: { type: string }
+        total_points: { type: integer }
+        tier: { type: integer }
+        tier_multiplier: { type: number }
+        rows:
+          type: array
+          items:
+            type: object
+            properties:
+              source: { type: string }
+              version_id: { type: ['string', 'null'] }
+              base_points: { type: integer }
+              multiplier: { type: number }
+              points: { type: integer }
+              at: { type: string, format: date-time }
+        claimable:
+          type: object
+          properties:
+            period_count: { type: integer }
+            amount: { type: string }
+            expires_at: { type: string, format: date-time }
+
+    Studio:
+      type: object
+      properties:
+        studio_id: { type: string }
+        slug: { type: string }
+        display_name: { type: string }
+        description: { type: ['string', 'null'] }
+        logo_url: { type: ['string', 'null'] }
+        payout_wallet: { type: string }
+        country: { type: string }
+        tier: { type: string, enum: [guest, bronze, silver, gold] }
+        tier_reason: { type: string }
+        kyc_status: { type: string, enum: [not_started, pending, verified, rejected] }
+        created_at: { type: string, format: date-time }
+
+    ComplianceRun:
+      type: object
+      properties:
+        run_id: { type: string }
+        version_id: { type: string }
+        bundle_hash: { type: string }
+        started_at: { type: string, format: date-time }
+        finished_at: { type: ['string', 'null'], format: date-time }
+        status: { type: string, enum: [running, passed, failed] }
+        checks:
+          type: array
+          items:
+            type: object
+            properties:
+              code:
+                type: string
+                enum: [ASSET_TOO_LARGE, ASPECT_RATIO, SDK_EVENTS_MISSING, EXTERNAL_REQUEST_FORBIDDEN, STORAGE_NOT_GUARDED, SPLASH_OR_OUTGOING_LINK]
+              label: { type: string }
+              status: { type: string, enum: [pass, fail, running] }
+              detail: { type: string }
+              locations:
+                type: array
+                items: { type: string, example: src/main.ts:142 }
+
+    AbTest:
+      type: object
+      properties:
+        test_id: { type: string }
+        game_id: { type: string }
+        variant_a: { type: string }
+        variant_b: { type: string }
+        split_bps: { type: integer }
+        primary_metric: { type: string }
+        status: { type: string, enum: [running, paused, concluded] }
+        result:
+          type: ['object', 'null']
+          properties:
+            sufficient_data: { type: boolean }
+            delta_pct: { type: ['number', 'null'] }
+            ci95:
+              type: array
+              items: { type: number }
+            winner: { type: ['string', 'null'] }
+
+    CreatorDashboard:
+      type: object
+      properties:
+        studio_id: { type: string }
+        range: { type: string }
+        kpis:
+          type: object
+          properties:
+            vph: { type: integer }
+            vph_delta_pct: { type: number }
+            dau: { type: integer }
+            retention_d7: { type: number }
+            revenue_usdc: { type: string }
+            arpdau: { type: string }
+        versions:
+          type: array
+          items:
+            type: object
+            properties:
+              version: { type: string }
+              score_bayes: { type: ['number', 'null'] }
+              vph_7d: { type: integer }
+              status: { type: string }
+              alerts:
+                type: array
+                items: { type: string }
+        todos:
+          type: array
+          items:
+            type: object
+            properties:
+              kind: { type: string }
+              title: { type: string }
+              severity: { type: string, enum: [info, warn, critical] }
+              link: { type: string }
+
+    VersionAnalytics:
+      type: object
+      properties:
+        version: { type: string }
+        range: { type: string }
+        funnel:
+          type: array
+          items:
+            type: object
+            properties:
+              step: { type: string }
+              users: { type: integer }
+              dropoff_pct: { type: number }
+        retention:
+          type: object
+          properties:
+            d1: { type: number }
+            d7: { type: number }
+            d28: { type: number }
+        tags:
+          type: array
+          items:
+            type: object
+            properties:
+              tag: { type: string }
+              count: { type: integer }
+              delta_pct_vs_previous: { type: ['number', 'null'] }
+        comparison:
+          type: object
+          properties:
+            previous_version: { type: string }
+            same_days: { type: integer }
+            vph_delta_pct: { type: ['number', 'null'] }
+            retention_d7_delta_pct: { type: ['number', 'null'] }
+
+    Payout:
+      type: object
+      properties:
+        payout_id: { type: string }
+        period: { type: string, example: 2026-11 }
+        gross_usdc: { type: string }
+        share_pct: { type: number }
+        fees_usdc: { type: string }
+        tax_withheld_usdc: { type: string }
+        net_usdc: { type: string }
+        status: { type: string, enum: [pending_kyc, approved, paid, failed] }
+        signature: { type: ['string', 'null'] }
+        paid_at: { type: ['string', 'null'], format: date-time }
+        line_items:
+          type: array
+          items:
+            type: object
+            properties:
+              source: { type: string, enum: [ads, iap, curve_fee, subscription] }
+              amount_usdc: { type: string }
+
+    Dispute:
+      type: object
+      properties:
+        dispute_id: { type: string }
+        payout_id: { type: string }
+        status: { type: string, enum: [open, in_review, upheld, rejected, withdrawn] }
+        sla_due_at: { type: string, format: date-time }
+        excluded_sessions:
+          type: array
+          items:
+            type: object
+            properties:
+              session_id: { type: string }
+              reason: { type: string }
+              signals:
+                type: array
+                items: { type: string }
+        messages:
+          type: array
+          items:
+            type: object
+            properties:
+              at: { type: string, format: date-time }
+              actor: { type: string, enum: [studio, moderator, system] }
+              body: { type: string }
+        outcome:
+          type: ['object', 'null']
+          properties:
+            restored_minutes: { type: integer }
+            payout_adjustment_usdc: { type: string }
+
+    ModerationCase:
+      type: object
+      properties:
+        case_id: { type: string }
+        kind: { type: string }
+        status: { type: string, enum: [open, in_review, decided, escalated] }
+        priority: { type: string, enum: [low, normal, high, urgent] }
+        sla_due_at: { type: string, format: date-time }
+        subject:
+          type: object
+          properties:
+            type: { type: string }
+            id: { type: string }
+            label: { type: string }
+        assignee: { type: ['string', 'null'] }
+        created_at: { type: string, format: date-time }
+        summary: { type: string }
+
+    EvidencePack:
+      type: object
+      properties:
+        hash: { type: string }
+        generated_at: { type: string, format: date-time }
+        metrics:
+          type: object
+          additionalProperties: true
+          example:
+            avg_wallet_age_days: 0.4
+            avg_play_seconds: 38
+            same_asn_share: 0.92
+            burst_window_minutes: 4
+        samples:
+          type: array
+          items:
+            type: object
+            additionalProperties: true
+        series:
+          type: object
+          additionalProperties:
+            type: array
+            items: { type: number }
+
+    AuditEntry:
+      type: object
+      properties:
+        audit_id: { type: string }
+        at: { type: string, format: date-time }
+        actor: { type: string }
+        action: { type: string }
+        target: { type: string }
+        reason: { type: ['string', 'null'] }
+        evidence_hash: { type: ['string', 'null'] }
+        hash_prev: { type: string }
+        hash_self: { type: string }
+
+    Health:
+      type: object
+      properties:
+        status: { type: string, enum: [ok, degraded, down] }
+        version: { type: string }
+        checks:
+          type: object
+          additionalProperties: { type: string }
+          example:
+            database: up
+            redis: up
+            rpc: degraded
