@@ -62,9 +62,22 @@ async function boot() {
   const [members, meta, authMode] = await Promise.all([
     api('/api/members'), api('/api/meta'), api('/api/auth/mode'),
   ]);
-  state.members = members.items;
+  state.members = Array.isArray(members.items) ? members.items : [];
   state.meta = meta;
   state.auth = authMode;
+
+  // LỖI ĐÃ MẮC: `members.items` rỗng ⇒ `state.members[0]` là undefined ⇒
+  // `target.id` ném "Cannot read properties of undefined (reading 'id')" và
+  // TOÀN BỘ portal không khởi động, kèm thông điệp vô nghĩa cho người dùng.
+  // Nguyên nhân gốc là DB chưa có thành viên; nhưng giao diện phải nói được
+  // ĐIỀU ĐÓ, chứ không được sập.
+  if (!state.members.length) {
+    throw new Error(
+      'Cơ sở dữ liệu chưa có thành viên nào nên portal chưa có người dùng để '
+      + 'đăng nhập. Đặt PORTAL_DOSSIER_SEED=1 trên server (hoặc chạy '
+      + '`node portal/server.mjs` một lần) để nạp dữ liệu ban đầu.',
+    );
+  }
 
   // Khi OAuth bật, danh sách chọn-thành-viên là lỗ hổng chứ không phải tiện ích:
   // ai cũng chọn được `po`. Nên gỡ khỏi giao diện và thay bằng nút GitHub thật.

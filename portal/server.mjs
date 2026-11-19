@@ -97,7 +97,34 @@ export async function createPortalServer({
   const portal = await openPortal({ database: db });
   const github = makeGithub({ env, fetchImpl });
 
-  if (doSeed && (await portal.db.get('SELECT count(*) AS n FROM members')).n === 0) await seed(portal);
+  // NẠP DỮ LIỆU BAN ĐẦU — phải KHÔNG BAO GIỜ im lặng.
+  //
+  // LỖI ĐÃ MẮC: seed chạy trong `createPortalServer` nhưng nếu nó ném lỗi thì
+  // chỉ có một dòng console.error, và production cứ thế chạy với DB rỗng ⇒
+  // portal sập ở client với "Cannot read properties of undefined". Người vận
+  // hành không có manh mối nào.
+  //
+  // Nay: nếu chưa có thành viên mà seed không chạy được, GHI RÕ ra log VÀ trả
+  // về cờ `seedError` để mọi request đều nói được lý do thật.
+  let seedError = null;
+  const memberCount = (await portal.db.get('SELECT count(*) AS n FROM members')).n;
+  if (memberCount === 0) {
+    if (doSeed) {
+      try {
+        const t0 = Date.now();
+        await seed(portal);
+        const after = (await portal.db.get('SELECT count(*) AS n FROM members')).n;
+        console.log(`[seed] đã nạp ${after} thành viên trong ${Date.now() - t0}ms`);
+      } catch (err) {
+        seedError = err.message;
+        console.error('[seed] NẠP DỮ LIỆU BAN ĐẦU THẤT BẠI:', err.message);
+        console.error('[seed] Portal sẽ chạy nhưng chưa có thành viên. Nguyên nhân thường gặp: '
+          + 'schema chưa được tạo trên DB đích, hoặc DB chỉ đọc.');
+      }
+    } else {
+      seedError = 'doSeed=false (chế độ test)';
+    }
+  }
 
   const dossier = await attachDossier(portal, { env });
 
@@ -107,16 +134,31 @@ export async function createPortalServer({
   const attempts = new Map();
   const MAX_ATTEMPTS = 8;
   const WINDOW_MS = 10 * 60 * 1000;
-  function throttle(key) {
+  /**
+   * Chống DÒ mã. Chỉ đếm lần SAI — đây là bẫy đã mắc.
+   *
+   * Bản cũ tăng bộ đếm ở MỌI lần thử, kể cả lần mở THÀNH CÔNG. Hệ quả: một
+   * nhà đầu tư mở tài liệu 9 lần trong 10 phút (bình thường) sẽ bị chặn 429 dù
+   * chưa từng nhập sai. Đo trên production: lượt mở #1 đúng, lượt #2 SAI mã,
+   * lượt #3 đúng — nhưng bộ đếm đã là 3, và nếu tiếp tục thì người dùng đúng
+   * cũng bị khoá. Chống dò mã phải đếm lần sai, không phải lần thành công.
+   */
+  function assertNotThrottled(key) {
+    const t = Date.now();
+    const rec = attempts.get(key);
+    if (!rec || t > rec.reset) return;
+    if (rec.n >= MAX_ATTEMPTS) {
+      const mins = Math.ceil((rec.reset - t) / 60000);
+      throw new HttpError(429, 'too_many_attempts',
+        `Sai quá ${MAX_ATTEMPTS} lần. Thử lại sau ${mins} phút.`);
+    }
+  }
+  function recordFailure(key) {
     const t = Date.now();
     const rec = attempts.get(key) || { n: 0, reset: t + WINDOW_MS };
     if (t > rec.reset) { rec.n = 0; rec.reset = t + WINDOW_MS; }
     rec.n += 1;
     attempts.set(key, rec);
-    if (rec.n > MAX_ATTEMPTS) {
-      const mins = Math.ceil((rec.reset - t) / 60000);
-      throw new HttpError(429, 'too_many_attempts', `Sai quá ${MAX_ATTEMPTS} lần. Thử lại sau ${mins} phút.`);
-    }
   }
 
   const routes = [];
@@ -581,13 +623,26 @@ export async function createPortalServer({
     if (!doc) throw new HttpError(404, 'not_found', 'Không tìm thấy tài liệu.');
 
     const ip = clientIp(req);
-    throttle(`${sha256hex(ip)}|${link.link_id}`);
+    const throttleKey = `${sha256hex(ip)}|${link.link_id}`;
+    // Chặn TRƯỚC khi đọc mã; chỉ GHI khi sai (xem assertNotThrottled).
+    assertNotThrottled(throttleKey);
 
     const b = await readJson(req);
     const gate = await dossier.evaluate(link, doc, String(b.passcode || ''));
     if (!gate.ok) {
+      recordFailure(throttleKey);
       await dossier.audit('gate.denied', { linkId: link.link_id, ipHash: sha256hex(ip).slice(0, 32), detail: gate.reason });
-      throw new HttpError(403, gate.reason, 'Mã truy cập không đúng.');
+      // Thông điệp phải NÓI ĐÚNG lý do. Trước đây mọi lý do đều hiện
+      // "Mã truy cập không đúng" ⇒ người dùng nhập lại mã đúng mà vẫn hỏng
+      // thì không có manh mối nào để hiểu tại sao.
+      const reasonText = {
+        passcode_required: 'Mã truy cập không đúng. Kiểm tra lại mã được gửi kèm link.',
+        link_revoked: 'Link này đã bị thu hồi. Liên hệ người gửi để lấy link mới.',
+        link_expired: 'Link này đã hết hạn.',
+        view_limit: 'Link này đã đạt số lượt xem tối đa.',
+        email_required: 'Link này yêu cầu email đã được cho phép.',
+      }[gate.reason] || `Không mở được: ${gate.reason}`;
+      throw new HttpError(403, gate.reason, reasonText);
     }
 
     const meta = await dossier.fileMeta(doc);
@@ -619,6 +674,11 @@ export async function createPortalServer({
     const doc = DOCUMENTS.find((d) => d.doc_id === view.doc_id);
     if (!doc) throw new HttpError(404, 'not_found', 'Không tìm thấy tài liệu.');
     const buf = fs.readFileSync(await dossier.filePath(doc));
+    // XOÁ CSP toàn cục cho riêng tệp PDF. CSP đã đặt ở đầu dispatcher; nếu để
+    // nguyên, `default-src 'self'` bị áp lên chính tài liệu PDF trong <iframe>
+    // ⇒ chặn plugin xem PDF của Chrome ⇒ khung trắng. Tệp PDF không có script
+    // nên CSP không bảo vệ thêm được gì; thứ bảo vệ là view token + cổng mã.
+    res.removeHeader('content-security-policy');
     res.writeHead(200, {
       'content-type': doc.mime,
       'content-length': buf.length,
@@ -626,14 +686,19 @@ export async function createPortalServer({
       'content-disposition': `inline; filename="${doc.filename}"`,
       'x-content-type-options': 'nosniff',
       'x-frame-options': 'SAMEORIGIN',
-      // CSP RIÊNG cho tệp PDF, ghi đè CSP của trang.
+      // KHÔNG đặt CSP lên tệp PDF — đây là bẫy đã mắc HAI lần.
       //
-      // BẪY ĐÃ MẮC: CSP toàn cục `default-src 'self'` bị trình duyệt áp lên
-      // CHÍNH tài liệu PDF khi nó được nhúng vào <iframe>. Khung xem PDF của
-      // Chrome cần plugin/`frame-src`; bị chặn nên chỉ hiện icon giấy trắng,
-      // người xem tưởng tài liệu hỏng. Tệp PDF là nội dung nhúng không có
-      // script — CSP nào cũng vô nghĩa ở đây, và để trống mới là ĐÚNG.
-      'content-security-policy': "default-src 'none'; object-src 'self'; plugin-types application/pdf",
+      // Lần 1: CSP của trang (`default-src 'self'`) bị trình duyệt áp lên chính
+      //        tài liệu PDF trong <iframe> ⇒ chặn plugin ⇒ icon giấy trắng.
+      // Lần 2: tôi thêm CSP riêng `default-src 'none'; object-src 'self';
+      //        plugin-types application/pdf`. Vẫn trắng. Vì `default-src 'none'`
+      //        chặn luôn plugin, `plugin-types` đã bị gỡ khỏi CSP3 (Chrome bỏ
+      //        qua), và khung xem PDF nội bộ KHÔNG có origin để khớp `'self'`.
+      //
+      // Sự thật: tệp PDF là nội dung nhúng không có script. CSP ở đây không bảo
+      // vệ được gì thêm — thứ bảo vệ tài liệu là view token + cổng mã + watermark.
+      // Để trống là ĐÚNG. `X-Frame-Options: SAMEORIGIN` vẫn giữ để site khác
+      // không nhúng được.
     });
     res.end(buf);
   });
@@ -712,6 +777,9 @@ export async function createPortalServer({
   route('GET', '/api/meta', ({ res }) => json(res, 200, {
     github_mode: github.mode,
     repo: repoFromEnv(env),
+    // Chẩn đoán từ xa: nếu DB chưa có thành viên và seed hỏng, nói RÕ ra đây.
+    // Không chứa bí mật — chỉ là thông điệp lỗi của bước nạp dữ liệu đầu.
+    seed_error: seedError,
     note: githubMode(env) === 'live'
       ? 'Đang gọi GitHub thật (GITHUB_TOKEN có). PR tạo ở dạng draft.'
       : 'Chưa có GITHUB_TOKEN ⇒ mọi thao tác GitHub là MÔ PHỎNG. Tạo nhánh/PR thật cần đặt biến môi trường trên server.',
@@ -773,7 +841,7 @@ export async function createPortalServer({
     json(res, 404, { error: 'not_found', message: 'Không có route này' });
   });
 
-  return { server, portal, github, dossier, db, seededToken };
+  return { server, portal, github, dossier, db, seededToken, seedError };
 }
 
 /* -------------------------------------------------------------- helpers */

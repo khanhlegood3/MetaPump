@@ -272,6 +272,19 @@ và không bị tầng biên chèn header. Mỗi lỗi có một test trong
 | `/portal` 404 dù function sống | Rewrite `/portal → /api/portal` **không** chuyển path; function nhận `req.url='/portal'` | Adapter bỏ tiền tố `/api/portal`; thêm route `GET /portal` (không redirect) |
 | Asset vẫn 404, lần này là trang 404 **của Vercel** (mã `hkg1::…`) | "Sửa" bằng `destination: '/api/portal/:path*'`. Vercel coi destination là **đường dẫn tệp** ⇒ đi tìm `/api/portal/assets/app.css`, không có, trả 404 của chính nó. Function không hề chạy | Destination phải **phẳng**: `/api/portal`. Vercel gọi function và **giữ nguyên `req.url` gốc** |
 
+### Bốn lỗi ở tầng ứng dụng (ảnh Console lần 4)
+
+| Triệu chứng | Nguyên nhân | Cách sửa |
+|---|---|---|
+| Portal sập: `Cannot read properties of undefined (reading 'id')` | DB chưa có thành viên ⇒ `state.members[0]` undefined ⇒ `target.id` ném lỗi, toàn bộ portal không khởi động | Client kiểm tra danh sách rỗng và **báo lỗi nói rõ** ("DB chưa có thành viên, đặt `PORTAL_DOSSIER_SEED=1`") thay vì sập |
+| Seed im lặng thất bại | `seed()` ném lỗi chỉ in một dòng `console.error`; production chạy tiếp với DB rỗng | Bọc try/catch, log rõ, và trả `seed_error` trong `/api/meta` để chẩn đoán từ xa |
+| `POST /api/doc/<token>/open` trả **403 dù mã đúng** | `throttle()` tăng bộ đếm ở **mọi** lần thử, kể cả lần **thành công** ⇒ mở 9 lần/10 phút là bị khoá | Tách `assertNotThrottled()` (chỉ kiểm) và `recordFailure()` (chỉ ghi khi **sai**). Chống dò mã phải đếm lần sai |
+| Trang tài liệu trắng, chỉ thấy watermark và icon giấy | Vẫn còn CSP trên tệp PDF: `default-src 'none'` chặn plugin; `plugin-types` đã bị gỡ khỏi CSP3; khung xem nội bộ không có origin để khớp `'self'` | **Không đặt CSP lên tệp PDF.** Dùng `res.removeHeader('content-security-policy')`. Bảo vệ bằng view token + cổng mã + watermark |
+
+**Về CSP trên tệp PDF — đã sai hai lần:** lần đầu là CSP của trang, lần hai là
+CSP "riêng cho PDF". Cả hai đều chặn khung xem của Chrome. Đáp án đúng là
+**không có CSP** ở đó: tệp PDF không chứa script nên CSP không bảo vệ thêm gì.
+
 **Quy tắc đã rút ra (đừng quên):** trong `vercel.json`, `:path*` chỉ dùng ở
 `source` để khớp nhiều đường; `destination` phải là một đường dẫn cố định.
 Vercel **không** chuyển tham số qua destination — nó giữ nguyên path gốc.
