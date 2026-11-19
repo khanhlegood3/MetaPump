@@ -246,7 +246,8 @@ của từng instance, mất khi function nguội). Vì vậy tầng lưu trữ 
 | Biến | Bắt buộc | Ý nghĩa |
 |---|---|---|
 | `DATABASE_URL` | ✅ | Chuỗi kết nối Postgres (Supabase pooler, cổng 6543) |
-| `PORTAL_DOSSIER_PASSCODE` | ✅ | Mã truy cập tài liệu (`khanhle`) |
+| `PASSCODE_PDF` | ✅ | Mã truy cập tài liệu. **Ưu tiên cao nhất** — tên biến đang dùng trên Vercel |
+| `PORTAL_DOSSIER_PASSCODE` | — | Tên cũ, vẫn được đọc (sau `PASSCODE_PDF`) để không phá cấu hình đang chạy |
 | `PORTAL_DOSSIER_SEED` | — | `1` để tạo link tài liệu khi DB còn trống |
 | `PORTAL_DOSSIER_TOKEN` | cùng `SEED` | Token **cố định** của link nhà đầu tư |
 | `GITHUB_OAUTH_CLIENT_ID` / `_SECRET` / `PORTAL_OAUTH_ORG` | — | Bật đăng nhập GitHub (xem §8c) |
@@ -280,6 +281,34 @@ và không bị tầng biên chèn header. Mỗi lỗi có một test trong
 | Seed im lặng thất bại | `seed()` ném lỗi chỉ in một dòng `console.error`; production chạy tiếp với DB rỗng | Bọc try/catch, log rõ, và trả `seed_error` trong `/api/meta` để chẩn đoán từ xa |
 | `POST /api/doc/<token>/open` trả **403 dù mã đúng** | `throttle()` tăng bộ đếm ở **mọi** lần thử, kể cả lần **thành công** ⇒ mở 9 lần/10 phút là bị khoá | Tách `assertNotThrottled()` (chỉ kiểm) và `recordFailure()` (chỉ ghi khi **sai**). Chống dò mã phải đếm lần sai |
 | Trang tài liệu trắng, chỉ thấy watermark và icon giấy | Vẫn còn CSP trên tệp PDF: `default-src 'none'` chặn plugin; `plugin-types` đã bị gỡ khỏi CSP3; khung xem nội bộ không có origin để khớp `'self'` | **Không đặt CSP lên tệp PDF.** Dùng `res.removeHeader('content-security-policy')`. Bảo vệ bằng view token + cổng mã + watermark |
+
+### Lỗi BIGINT — loại lỗi tệ nhất trong cả loạt
+
+`pg` trả `count(*)` (`bigint`/`int8`) dưới dạng **chuỗi `"0"`**, còn PGlite (dùng
+trong test) trả **số**. Nên dòng `if ((await db.get('SELECT count(*) …')).n === 0)`
+chạy **đúng trong test** nhưng **sai trên Supabase**: `"0" === 0` là `false` ⇒
+`seed()` không bao giờ chạy, và **không có lỗi nào để đọc**. Portal chạy với DB
+rỗng; client sập vì không có thành viên để đăng nhập.
+
+Triệu chứng nhận ra: `/api/meta` trả `seed_error: null` **nhưng** `members = 0`.
+Hai điều đó không thể cùng đúng — nếu seed chạy mà seed_error null thì phải có
+thành viên.
+
+Sửa hai lớp:
+
+1. `pg.types.setTypeParser(20, Number)` và `(1700, Number)` — ép ngay tại driver.
+2. `Number(rawCount)` + kiểm `Number.isFinite` trong `createPortalServer`.
+
+**Bài học:** test chạy trên engine khác production (PGlite vs Supabase) không
+bắt được khác biệt ở tầng driver. Chỗ nào đọc số từ DB phải ép kiểu tường minh.
+
+### Chống dò mã phải nằm trong DB, không trong bộ nhớ
+
+Bộ đếm dò mã đặt trong `Map` của tiến trình. Trên Vercel mỗi request có thể vào
+một instance khác nhau ⇒ 8 lần sai có thể rơi vào 8 instance và **không bao giờ**
+chạm ngưỡng; ngược lại instance ấm giữ bộ đếm cũ của người khác ⇒ người dùng
+nhập **đúng** mã vẫn bị 403. Nay bộ đếm ở bảng `passcode_attempts` do DB quyết
+định thời hạn, mọi instance thấy cùng một con số.
 
 **Về CSP trên tệp PDF — đã sai hai lần:** lần đầu là CSP của trang, lần hai là
 CSP "riêng cho PDF". Cả hai đều chặn khung xem của Chrome. Đáp án đúng là

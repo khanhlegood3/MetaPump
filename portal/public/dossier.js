@@ -118,8 +118,22 @@ function renderViewer(v) {
     src: v.file_url + '#toolbar=0&navpanes=0&scrollbar=1&view=FitH&zoom=page-width',
     title: v.filename,
   });
-  // Bỏ 'allow-downloads' ⇒ nút tải của trình xem PDF bị vô hiệu. Không chặn được screenshot.
-  frame.setAttribute('sandbox', 'allow-same-origin allow-scripts allow-popups');
+  // KHÔNG đặt `sandbox` trên khung này — đây là lỗi đã mắc.
+  //
+  // `sandbox` đặt cả khung vào một "opaque origin", và trình xem PDF tích hợp
+  // của Chrome (PDFium) không chạy được trong opaque origin ⇒ khung hiện đúng
+  // dòng chữ hệ thống **"Trang này bị Chrome chặn"**. Đó không phải lỗi máy chủ:
+  // tệp PDF vẫn trả 200 `application/pdf` (xem Network), chỉ là khung bị chặn.
+  //
+  // Bảo vệ tài liệu KHÔNG đến từ `sandbox` — nó đến từ: view token chỉ dùng
+  // một lần cho mỗi phiên xem, cổng mã, watermark đè lên từng trang, và
+  // `X-Frame-Options: SAMEORIGIN` (site khác không nhúng được). Muốn tắt nút
+  // tải thì dùng CSS chặn thanh công cụ của PDFium, không dùng `sandbox`.
+  //
+  // Đánh đổi phải nói rõ: bỏ `sandbox` thì nút tải của trình xem PDF hoạt động
+  // trở lại trên một số trình duyệt. Ta chọn "tài liệu đọc được" hơn "nút tải
+  // bị khoá nhưng không ai đọc được". Chặn tải thật sự cần chữ ký số/DRM —
+  // ngoài phạm vi, và đã ghi trong docs/portal §8b.
 
   const bar = el('div', { class: 'vbar' },
     el('div', { class: 'brand', style: 'margin:0' }, el('span', { class: 'dot', style: 'width:7px;height:7px' }), 'MetaPump'),

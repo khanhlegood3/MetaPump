@@ -96,6 +96,23 @@ export class PgDatabase {
       );
     }
     const Pool = pg.default?.Pool || pg.Pool;
+
+    // BIGINT (int8) PHẢI TRẢ VỀ SỐ, KHÔNG PHẢI CHUỖI.
+    //
+    // LỖI ĐÃ MẮC — lỗi tệ nhất trong cả loạt: `pg` trả `count(*)` (bigint, OID
+    // 20) dưới dạng CHUỖI `"0"` để tránh tràn số. PGlite (dùng trong test) thì
+    // trả SỐ. Nên `if ((await db.get('SELECT count(*) AS n …')).n === 0)` đúng
+    // trong test, còn trên Supabase thật thì `"0" === 0` là FALSE ⇒ seed KHÔNG
+    // BAO GIỜ chạy và KHÔNG có lỗi nào để đọc. Portal chạy với DB rỗng, client
+    // sập vì không có thành viên để đăng nhập.
+    //
+    // Loại lỗi tệ nhất: test xanh, production hỏng, không log.
+    // Sửa ở GỐC — ép kiểu ngay tại driver, để mọi tầng trên thấy cùng một kiểu
+    // dữ liệu trên MỌI backend.
+    const types = (pg.default?.types) || pg.types;
+    types.setTypeParser(20, (v) => (v === null ? null : Number(v)));    // int8: count(*)
+    types.setTypeParser(1700, (v) => (v === null ? null : Number(v)));  // numeric
+
     this._pool = new Pool({
       connectionString: this.connectionString,
       max: this.poolSize,

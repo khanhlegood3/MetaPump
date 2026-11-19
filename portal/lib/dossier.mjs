@@ -61,12 +61,26 @@ export const DOCUMENTS = [
  */
 export const DEFAULT_PASSCODE = 'khanhle';
 
+/**
+ * Đọc mã truy cập tài liệu từ env.
+ *
+ * THỨ TỰ ƯU TIÊN (đổi theo yêu cầu của PO — biến đã có sẵn trên Vercel):
+ *   1. `PASSCODE_PDF`          — tên ngắn, đang đặt trên Vercel
+ *   2. `PORTAL_DOSSIER_PASSCODE` — tên cũ, giữ để không phá cấu hình đang chạy
+ *   3. `DEFAULT_PASSCODE`      — chỉ cho dev, có cảnh báo to
+ *
+ * Nhận CẢ HAI tên thay vì đổi hẳn: production đang có `PORTAL_DOSSIER_PASSCODE`,
+ * nếu chỉ đọc `PASSCODE_PDF` thì lần deploy này sẽ âm thầm rơi về `khanhle` —
+ * đúng kiểu lỗi im lặng vừa mất nhiều lượt để tìm.
+ */
 export function passcodeFromEnv(env = process.env) {
-  const v = env.PORTAL_DOSSIER_PASSCODE;
-  return {
-    value: v && v.length >= 4 ? v : DEFAULT_PASSCODE,
-    fromEnv: !!(v && v.length >= 4),
-  };
+  for (const [name, v] of [
+    ['PASSCODE_PDF', env.PASSCODE_PDF],
+    ['PORTAL_DOSSIER_PASSCODE', env.PORTAL_DOSSIER_PASSCODE],
+  ]) {
+    if (v && v.length >= 4) return { value: v, fromEnv: true, source: name };
+  }
+  return { value: DEFAULT_PASSCODE, fromEnv: false, source: 'default' };
 }
 
 /* ------------------------------------------------------------------ kho */

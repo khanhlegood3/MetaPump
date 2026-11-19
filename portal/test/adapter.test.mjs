@@ -429,3 +429,57 @@ describe('adapter Vercel — cổng tài liệu và khung xem PDF', () => {
     });
   });
 });
+
+/* ------------------------------------------------------------------------ *
+ * LỖI BIGINT — loại lỗi tệ nhất: test xanh, production chết, không log.
+ *
+ * `pg` trả `count(*)` (bigint/int8) dưới dạng CHUỖI "0"; PGlite trả SỐ. Nên
+ * `if (count === 0)` đúng trong test nhưng SAI trên Supabase ⇒ seed không bao
+ * giờ chạy ⇒ portal sập vì không có thành viên để đăng nhập.
+ *
+ * Test dưới đây không kiểm PGlite (nó vốn trả số). Nó kiểm ĐÚNG thứ đã hỏng:
+ * rằng code so sánh có ép kiểu, và rằng driver thật được cấu hình ép int8.
+ * ------------------------------------------------------------------------ */
+
+describe('kiểu dữ liệu trả về của driver Postgres', () => {
+  test('driver `pg` phải ép int8 (count(*) ) về Number, không để chuỗi', async () => {
+    // Đọc mã nguồn: `setTypeParser(20, …)` là thứ bắt buộc phải có.
+    const src = fs.readFileSync(path.join(ROOT, 'portal', 'lib', 'sql.mjs'), 'utf8');
+    assert.match(src, /setTypeParser\(20/, 'thiếu ép int8 ⇒ count(*) trả chuỗi "0" trên Supabase');
+    assert.match(src, /setTypeParser\(1700/, 'thiếu ép numeric ⇒ SUM/AVG trả chuỗi');
+  });
+
+  test('code đếm thành viên phải ép Number tường minh (hàng rào thứ hai)', async () => {
+    const src = fs.readFileSync(path.join(ROOT, 'portal', 'server.mjs'), 'utf8');
+    // Không được so sánh thẳng `=== 0` trên giá trị thô từ DB.
+    assert.doesNotMatch(src, /\(await portal\.db\.get\('SELECT count\(\*\) AS n FROM members'\)\)\.n === 0/,
+      'so sánh thẳng `.n === 0` sẽ sai khi driver trả chuỗi — phải bọc Number()');
+    assert.match(src, /Number\(rawCount\)/, 'phải ép Number tường minh khi đếm thành viên');
+  });
+
+  test('mô phỏng driver trả CHUỖI: seed vẫn phải chạy', async () => {
+    // Đây chính là điều kiện trên Supabase. Ta giả lập một DB mà count(*) trả
+    // chuỗi "0", rồi khẳng định portal vẫn nạp được thành viên.
+    const { newDb } = await import('./_pg.mjs');
+    const db = await newDb();
+    const realGet = db.get.bind(db);
+    let calls = 0;
+    db.get = async (sql, ...args) => {
+      const r = await realGet(sql, ...args);
+      // Chỉ đổi hành vi cho đúng truy vấn đếm thành viên, và chỉ lần đầu.
+      if (/count\(\*\) AS n FROM members/.test(sql) && r && calls++ === 0) {
+        return { ...r, n: String(r.n) };
+      }
+      return r;
+    };
+    try {
+      const { createPortalServer } = await import('../../portal/server.mjs');
+      const app = await createPortalServer({ database: db, env: { ...process.env, PORTAL_DB: ':memory:' } });
+      assert.ok(app.seedError === null, `seed phải chạy được, lỗi: ${app.seedError}`);
+      const items = await app.portal.members();
+      assert.ok(items.length > 0, 'phải có thành viên dù count(*) trả chuỗi "0"');
+    } finally {
+      await db.close?.();
+    }
+  });
+});
