@@ -22,7 +22,14 @@ CREATE TABLE IF NOT EXISTS members (
   kind        TEXT NOT NULL CHECK (kind IN ('human','ai')),
   agent_name  TEXT,
   active      INTEGER NOT NULL DEFAULT 1,
-  created_at  TEXT NOT NULL
+  created_at  TEXT NOT NULL,
+  status      TEXT NOT NULL DEFAULT 'active',
+  email_verified INTEGER NOT NULL DEFAULT 0,
+  auth_provider  TEXT,
+  picture     TEXT,
+  requested_role TEXT,
+  approved_by TEXT,
+  approved_at TEXT
 );
 CREATE TABLE IF NOT EXISTS issues (
   issue_key    TEXT PRIMARY KEY,
@@ -112,7 +119,42 @@ const sha = (s) => crypto.createHash('sha256').update(String(s)).digest('hex');
 export async function openPortal({ database } = {}) {
   const db = database || await SqliteDatabase.create({ dbPath: ':memory:' });
   await db.exec(DDL);
+  await migrate(db);
   return new Portal(db);
+}
+
+/**
+ * Nâng cấp bảng đã tồn tại.
+ *
+ * `CREATE TABLE IF NOT EXISTS` KHÔNG thêm cột vào bảng đã có — nên trên
+ * Supabase (bảng `members` đã tạo từ trước) các cột mới sẽ không bao giờ xuất
+ * hiện, và mọi truy vấn đọc `status` sẽ lỗi. Phải ALTER riêng.
+ *
+ * Chạy idempotent: kiểm cột đã có chưa rồi mới thêm. Bọc try/catch từng cột —
+ * hai tiến trình khởi động cùng lúc có thể đua nhau, và lỗi "column already
+ * exists" ở đó là VÔ HẠI, không được làm sập khởi động.
+ */
+const MEMBER_COLUMNS = [
+  ["status", "TEXT NOT NULL DEFAULT 'active'"],
+  ['email_verified', 'INTEGER NOT NULL DEFAULT 0'],
+  ['auth_provider', 'TEXT'],
+  ['picture', 'TEXT'],
+  ['requested_role', 'TEXT'],
+  ['approved_by', 'TEXT'],
+  ['approved_at', 'TEXT'],
+];
+
+async function migrate(db) {
+  for (const [name, type] of MEMBER_COLUMNS) {
+    try {
+      await db.run(`ALTER TABLE members ADD COLUMN ${name} ${type}`);
+    } catch (err) {
+      // Đã có cột ⇒ đúng trạng thái mong muốn. Lỗi khác thì ghi lại để đọc.
+      if (!/duplicate column|already exists/i.test(err.message)) {
+        console.error(`[migrate] không thêm được cột members.${name}:`, err.message);
+      }
+    }
+  }
 }
 
 export class Portal {
@@ -147,6 +189,76 @@ export class Portal {
 
   async members() {
     return (await this.db.all('SELECT * FROM members ORDER BY role, name')).map(toActor);
+  }
+
+  /**
+   * Thành viên đang CHỜ DUYỆT. Tách hàm riêng thay vì để client tự lọc: tab
+   * Phân quyền cần biết "có bao nhiêu người đang chờ" mà không phải tải hết.
+   */
+  async pendingMembers() {
+    return (await this.db.all(
+      "SELECT * FROM members WHERE status = 'pending' ORDER BY created_at")).map(toActor);
+  }
+
+  /** Tìm theo email — đường đăng nhập Google cần biết người này đã có chưa. */
+  async memberByEmail(email) {
+    const e = String(email || '').trim().toLowerCase();
+    if (!e) return null;
+    const r = await this.db.get('SELECT * FROM members WHERE lower(email) = ? LIMIT 1', e);
+    return r ? toActor(r) : null;
+  }
+
+  /**
+   * Thêm thành viên đến từ Google OAuth. Idempotent theo email.
+   *
+   * Trả về `{ member, created }` — người gọi PHẢI phân biệt được hai trường hợp:
+   * người mới chờ duyệt (báo "đã ghi nhận, chờ PO duyệt") và người đã có tài
+   * khoản (đăng nhập thẳng). Gộp hai thứ này thành một làm thông báo sai.
+   */
+  async upsertGoogleMember({ email, name, picture = null, subject = null }) {
+    const existing = await this.memberByEmail(email);
+    if (existing) return { member: existing, created: false };
+    const id = `mem_g_${sha(email).slice(0, 10)}`;
+    await this.db.run(
+      `INSERT INTO members
+         (member_id, name, email, role, kind, created_at, status, email_verified, auth_provider, picture, agent_name)
+       VALUES (?,?,?,?,?,?,?,?,?,?,?)
+       ON CONFLICT(member_id) DO NOTHING`,
+      id, name, email, 'business', 'human', now(), 'pending', 1, 'google', picture,
+      subject ? `google:${subject}` : null);
+    return { member: await this.getMember(id), created: true };
+  }
+
+  /**
+   * PO duyệt vai trò. ĐÂY LÀ ĐƯỜNG DUY NHẤT nâng được quyền.
+   *
+   * `approver` phải là actor đã được `can()` cho `member.grant_role`; hàm này
+   * KHÔNG tự kiểm quyền (tầng route làm, và test kiểm ở đó). Nó chỉ ghi.
+   *
+   * Không cho PO tự đổi vai trò của chính mình qua đường này: nếu cho, một
+   * phiên bị chiếm là đủ để tự nâng hoặc tự hạ người khác mà không ai thấy.
+   */
+  async approveMember({ memberId, role, approverId }) {
+    const target = await this.getMember(memberId);
+    if (!target) throw new Error('Không có thành viên này.');
+    if (target.id === approverId) throw new Error('Không tự duyệt chính mình.');
+    await this.db.run(
+      `UPDATE members SET role = ?, status = 'active', approved_by = ?, approved_at = ?
+       WHERE member_id = ?`, role, approverId, now(), memberId);
+    return this.getMember(memberId);
+  }
+
+  /** Từ chối: giữ hàng lại để có dấu vết, không xoá. */
+  async rejectMember({ memberId, approverId }) {
+    const target = await this.getMember(memberId);
+    if (!target) throw new Error('Không có thành viên này.');
+    // Tự từ chối chính mình = tự khoá mình ra ngoài, và nếu chỉ có một PO thì
+    // KHÔNG CÒN AI duyệt được ai. Luật này áp cho cả hai đường, không chỉ duyệt.
+    if (target.id === approverId) throw new Error('Không tự từ chối chính mình.');
+    await this.db.run(
+      `UPDATE members SET status = 'rejected', approved_by = ?, approved_at = ?
+       WHERE member_id = ?`, approverId, now(), memberId);
+    return this.getMember(memberId);
   }
 
   /* -------------------------------------------------------------- issues */
@@ -332,7 +444,15 @@ function toSignoff(r) {
 }
 
 function toActor(r) {
-  return { id: r.member_id, name: r.name, email: r.email, role: r.role, kind: r.kind, agent_name: r.agent_name, active: !!r.active };
+  return {
+    id: r.member_id, name: r.name, email: r.email, role: r.role, kind: r.kind,
+    agent_name: r.agent_name, active: !!r.active,
+    status: r.status || 'active',
+    auth_provider: r.auth_provider || null,
+    picture: r.picture || null,
+    approved_by: r.approved_by || null,
+    approved_at: r.approved_at || null,
+  };
 }
 
 function safeJson(s, fallback) {
