@@ -146,6 +146,12 @@ export function createPortalServer({ dbPath = ':memory:', doSeed = true, env = p
 
   /* ------------------------------- static ------------------------------- */
   route('GET', '/', (ctx) => serve(ctx, 'index.html'));
+  // Trình duyệt luôn tự hỏi /favicon.ico. Không trả thì console đỏ một dòng 404
+  // và người xem tưởng trang hỏng. Trả 204 (không có icon) là hợp lệ và im lặng.
+  route('GET', '/favicon.ico', ({ res }) => {
+    res.writeHead(204, { 'cache-control': 'public, max-age=86400' });
+    res.end();
+  });
   route('GET', '/assets/:file', (ctx) => {
     if (!/^[a-z0-9._-]+$/i.test(ctx.params.file)) throw new HttpError(404, 'not_found', 'Không tìm thấy');
     return serve(ctx, ctx.params.file);
