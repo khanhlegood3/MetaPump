@@ -6,6 +6,7 @@
 | File | Nội dung | Đối tượng |
 |---|---|---|
 | [`whitepaper-vi.md`](whitepaper-vi.md) | White paper đầy đủ: vấn đề, giải pháp, **5W1H**, **SWOT + TOWS**, mô hình kinh doanh, kinh tế đơn vị, lộ trình, rủi ro, "điều không hứa" | Nhà đầu tư, đối tác |
+| [`yellowpaper-vi.md`](yellowpaper-vi.md) | **Yellow Paper (YP-1.0)** — đặc tả kỹ thuật hình thức: máy trạng thái, miền xác định của đường cong, công thức nguyên, 12 bất biến, mã lỗi, ranh giới tin cậy, và **mục những gì chưa có code** | Kỹ sư, kiểm toán viên |
 
 ## Nguyên tắc của bộ tài liệu này
 
@@ -13,8 +14,15 @@
 2. **Có mục "Điều chúng tôi KHÔNG hứa".** Các dự án khác không có mục này, và đó là dấu hiệu xấu.
 3. **Rủi ro lớn nhất được nêu là rủi ro tự gây** (R11 — nới điều kiện để tăng volume), không phải rủi ro thị trường.
 4. **Pháp lý chưa xong được ghi rõ** là điều kiện chặn GA, không được giấu.
+5. **Yellow Paper thắng khi hai tài liệu lệch nhau.** Một tuyên bố trong White Paper
+   không tìm được định nghĩa hình thức trong Yellow Paper là tuyên bố **chưa có cơ sở
+   kỹ thuật** — xem [Phụ lục A](yellowpaper-vi.md#phụ-lục-a--bảng-đối-chiếu-white-paper--yellow-paper),
+   nơi chính sự lệch này được ghi lại thay vì che đi.
 
 ## Đọc nhanh
+
+- **Kỹ sư / kiểm toán viên** → [`yellowpaper-vi.md`](yellowpaper-vi.md): §3 (đường cong), §9 (bất biến), §14 (chưa có code)
+- **Nhà đầu tư** → [`whitepaper-vi.md`](whitepaper-vi.md): §2 (giải pháp), §6 (mô hình), §9 (rủi ro)
 
 - Muốn hiểu sản phẩm trong 2 phút → [§1 Vấn đề](whitepaper-vi.md#1-vấn-đề) + [§2 Giải pháp](whitepaper-vi.md#2-giải-pháp)
 - Muốn đánh giá mô hình kinh doanh → [§6](whitepaper-vi.md#6-mô-hình-kinh-doanh) + [§7](whitepaper-vi.md#7-kinh-tế-đơn-vị)
