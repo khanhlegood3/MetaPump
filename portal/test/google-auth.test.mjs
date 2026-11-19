@@ -61,8 +61,8 @@ describe('Google — hàm thuần', () => {
 
   test('BẤT BIẾN: email nằm trong PORTAL_OWNER_EMAILS cũng KHÔNG được cấp po', () => {
     const d = decideNewMember({
-      email: 'lexuankhanh1612@gmail.com', name: 'K',
-      ownerEmails: ['lexuankhanh1612@gmail.com'],
+      email: 'po@example.org', name: 'K',
+      ownerEmails: ['po@example.org'],
     });
     assert.equal(d.ok, true);
     assert.equal(d.role, 'business', 'env không bao giờ tự cấp quyền PO');
@@ -102,12 +102,12 @@ const ENV = {
   GOOGLE_CLIENT_ID: 'cid.apps.googleusercontent.com',
   GOOGLE_CLIENT_SECRET: 'sec',
   PORTAL_BASE_URL: 'http://127.0.0.1:8971',
-  PORTAL_OWNER_EMAILS: 'lexuankhanh1612@gmail.com',
+  PORTAL_OWNER_EMAILS: 'po@example.org',
   PORTAL_DB: ':memory:',
 };
 
 /** Email mà Google "trả về" trong lần chạy này — đổi được giữa các test. */
-let googleEmail = 'nguoimoi@gmail.com';
+let googleEmail = 'nguoimoi@example.org';
 let googleVerified = true;
 
 const fakeFetch = async (url) => {
@@ -167,11 +167,11 @@ describe('Google — luồng HTTP', () => {
   });
 
   test('callback tạo thành viên business + pending', async () => {
-    googleEmail = 'moi1@gmail.com';
+    googleEmail = 'moi1@example.org';
     const r = await doLogin();
     assert.equal(r.status, 302);
     assert.match(r.headers.get('location'), /login=new/);
-    const m = await app.portal.memberByEmail('moi1@gmail.com');
+    const m = await app.portal.memberByEmail('moi1@example.org');
     assert.ok(m, 'phải tạo thành viên');
     assert.equal(m.role, 'business');
     assert.equal(m.status, 'pending');
@@ -179,11 +179,11 @@ describe('Google — luồng HTTP', () => {
   });
 
   test('email chưa xác minh bị từ chối', async () => {
-    googleEmail = 'chuaxacminh@gmail.com';
+    googleEmail = 'chuaxacminh@example.org';
     googleVerified = false;
     const r = await doLogin();
     assert.match(r.headers.get('location'), /auth_error=email_not_verified/);
-    assert.equal(await app.portal.memberByEmail('chuaxacminh@gmail.com'), null);
+    assert.equal(await app.portal.memberByEmail('chuaxacminh@example.org'), null);
     googleVerified = true;
   });
 
@@ -210,7 +210,7 @@ describe('Google — luồng HTTP', () => {
   });
 
   test('đăng nhập lần hai KHÔNG tạo trùng', async () => {
-    googleEmail = 'moi1@gmail.com';
+    googleEmail = 'moi1@example.org';
     const before = (await app.portal.members()).length;
     const r = await doLogin();
     assert.match(r.headers.get('location'), /login=ok/);
@@ -238,9 +238,9 @@ describe('duyệt vai trò — bất biến bảo mật', () => {
   });
 
   test('người chưa duyệt KHÔNG duyệt được ai (403)', async () => {
-    googleEmail = 'chuaduyet@gmail.com';
+    googleEmail = 'chuaduyet@example.org';
     await doLogin();
-    const me = await app.portal.memberByEmail('chuaduyet@gmail.com');
+    const me = await app.portal.memberByEmail('chuaduyet@example.org');
     const sess = await app.portal.createSession(me.id);
     const po = (await app.portal.members()).find((m) => m.role === 'po');
     const r = await fetch(`${base}/api/members/${po.id}/approve`, {
@@ -252,9 +252,9 @@ describe('duyệt vai trò — bất biến bảo mật', () => {
   });
 
   test('PO duyệt được, và ghi lại ai duyệt', async () => {
-    googleEmail = 'duocduyet@gmail.com';
+    googleEmail = 'duocduyet@example.org';
     await doLogin();
-    const m = await app.portal.memberByEmail('duocduyet@gmail.com');
+    const m = await app.portal.memberByEmail('duocduyet@example.org');
     const po = (await app.portal.members()).find((x) => x.role === 'po');
     const r = await fetch(`${base}/api/members/${m.id}/approve`, {
       method: 'POST',
@@ -269,7 +269,7 @@ describe('duyệt vai trò — bất biến bảo mật', () => {
   });
 
   test('vai trò không tồn tại bị từ chối 400 (không ghi bừa)', async () => {
-    const m = await app.portal.memberByEmail('duocduyet@gmail.com');
+    const m = await app.portal.memberByEmail('duocduyet@example.org');
     const r = await fetch(`${base}/api/members/${m.id}/approve`, {
       method: 'POST',
       headers: { 'content-type': 'application/json', 'x-session': poSession.token },
@@ -292,9 +292,9 @@ describe('duyệt vai trò — bất biến bảo mật', () => {
   });
 
   test('người bị từ chối không mở được phiên mới', async () => {
-    googleEmail = 'bituchoi@gmail.com';
+    googleEmail = 'bituchoi@example.org';
     await doLogin();
-    const m = await app.portal.memberByEmail('bituchoi@gmail.com');
+    const m = await app.portal.memberByEmail('bituchoi@example.org');
     await fetch(`${base}/api/members/${m.id}/reject`, {
       method: 'POST',
       headers: { 'content-type': 'application/json', 'x-session': poSession.token },
@@ -311,7 +311,7 @@ describe('duyệt vai trò — bất biến bảo mật', () => {
     const j = await r.json();
     for (const m of j.items) assert.equal(m.status, 'pending');
 
-    const dev = await app.portal.memberByEmail('duocduyet@gmail.com');
+    const dev = await app.portal.memberByEmail('duocduyet@example.org');
     const devSess = await app.portal.createSession(dev.id);
     const denied = await fetch(`${base}/api/members/pending`, {
       headers: { 'x-session': devSess.token },
