@@ -1,0 +1,656 @@
+# MetaPump — YELLOW PAPER
+## Đặc tả kỹ thuật: máy trạng thái Version Bond
+
+| | |
+|---|---|
+| **Phiên bản đặc tả** | `yp-1.0` · tháng 11/2026 |
+| **Trạng thái** | `Design — not deployed` · xem [§14](#14-những-gì-chưa-đặc-tả-và-chưa-có-code) |
+| **Đối tượng đọc** | Kỹ sư on-chain, kiểm toán viên, người review hợp đồng |
+| **Không dành cho** | Nhà đầu tư — đọc [`whitepaper-vi.md`](whitepaper-vi.md) thay thế |
+| **Nguồn chuẩn tắc** | [`05-contracts/`](../05-contracts/) · [`sim/`](../../sim/) · [`08-adr/`](../08-adr/) |
+
+> **Quan hệ với White Paper.** White Paper trả lời *"vì sao nên tin mô hình này"*.
+> Yellow Paper trả lời *"chính xác thì máy tính làm gì"*. Khi hai tài liệu khác nhau,
+> **Yellow Paper đúng** — và White Paper phải sửa. Một tuyên bố trong White Paper
+> không tìm được định nghĩa hình thức ở đây là một tuyên bố **chưa có cơ sở kỹ thuật**.
+>
+> **Nguyên tắc của tài liệu này:** mỗi hằng số có một nguồn duy nhất, mỗi hàm có
+> miền xác định và miền giá trị, mỗi bất biến có một phép kiểm. Không có câu nào
+> dạng "nhìn chung là an toàn".
+
+---
+
+## Mục lục
+
+1. [Ký hiệu và quy ước](#1-ký-hiệu-và-quy-ước)
+2. [Mô hình trạng thái](#2-mô-hình-trạng-thái)
+3. [Đường cong giá — đặc tả toán học](#3-đường-cong-giá--đặc-tả-toán-học)
+4. [Play gate và epoch caps](#4-play-gate-và-epoch-caps)
+5. [Phí thoát sớm và tier](#5-phí-thoát-sớm-và-tier)
+6. [Escrow và milestone](#6-escrow-và-milestone)
+7. [Registry và neo merkle](#7-registry-và-neo-merkle)
+8. [Rewards — season và player pool](#8-rewards--season-và-player-pool)
+9. [Bất biến](#9-bất-biến)
+10. [Ranh giới tin cậy](#10-ranh-giới-tin-cậy)
+11. [Mã lỗi](#11-mã-lỗi)
+12. [Tham số chuẩn tắc](#12-tham-số-chuẩn-tắc)
+13. [Đặc tả gói phần mềm (off-chain)](#13-đặc-tả-gói-phần-mềm-off-chain)
+14. [Những gì chưa đặc tả và chưa có code](#14-những-gì-chưa-đặc-tả-và-chưa-có-code)
+
+---
+
+## 1. Ký hiệu và quy ước
+
+### 1.1 Ký hiệu
+
+| Ký hiệu | Nghĩa | Đơn vị |
+|---|---|---|
+| `V` | `virtual_sol` — SOL ảo khởi tạo của curve | lamports |
+| `VT` | `virtual_tokens` — token ảo khởi tạo | base units (10⁻⁶) |
+| `CS` | `curve_supply` — token bán trên curve | base units |
+| `s` | `tokens_sold` — token đã bán | base units |
+| `R(s)` | real SOL đã nhận khi bán được `s` token | lamports |
+| `p(s)` | giá biên tại `s` | lamports / base unit |
+| `G` | `graduation_real_sol` — ngưỡng tốt nghiệp | lamports |
+| `f_trade` | `trade_fee_bps` = 100 (1%) | basis points |
+| `f_exit` | `early_exit_fee_bps` = 400 (4%) | basis points |
+| `κ_g`, `κ_w` | global / per-wallet epoch cap | bps của `CS` |
+| `τ` | `epoch_seconds` = 600 | giây |
+| `‖x‖` | giá trị tuyệt đối của `x` | — |
+| `⊥` | giao dịch bị từ chối (trả `Err`, không đổi trạng thái) | — |
+
+### 1.2 Quy ước
+
+1. **Đơn vị tiền tệ.** Mọi số học SOL dùng **lamports** (`u64`), 1 SOL = 10⁹.
+   Mọi số học token dùng **base units** (`u64`), 1 token = 10⁶, tổng cung = 10¹⁵.
+2. **Basis points.** `bps` là phần vạn: `100 bps = 1%`. Mọi phép chia làm tròn **xuống**
+   (`floor`) về phía vault, không bao giờ về phía người dùng.
+3. **Trung gian `u128`.** Mọi tích có thể vượt `u64` **bắt buộc** tính bằng `u128`
+   rồi mới hạ xuống. Kiểm: [`05-contracts/instructions.md`](../05-contracts/instructions.md).
+4. **Thứ tự kiểm tra.** Validate chạy theo thứ tự đánh số trong đặc tả; **fail sớm**
+   để tiết kiệm compute unit. Thứ tự này là một phần của hợp đồng — đổi thứ tự có thể
+   đổi mã lỗi trả về.
+5. **Không có trạng thái trung gian.** Mỗi instruction là nguyên tử: hoặc trạng thái
+   đổi theo đúng đặc tả, hoặc `⊥` và không đổi gì.
+
+---
+
+## 2. Mô hình trạng thái
+
+### 2.1 Bốn chương trình, một chuỗi
+
+```
+metapump_registry  ──  danh tính version + neo dữ liệu (không giữ tiền)
+        │
+        ▼  (version phải Live)
+metapump_curve     ──  đường cong, play gate, epoch caps (giữ SOL)
+        │
+        ├──► metapump_escrow    ──  giữ vốn sau graduation, giải ngân theo milestone
+        └──► metapump_rewards   ──  season claim + player pool claim
+```
+
+**Vì sao tách bốn, không phải một:** một lỗi ở module rewards **không được** có khả
+năng rút tiền từ curve. Ranh giới program là ranh giới blast radius. Xem
+[ADR-0002](../08-adr/ADR-0002-four-programs.md).
+
+### 2.2 Account — lược đồ chuẩn tắc
+
+Kích thước dưới đây là **tính toán**, không phải ước lượng; chúng quyết định rent.
+
+| Account | Owner | Size (B) | Rent (SOL) |
+|---|---|---|---|
+| `VersionAccount` | registry | xem accounts.md | ~0.002 |
+| `RatingRootAccount` | registry | 8+32+4+32+4+2+8+1 | ~0.001 |
+| `PlayProofAccount` | registry | xem accounts.md | ~0.001 |
+| **`LaunchAccount`** | curve | **~438** | **~0.0041** |
+| `HolderAccount` | curve | **141** | ~0.0016 |
+| `EpochRecordAccount` | curve | **72** | ~0.0011 |
+| `EscrowAccount` | escrow | **165** | ~0.0018 |
+| `MilestoneAccount` | escrow | **102** | ~0.0013 |
+| `SeasonAccount` / `ClaimAccount` | rewards | xem accounts.md | ~0.001 |
+
+> Rent do **protocol trả** cho launch và thu lại khi `close`, để studio không phải
+> trả tiền trước khi có người chơi. Bảng đầy đủ:
+> [`05-contracts/accounts.md §Bảng tổng hợp rent`](../05-contracts/accounts.md#bảng-tổng-hợp-rent).
+
+### 2.3 Máy trạng thái của một launch
+
+```
+                    register_launch
+                          │
+                          ▼
+                    ┌───────────┐
+                    │ Scheduled │
+                    └─────┬─────┘
+              open_launch │ (clock >= opens_at)
+                          ▼
+                    ┌───────────┐   buy / sell
+                    │   Open    │◄─────────────┐
+                    └─────┬─────┘              │
+                          │ graduate           │
+                          ▼                    │
+                    ┌───────────┐              │
+                    │ Graduated │──────────────┘ (không: đã đóng)
+                    └───────────┘
+```
+
+`Scheduled → Open → Graduated` là **đơn điệu**: không có cạnh ngược. `graduate`
+gọi lần hai trả `E_ALREADY_GRADUATED` và **không chuyển thêm tiền** (bất biến I12).
+
+---
+
+## 3. Đường cong giá — đặc tả toán học
+
+### 3.1 Định nghĩa
+
+Đường cong là **constant-product với dự trữ ảo**:
+
+```
+K = V · VT                                          (hằng số bất biến)
+
+Giá biên:      p(s) = V · VT / (VT − s)²
+Real SOL nhận: R(s) = V · VT / (VT − s) − V
+```
+
+**Miền xác định:** `0 ≤ s ≤ CS = 600·10⁶` và `VT − s > 0`.
+Vì `VT = 1.073·10⁹ > CS`, mẫu số **luôn dương** — không có điểm kỳ dị trong miền.
+
+**Đạo hàm:** `p(s) = dR/ds`, đơn điệu tăng vì `p'(s) = 2V·VT/(VT−s)³ > 0`.
+Nghĩa là **không có arbitrage nội tại** — kiểm bằng
+[`sim/differential_curve_test.py`](../../sim/differential_curve_test.py) trên 1.000 kịch bản.
+
+### 3.2 Giá trị tại các mốc — kiểm chứng được
+
+| `s` (token) | `s / tổng cung` | `p(s)` (SOL/token) | `R(s)` (SOL) | FDV (SOL) |
+|---|---|---|---|---|
+| 0 | 0% | 5.591799·10⁻⁸ | 0 | 55.9 |
+| 100·10⁶ | 10% | 6.800256·10⁻⁸ | 6.1665 | 68.0 |
+| 300·10⁶ | 30% | 1.077437·10⁻⁷ | 23.2859 | 107.7 |
+| **600·10⁶ (= `CS`)** | **60%** | **2.877589·10⁻⁷** | **76.1099** | **287.8** |
+
+> ⚠️ **Cột thứ hai là % của TỔNG cung 10⁹, không phải % của `CS`.** `CS` = 600·10⁶ đã
+> là 60% tổng cung, nên "60% trong bảng" = "100% của curve". Nhầm hai cách đánh số này
+> là lỗi đã từng xảy ra khi soạn chính tài liệu này; [`check_yellowpaper_math.py`](../../scripts/check_yellowpaper_math.py)
+> khoá cả hai cách đọc.
+
+**Suy ra `G` — không phải tham số tự chọn:**
+
+```
+G = R(CS) = V · VT/(VT − CS) − V = 76.1099 SOL
+```
+
+`register_launch` **kiểm** `graduation_real_sol` khớp công thức này với **sai số 0**
+(`E_GRADUATION_MISMATCH`). Lý do: nếu studio tự đặt `G`, họ có thể đặt thấp để
+graduation xảy ra sớm với ít vốn — phá vỡ tính kinh tế.
+
+### 3.3 Mua — `buy(amount_in, min_tokens_out)`
+
+Cho `a = amount_in` (lamports, đã gồm phí):
+
+```
+a_net = floor(a · (10000 − f_trade) / 10000)          phí khấu trừ trước
+fee   = a − a_net
+
+s'    = s
+out   = VT − s − (V + R(s) + a_net) · VT / (V + R(s))   ← giải từ K
+```
+
+> **Vì sao tính theo dạng này:** `out = (VT − s) · a_net / (V + R(s) + a_net)`,
+> tương đương và ổn định số học hơn khi `a_net ≪ V + R(s)`. Bản trong
+> [`instructions.md B3`](../05-contracts/instructions.md) viết dạng `K/(V+R+a)`;
+> **hai dạng cho cùng kết quả** — chọn dạng tránh mất chính xác.
+
+**Clamp khi vượt `CS`:** nếu `s + out > CS`, đặt `out = CS − s` và **trả lại SOL thừa**
+cho người mua. Trả về `Filled { filled, refunded }` — đây **không phải lỗi**.
+
+### 3.4 Bán — `sell(amount_tokens, min_sol_out)`
+
+```
+sol_gross = R(s) − R(s − amount_tokens)
+fees      = f_trade + f_exit(holder)
+net       = floor(sol_gross · (10000 − fees) / 10000)
+```
+
+**Điều kiện tiên quyết:** `sol_gross ≤ launch.real_sol` — nếu không, `⊥`
+(`E_INSUFFICIENT_VAULT_LIQUIDITY`). Đây là bất biến I1 ở tầng kinh tế: **không thể
+rút nhiều hơn đã nạp**.
+
+### 3.5 Tốt nghiệp — `graduate()`
+
+Điều kiện (một trong hai, cái nào tới trước):
+
+```
+s = CS    ∨    real_sol ≥ G
+```
+
+**Và** `now ≥ opens_at + 24h` (`E_TOO_EARLY_TO_GRADUATE`) — chặn griefing: nếu không,
+một người có thể graduate ngay giây đầu để tạo pool rỗng.
+
+Phân chia `proceeds = curve_vault.lamports − rent_exempt`:
+
+| Đích | Công thức | Số tuyệt đối @ `G` |
+|---|---|---|
+| `graduation_fee` → treasury | `proceeds · 200 / 10000` | 1.5222 SOL |
+| LP seed → pool | `(proceeds − fee) · 500 / 10000` | 3.7294 SOL |
+| **escrow** | `proceeds − fee − lp` | **70.8584 SOL** |
+
+Kiểm: `1.5222 + 3.7294 + 70.8584 = 76.1099` ✅ = `G`. Tỷ lệ vào escrow = 93,1%,
+**không phải** 93% chính xác — vì LP 5% tính trên phần **sau** khi trừ graduation fee.
+
+---
+
+## 4. Play gate và epoch caps
+
+### 4.1 Play gate
+
+**Định nghĩa.** Trong `play_gate_window_hours = 24` giờ đầu sau `opens_at`, lệnh `buy`
+yêu cầu:
+
+```
+play_proof.verified_minutes_total ≥ play_gate_minutes = 10
+```
+
+Vắng account `play_proof` ⇒ coi như `0` phút ⇒ `E_PLAY_GATE_NOT_SATISFIED`.
+
+**Cập nhật `PlayProofAccount`** chỉ qua `update_play_proof`, yêu cầu **hai** oracle ký:
+
+```
+verified_minutes_t+1 = max(verified_minutes_t, min(value_a, value_b))
+```
+
+Bốn ràng buộc chống lạm dụng (kể cả khi một oracle key bị lộ):
+
+| Ràng buộc | Giá trị | Chặn điều gì |
+|---|---|---|
+| Rate limit | `slot − last_update_slot ≥ 150` | Cập nhật liên tục |
+| Bước nhảy | `min(a,b) ≤ cũ + 240` | Nhảy vọt 10 giờ trong một lần |
+| Độ tươi | `observed_at ∈ [now−300, now]` | Phát lại dữ liệu cũ |
+| Đơn điệu | không cho giảm | Rút lại proof đã cấp |
+
+### 4.2 Hai epoch cap — vì sao cần **cả hai**
+
+```
+global:     epoch_record.tokens_sold + out ≤ CS · κ_g / 10000      (κ_g = 1000 → 60M)
+per-wallet: holder.epoch_bought    + out ≤ CS · κ_w / 10000      (κ_w = 500  → 30M)
+```
+
+**Chứng minh sự cần thiết:** giả sử chỉ có cap global.
+
+- Cap global một mình chặn được *"bơm 10 phút làm méo giá"* nhưng **không** chặn
+  *"một ví mua đúng 60M mỗi epoch, 10 epoch liền = 600M = toàn bộ curve"*.
+- Cap per-wallet một mình chặn được *"một ví hút hết"* nhưng **không** chặn
+  *"100 ví cùng mua 30M trong một epoch = 3 tỉ > curve"*.
+
+Hai cap chặn hai lớp tấn công **khác nhau**, nên phải cùng tồn tại. Ràng buộc
+`κ_w ≤ κ_g` được kiểm tại `register_launch` (`E_PARAM_OUT_OF_BOUNDS`).
+
+### 4.3 Roll epoch
+
+```
+nếu now ≥ epoch_start_at + τ:
+    epoch_index += 1
+    epoch_start_at = now
+    epoch_tokens_sold = 0        (EpochRecord mới, tạo lazy)
+```
+
+`EpochRecordAccount` tạo **lazy** ở lần mua đầu của epoch — không tốn rent cho
+epoch không có ai mua.
+
+---
+
+## 5. Phí thoát sớm và tier
+
+### 5.1 Hàm `f_exit` — đặc tả đầy đủ
+
+```
+f_exit(h, launch, now) =
+    0        nếu  now > launch.first_buy_at + 259200  ∧  tier(h) ≥ 2
+    400      nếu  now ≤ launch.first_buy_at + 259200
+    400      nếu  tier(h) < 2
+```
+
+> **Chi tiết quan trọng, dễ đọc sai:** cửa sổ dùng `launch.first_buy_at` — thời điểm
+> **đầu tiên ai đó mua bond này**, không phải `holder.first_buy_at` của từng ví.
+> Một ví mua ở giây thứ 5 rồi bán ở giây thứ 100 trả 4%. Đây chính là hành vi
+> snipe-and-dump cần chặn.
+
+### 5.2 Tier
+
+| Tier | `verified_minutes_total` | Hệ số thưởng | Miễn phí thoát sớm |
+|---|---|---|---|
+| T0 | 0 | 0.0 | ✗ |
+| T1 | ≥ 60 | 0.5 | ✗ |
+| T2 | ≥ 600 | 1.0 | **✓** |
+| T3 | ≥ 3000 | 1.5 | ✓ |
+| T4 | ≥ 10000 | 2.0 | ✓ |
+
+Tier là hàm **tất định** của `verified_minutes_total` — cùng đầu vào, cùng đầu ra,
+không phụ thuộc thời gian hay người gọi.
+
+### 5.3 Kiểm chứng: bot có lãi không?
+
+Đây là **mục tiêu thiết kế số 1**, nên nó có phép kiểm trong CI
+([`sim/tokenomics_sim.py --check`](../../sim/tokenomics_sim.py)):
+
+```
+Bot:    mua 1 SOL ở giây đầu → 17.42M token (2,90% curve)
+        bán ngay → 0.9302 gross, trừ 1% trade + 4% exit = 0.9108 net  → −8,92%
+Player: mua 1 SOL ở giây đầu, GIỮ tới graduation → 4.834 SOL         → +383%
+```
+
+Assertion: `net_bot < 0.95`. Nếu ai sửa tham số làm bot có lãi, **CI đỏ**.
+
+**Thêm một kiểm không kém quan trọng:** một ví mua 1 SOL liên tục chỉ tới **2,90%**
+curve rồi chạm wallet cap 5% ở lần mua thứ hai — nghĩa là cap **có** hiệu lực ngay
+trong epoch đầu, không chỉ trên lý thuyết.
+
+---
+
+## 6. Escrow và milestone
+
+### 6.1 Bốn milestone
+
+`sum(payout_bps) == 10000` là bất biến I5, kiểm tại `register_launch`.
+
+| Mã | Điều kiện verify | Mặc định |
+|---|---|---|
+| M0 | version `Live` trên registry | 10% |
+| M1 | traction milestone đo được | 25% |
+| M2 | traction milestone cao hơn | 30% |
+| M3 | Global release | 35% |
+
+### 6.2 Giải ngân
+
+```
+amount = floor(escrow.total_lamports · payout_bps / 10000)
+điều kiện: milestone.status = Verified  ∧  chưa paid
+          ∧ released + amount + refunded ≤ total_lamports
+```
+
+`release_milestone` **permissionless crank** — ai cũng gọi được, tiền luôn về
+`studio_payout` cố định. Không phụ thuộc server sống.
+
+### 6.3 Hoàn tiền — `request_refund`
+
+```
+refund = holder.sol_invested · (1 − protocol_fee_bps/10000)
+```
+
+Điều kiện: `now ≤ refund_deadline` **và** `milestone_bitmap & 1 == 0` (M0 chưa verified).
+Nếu M0 đã verified ⇒ `E_M0_VERIFIED_NO_REFUND`. Nghĩa là: **hoàn tiền chỉ xảy ra khi
+studio chưa ship được gì.**
+
+Token được **burn** bằng `permanent_delegate` (delegate = escrow PDA) — đây là lý do
+duy nhất extension này tồn tại. Xem [ADR-0006](../08-adr/ADR-0006-token2022-extensions.md).
+
+---
+
+## 7. Registry và neo merkle
+
+### 7.1 Danh tính version
+
+```
+PDA: ["version", game_id, semver]      game_id: [u8;16], semver: [u8;16]
+bundle_hash: [u8;32]  ← SHA-256 của gói build, khác [0;32]
+```
+
+**Bất biến:** `register_version` tạo đúng **một** lần cho mỗi `(game_id, semver)`.
+Seed của PDA đảm bảo điều này ở tầng runtime, không phụ thuộc kiểm tra phần mềm.
+
+### 7.2 Neo rating — `anchor_rating_root`
+
+Dữ liệu rating tính **off-chain** (cần query lịch sử lớn), neo **on-chain** bằng merkle root:
+
+```
+hour_index  = floor(clock.unix_timestamp / 3600)     ← không cho back-date
+merkle_root ≠ [0;32]
+score_bps   ≤ 500
+rating_count ≥ version.rating_count                  ← đơn điệu
+```
+
+Ràng buộc `hour_index` khớp giờ hiện tại là thứ chặn việc phát lại root cũ để ghi đè
+lịch sử. `rating_count` đơn điệu chặn việc xoá rating bằng cách nộp root "nhỏ hơn".
+
+---
+
+## 8. Rewards — season và player pool
+
+### 8.1 Season claim
+
+Merkle claim chuẩn, chống double-claim **ở tầng cấu trúc**:
+
+```
+PDA: ["claim", season, wallet]      ← init ⇒ lần hai fail vì account đã tồn tại
+leaf = hash(wallet, amount)
+```
+
+Bất biến I7: không thể claim hai lần không phải vì kiểm tra phần mềm, mà vì
+**không tồn tại** trạng thái để claim lần hai.
+
+### 8.2 Player pool — công thức chia
+
+```
+reward(player, version, period) =
+    pool_period
+    × (player_verified_minutes / total_verified_minutes)
+    × tier_multiplier(player)
+    × min(1, 60 / player_minutes_cap_ratio)
+```
+
+**Mục đích của thừa số cuối:** nếu một người chiếm > 5% tổng phút verified của một
+version trong một kỳ, phần vượt 5% bị giảm tuyến tính. Không ai farm 12 giờ/ngày
+một game để lấy hết pool.
+
+---
+
+## 9. Bất biến
+
+Mỗi bất biến **phải** có test chạy trong CI. Không có test ⇒ không tính là bất biến,
+chỉ là mong muốn.
+
+| # | Bất biến | Phép kiểm |
+|---|---|---|
+| I1 | `curve_vault.lamports ≥ launch.real_sol + rent_exempt` | property test mọi chuỗi buy/sell |
+| I2 | `launch.tokens_sold ≤ curve_supply` | fuzz |
+| I3 | `Σ holder.tokens = launch.tokens_sold` tại mọi thời điểm | invariant sau mỗi op |
+| I4 | `escrow.released + escrow.refunded ≤ escrow.total_lamports` | fuzz |
+| I5 | `Σ milestone.payout_bps = 10000` | init test |
+| I6 | Không `request_refund` sau khi M0 verified | explicit test |
+| I7 | Không double-claim | test claim 2 lần |
+| I8 | `player_reward_vault` chỉ nhận từ exit fee; chi qua `player_reward_claim` | test không có đường rút khác |
+| I9 | `bond_mint.supply = 10¹⁵` luôn đúng | kiểm mint authority là PDA, đã revoke |
+| I10 | Mọi instruction chuyển tiền fail nếu `status` sai | state transition matrix |
+| I11 | Không panic: mọi input biên trả `Err` | Trident fuzz ≥ 10k runs |
+| I12 | `graduate` idempotent | gọi 2 lần → `E_ALREADY_GRADUATED` |
+
+> **Đây là danh sách để review, không phải danh sách để tự hào.** Mười hai bất biến
+> là ít so với một hệ giữ tiền. Danh sách này sẽ tăng; mỗi lần kiểm toán thêm một
+> bất biến mới.
+
+---
+
+## 10. Ranh giới tin cậy
+
+**Thiết kế có chủ đích: không đưa việc khó kiểm chứng lên chain.**
+
+| Việc | Ở đâu | Vì sao không on-chain |
+|---|---|---|
+| PoPW score | Off-chain (Risk Engine) → 2 oracle ký | Không chạy ML trên chain; cần dữ liệu ngoài (ASN, device graph) |
+| Traction milestone | Off-chain (ClickHouse) → verifier 4/7 ký | Cần query lịch sử lớn |
+| Rating score | Off-chain → merkle root on-chain | Root đủ để chống sửa |
+| **Epoch cap, play gate, exit fee, curve math** | **ON-CHAIN** | Đây là chỗ bypass sẽ lấy tiền người khác |
+| Escrow giải ngân | On-chain, quyết định bởi verifier | Tiền thật, cần minh bạch |
+| Payout creator | Off-chain ledger → on-chain USDC | On-chain chỉ settlement |
+
+### 10.1 Đánh đổi được chấp nhận — nói rõ
+
+Play gate **phụ thuộc** `PlayProofAccount` do oracle cập nhật. Nếu oracle key bị lộ,
+kẻ tấn công mở được gate sớm cho ví bot. Giảm thiểu (không loại bỏ):
+
+1. Oracle key là **hot key** với scope hẹp: chỉ tăng `verified_minutes`, tối đa
+   +240 phút/ngày/ví, không set được tier > 2.
+2. Rate limit on-chain: ≤ 1 update/ví/10 phút.
+3. **Hai oracle độc lập**, dùng `min(o₁, o₂)` — một key lộ **không đủ**.
+4. Alert nếu một ngày có > 5% số ví tăng tier đột biến.
+
+> **Đây là điểm yếu thật của thiết kế, và nó phải nằm trong báo cáo kiểm toán.**
+> Một Yellow Paper không nêu điểm yếu của chính nó là một tài liệu tiếp thị có
+> định dạng kỹ thuật.
+
+---
+
+## 11. Mã lỗi
+
+Mỗi mã lỗi là một phần của API — client dựa vào nó để hiển thị thông báo đúng.
+
+| Nhóm | Mã | Nghĩa |
+|---|---|---|
+| **Curve** | `E_CURVE_NOT_OPEN` | `launch.status ≠ Open` |
+| | `E_EPOCH_CAP_EXCEEDED` | vượt cap global trong epoch |
+| | `E_WALLET_EPOCH_CAP_EXCEEDED` | vượt cap per-ví trong epoch |
+| | `E_PLAY_GATE_NOT_SATISFIED` | chưa đủ `play_gate_minutes` |
+| | `E_SLIPPAGE_EXCEEDED` | `out < min_tokens_out` |
+| | `E_INSUFFICIENT_VAULT_LIQUIDITY` | bán vượt dự trữ |
+| | `E_ALREADY_GRADUATED` | graduate lần hai |
+| | `E_TOO_EARLY_TO_GRADUATE` | trước `opens_at + 24h` |
+| | `E_GRADUATION_MISMATCH` | `G` không khớp công thức |
+| **Param** | `E_PARAM_OUT_OF_BOUNDS` | tham số ngoài biên protocol |
+| | `E_MILESTONE_SUM_INVALID` | `Σ payout_bps ≠ 10000` |
+| **Escrow** | `E_M0_VERIFIED_NO_REFUND` | M0 đã verify, không được refund |
+| | `E_REFUND_WINDOW_CLOSED` | quá `refund_deadline` |
+| | `E_ESCROW_UNDERFLOW` | giải ngân vượt số dư |
+| **Oracle** | `E_ORACLE_RATE_LIMITED` | < 150 slot từ lần trước |
+| | `E_ORACLE_JUMP_TOO_LARGE` | > +240 phút |
+| | `E_STALE_ORACLE_DATA` | `observed_at` ngoài cửa sổ |
+| | `E_NON_MONOTONIC_PROOF` | định giảm `verified_minutes` |
+| **Registry** | `E_STALE_OR_FUTURE_HOUR` | `hour_index` sai |
+| | `E_NON_MONOTONIC_COUNT` | `rating_count` giảm |
+| **Rewards** | `E_CLAIM_WINDOW_CLOSED` | quá `claim_deadline` |
+| | `E_INVALID_PROOF` | merkle proof sai |
+| | `E_SEASON_EXHAUSTED` | vượt `total_allocation` |
+
+---
+
+## 12. Tham số chuẩn tắc
+
+**Đây là nguồn duy nhất.** Mọi tài liệu khác trích từ bảng này; nếu lệch, bảng này đúng.
+
+| Tham số | Giá trị | Ràng buộc protocol | Kiểm bởi |
+|---|---|---|---|
+| `virtual_sol` `V` | 60 SOL | ∈ [30, 100] | `sim/` |
+| `virtual_tokens` `VT` | 1.073·10⁹ | — | `sim/` |
+| `curve_supply` `CS` | 600·10⁶ (60%) | ∈ [50%, 70%] tổng cung | `sim/` |
+| `graduation_real_sol` `G` | 76.1099 SOL | **suy ra**, sai số 0 | `check_whitepaper_math.py` |
+| `trade_fee_bps` | 100 (1%) | ∈ [50, 200] | — |
+| `early_exit_fee_bps` | 400 (4%) | ∈ [0, 800] | `sim/` |
+| `global_epoch_cap_bps` | 1000 (10%) | ∈ [500, 2000] | — |
+| `wallet_epoch_cap_bps` | 500 (5%) | ∈ [200, 1000], ≤ global | — |
+| `epoch_seconds` `τ` | 600 | — | — |
+| `play_gate_minutes` | 10 | — | — |
+| `play_gate_window_hours` | 24 | — | — |
+| `early_exit_window_seconds` | 259200 (72h) | — | — |
+| `MAX_BUY_LAMPORTS` | 10 SOL | chống fat-finger | — |
+| `graduation_fee_bps` | 200 (2%) | — | `sim/` |
+| `liquidity_bps` | 500 (5%) | — | `sim/` |
+| `bond_decimals` | 6 | — | — |
+| `total_supply` | 10¹⁵ base units | — | I9 |
+
+**Kiểm tự động:** [`scripts/check_whitepaper_math.py`](../../scripts/check_whitepaper_math.py)
+tính lại `G`, `p(s)`, `R(s)` và các tỷ lệ phân chia từ bảng này. Đổi một ô mà không
+đổi bảng dẫn xuất ⇒ **CI đỏ**.
+
+---
+
+## 13. Đặc tả gói phần mềm (off-chain)
+
+Phần này thuộc **portal**, không on-chain, nhưng là hợp đồng với studio nên phải đặc tả.
+
+### 13.1 Cấu trúc gói nộp
+
+```
+index.html        điểm vào; đường dẫn TƯƠNG ĐỐI
+game.js           mã đã ghép thành IIFE tự chứa + cầu nối SDK
+assets/           tài nguyên tĩnh
+manifest.json     mô tả gói + sha256 + base_sha256
+```
+
+### 13.2 Bốn quy tắc, kiểm tự động
+
+| # | Quy tắc | Ngoại lệ |
+|---|---|---|
+| 1 | Không đường dẫn tuyệt đối | — |
+| 2 | Không tham chiếu ra ngoài gói | **đúng một**: `https://game-cdn.poki.com/scripts/v2/poki-sdk.js` |
+| 3 | Đường dẫn viết thường toàn bộ | — |
+| 4 | Không script inline trong `index.html` | — |
+
+Ngoại lệ ở quy tắc 2 so khớp **chuỗi đầy đủ**: `…poki-sdk.js?v=2` và `…/evil` vẫn bị từ chối.
+Chi tiết: [`docs/portal/README.md`](../portal/README.md).
+
+### 13.3 Hàm so sánh phiên bản
+
+```
+norm(v)  = v.trim().lowercase().strip_prefix("v").split(".").map(to_int).unwrap_or(0)
+compare(a,b) = sign of first differing element, thiếu phần tử ⇒ 0
+```
+
+Bản nộp bị từ chối nếu `compare(mới, hiện_tại) ≤ 0`:
+`version_older` / `version_same`. Và `base_sha256` phải khớp gói đã bàn giao
+(`base_mismatch`) — bản nộp phải **chứng minh** nó phát triển từ bản nào.
+
+---
+
+## 14. Những gì chưa đặc tả và chưa có code
+
+Mục này là lý do tài liệu này trung thực. **Không có mục này thì đây là tài liệu quảng cáo.**
+
+| Hạng mục | Trạng thái | Hệ quả |
+|---|---|---|
+| **Chương trình Anchor** | **Chưa viết code** | Toàn bộ §3–§8 là **đặc tả**, chưa có byte nào chạy trên devnet |
+| Kiểm toán độc lập | Chưa thực hiện | Không được tuyên bố "an toàn" ở bất kỳ đâu |
+| Verifier multisig (Squads 4/7) | Chưa lập | §6.2 và §8.1 chưa có người ký thật |
+| LP / AMM | **Chưa quyết** | §3.5 giả định CPI tới CPMM có sẵn; tự viết AMM ⇒ +4 tuần +1 audit ([Q-03](../01-requirements/PRD-metapump.md)) |
+| Oracle PoPW | Chưa chạy | §4.1 là thiết kế; chưa có key nào tồn tại |
+| Legal (ADR-0011) | `Proposed — blocking GA` | Không GA trước khi có ý kiến luật sư |
+
+> **Cách đọc trạng thái này:** đặc tả đầy đủ + chưa có code **không** phải dấu hiệu xấu
+> — đó là thứ tự đúng của một hệ giữ tiền. Dấu hiệu xấu là **có code chạy trước khi
+> có đặc tả**, hoặc **có đặc tả mà không ghi rõ nó chưa được hiện thực**.
+>
+> **Điều tài liệu này KHÔNG nói:** rằng thiết kế trên là đúng. Nó nói rằng thiết kế
+> trên là **được định nghĩa đủ rõ để bị bắt lỗi**. Đó là điều kiện cần, không phải
+> điều kiện đủ, để một hệ on-chain giữ được tiền của người khác.
+
+---
+
+## Phụ lục A — Bảng đối chiếu White Paper ↔ Yellow Paper
+
+| Tuyên bố trong White Paper | Định nghĩa hình thức ở đây | Khớp? |
+|---|---|---|
+| "Bot mua-bán vòng tròn lỗ −8,92%" | §5.3, assertion `net_bot < 0.95` | ✅ |
+| "Curve không arbitrage" | §3.1, `p'(s) > 0`, 1.000 kịch bản | ✅ |
+| "Ngưỡng tốt nghiệp 76,11 SOL" | §3.2, suy ra từ `V`, `VT`, `CS` | ✅ |
+| "Play gate on-chain, không ở UI" | §4.1, `buy` kiểm `play_proof` | ✅ |
+| "Ragequit khi dev bỏ cuộc" | §6.3, `request_refund` + `E_M0_VERIFIED_NO_REFUND` | ✅ (điều kiện hẹp hơn WP mô tả) |
+| "Rating neo merkle mỗi giờ" | §7.2, `anchor_rating_root` | ✅ |
+| "Không ai nới được sau 90 ngày" | **Chưa đặc tả** — program immutable chưa có cơ chế trong YP | ⚠️ |
+| "Nền tảng không giữ token của version nào" | §12 không có allocation team trong bond | ✅ |
+
+> Dòng ⚠️ là một **phát hiện của chính tài liệu này**: White Paper §9.2 nói program
+> "immutable sau 90 ngày", nhưng chưa có mục nào trong đặc tả kỹ thuật định nghĩa
+> việc đó xảy ra thế nào (ai gọi, gọi cái gì, kiểm ra sao). Cần bổ sung trước audit.
+
+---
+
+## Phụ lục B — Đọc thêm theo thứ tự
+
+1. [`05-contracts/overview.md`](../05-contracts/overview.md) — sơ đồ 4 program, 15 phút
+2. [`05-contracts/accounts.md`](../05-contracts/accounts.md) — lược đồ account đầy đủ
+3. [`05-contracts/instructions.md`](../05-contracts/instructions.md) — 18 instruction
+4. [`05-contracts/security.md`](../05-contracts/security.md) — 7 lỗ hổng kinh tế + cách chặn
+5. [`sim/tokenomics_sim.py`](../../sim/tokenomics_sim.py) — mô phỏng, chạy lại được
+
+---
+
+**Miễn trừ.** Tài liệu này là **đặc tả thiết kế**, không phải bản cáo bạch, không
+phải lời khuyên đầu tư, và **không phải bảo đảm rằng hệ thống đã được hiện thực
+hoặc đã được kiểm toán**. Xem [§14](#14-những-gì-chưa-đặc-tả-và-chưa-có-code).

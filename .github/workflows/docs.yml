@@ -34,6 +34,13 @@ jobs:
       - name: Whitepaper math
         run: python3 scripts/check_whitepaper_math.py
 
+      # Yellow Paper (YP-1.0) khoá số học theo một đường khác: nạp TRỰC TIẾP
+      # class Curve của sim/ và so với §12 + §3.2 + §3.5 + §5.3 của YP.
+      # Lý do tồn tại: khi soạn YP, bảng mốc giá sai 3/4 dòng do lẫn
+      # "% tổng cung" với "% curve_supply" — chỉ script này bắt được.
+      - name: Yellow Paper math
+        run: python3 scripts/check_yellowpaper_math.py
+
       - name: BDD scenarios have IDs and are referenced by tests
         run: python3 scripts/check_bdd.py
 
