@@ -286,6 +286,45 @@ và không bị tầng biên chèn header. Mỗi lỗi có một test trong
 | `POST /api/doc/<token>/open` trả **403 dù mã đúng** | `throttle()` tăng bộ đếm ở **mọi** lần thử, kể cả lần **thành công** ⇒ mở 9 lần/10 phút là bị khoá | Tách `assertNotThrottled()` (chỉ kiểm) và `recordFailure()` (chỉ ghi khi **sai**). Chống dò mã phải đếm lần sai |
 | Trang tài liệu trắng, chỉ thấy watermark và icon giấy | Vẫn còn CSP trên tệp PDF: `default-src 'none'` chặn plugin; `plugin-types` đã bị gỡ khỏi CSP3; khung xem nội bộ không có origin để khớp `'self'` | **Không đặt CSP lên tệp PDF.** Dùng `res.removeHeader('content-security-policy')`. Bảo vệ bằng view token + cổng mã + watermark |
 
+### Gói tải xuống theo CẤU TRÚC CỔNG GAME (Poki)
+
+Gói bàn giao **không phải** hai tệp `.mjs` của ta — nó là gói chạy độc lập được
+ở nơi khác:
+
+```
+index.html      điểm vào duy nhất, đường dẫn TƯƠNG ĐỐI
+game.js         mã game đã ghép thành một tệp tự chứa (IIFE)
+manifest.json   mô tả gói + sha256
+SHA256.txt      sha256 TỪNG tệp, định dạng sha256sum
+```
+
+**Bốn quy tắc, mỗi quy tắc một test dương và một test âm:**
+
+| # | Quy tắc | Vì sao |
+|---|---|---|
+| 1 | Không đường dẫn tuyệt đối (`/game.js`, `http://`, `//`) | gói đặt trong thư mục con trên cổng của người khác vẫn phải chạy |
+| 2 | Không tham chiếu ra ngoài gói | gọi CDN = game chết khi mạng chậm, và không ai kiểm được nội dung đã chạy |
+| 3 | Đường dẫn viết thường toàn bộ | host Linux phân biệt hoa/thường; lỗi chỉ lộ trên server người khác |
+| 4 | Không script inline trong `index.html` | CSP của cổng thường chặn; tách ra `game.js` là cách chắc chắn |
+
+**Studio kiểm toàn vẹn bằng một lệnh**, ngay trong thư mục đã giải nén:
+
+```bash
+cd <thư mục đã giải nén> && sha256sum -c SHA256.txt
+```
+
+### Ba lỗi tự bắt được, cả ba đều "qua được kiểm tra hình thức"
+
+| Lỗi | Vì sao nguy hiểm | Bắt bằng gì |
+|---|---|---|
+| `gameport` inline trong `index.html` | vi phạm chính quy tắc 4 của mình | validator tự báo, vì gói phải qua bộ kiểm của nó |
+| **shebang lẫn trong `game.js`** | `neon-drift.render.mjs` mở đầu `#!/usr/bin/env node`; ghép vào giữa tệp ⇒ cả gói chết, trình duyệt chỉ báo `SyntaxError` không kèm tệp nguồn | `node --check` trên `game.js` đã ghép |
+| `SHA256.txt` trỏ tên tệp `.zip` | vô dụng sau giải nén — không còn tệp zip nào | `sha256sum -c` chạy thật trong test |
+
+Bài học chung: **kiểm hình thức không đủ.** Phải chạy gói trong DOM giả
+(`scripts/check_poki_bundle.mjs`) để biết nó thật sự chạy — 240 khung hình,
+33 258 lệnh vẽ, HUD cập nhật.
+
 ### Bàn giao studio: vòng 1.0 → 2.0 → Staging 1
 
 **Playground là môi trường development của dev và studio — không phải sản phẩm
@@ -396,6 +435,32 @@ Sửa hai lớp:
 
 **Bài học:** test chạy trên engine khác production (PGlite vs Supabase) không
 bắt được khác biệt ở tầng driver. Chỗ nào đọc số từ DB phải ép kiểu tường minh.
+
+### Vì sao `PASSCODE_PDF` "không có tác dụng" — lỗi tệ nhất của loạt này
+
+Mã được băm **lúc tạo link** rồi lưu vào `dossier_links.passcode_hash`. DB không
+bao giờ đọc lại env. Nên khi PO thêm `PASSCODE_PDF` trên Vercel **sau** khi link
+đã tồn tại (10:37 so với 20:14), mã đúng vẫn là mã cũ.
+
+Đo trực tiếp trên Supabase: `passcode_hash` = `hashPasscode('khanhle')`, trong
+khi `PASSCODE_PDF` đã có trong danh sách env. **Đọc env đúng mà vẫn không ai vào
+được**, vì hash mới không bao giờ được ghi.
+
+Thêm nữa, `seedDossierLink` thấy `links().length > 0` là `return null` — nên
+đường seed cũng không cập nhật gì.
+
+Sửa hai lớp:
+
+1. `syncPasscodeFromEnv()` chạy **mỗi lần khởi động**, không phụ thuộc seed.
+   Hash nào khác env hiện tại thì cập nhật, ghi audit `passcode.synced`.
+2. `/api/meta` trả `passcode.source` (tên biến đã thắng) và
+   `passcode.fingerprint` (8 ký tự đầu của sha256). PO so được với DB mà không
+   cần đọc mã ra, và biết **biến nào** đang thắng — `'env'` chung chung là vô
+   dụng khi cần chẩn đoán.
+
+Kèm một lỗi phụ: khối seed đọc `process.env.PORTAL_DOSSIER_SEED` thay vì `env`
+truyền vào, nên `env` bị bỏ qua ở đúng một dòng. Test bơm `env` thấy seed không
+chạy, production thì chạy được — loại lỗi chỉ lộ khi ai đó cố kiểm nó.
 
 ### Chống dò mã phải nằm trong DB, không trong bộ nhớ
 

@@ -19,6 +19,7 @@ import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 
 import { can, EXPLAIN, actionsFor, ROLES } from './lib/policy.mjs';
+import { buildPokiBundle, BUNDLE_LAYOUT } from './lib/game-bundle.mjs';
 import {
   describeBundle, buildZip, validateSubmission, canApproveSubmission,
   REASON_VI as HANDOFF_REASON_VI, STATUS_VI as HANDOFF_STATUS_VI, TARGET_ENV_VI,
@@ -71,6 +72,7 @@ export const GAME_CATALOG = [
   {
     id: 'neon_drift', name: 'Neon Drift', version: '1.0', playable: true,
     bundleFiles: ['neon-drift.mjs', 'neon-drift.render.mjs'],
+    mountName: 'mountNeonDrift', factoryName: 'createGame',
   },
   { id: 'bubble_tactics', name: 'Bubble Tactics', version: '2.1.0', playable: false, bundleFiles: [] },
   { id: 'paper_kingdom', name: 'Paper Kingdom', version: '0.9.4', playable: false, bundleFiles: [] },
@@ -321,6 +323,49 @@ export async function createPortalServer({
   const buildGameBundle = (gameId) => {
     const g = GAME_CATALOG.find((x) => x.id === gameId);
     if (!g) throw new HttpError(404, 'not_found', 'Không có game này.');
+    return g.mountName ? buildPokiGameBundle(g) : buildSourceBundle(g);
+  };
+
+  /**
+   * Gói CHUẨN CỔNG GAME (Poki): index.html + game.js + assets/ + manifest.json.
+   *
+   * Đây là bản studio cần nhận, vì bản nộp lại của họ phải chạy được ở nơi
+   * khác chứ không chỉ trong portal này. `bundleIntoOneFile` ghép hai module
+   * nguồn thành một game.js tự chứa — nếu ghép không được (nguồn có import),
+   * nó NÉM LỖI thay vì lặng lẽ tạo gói hỏng.
+   */
+  const buildPokiGameBundle = (g) => {
+    const modules = g.bundleFiles.map((f) => ({
+      path: f, content: fs.readFileSync(path.join(PUBLIC, 'games', f), 'utf8'),
+    }));
+    let built;
+    try {
+      built = buildPokiBundle({
+        game: g, version: g.version, modules,
+        mountName: g.mountName, factoryName: g.factoryName,
+      });
+    } catch (err) {
+      console.error('[bundle]', err.message);
+      throw new HttpError(500, 'bundle_failed', `Không đóng gói được ${g.name}: ${err.message}`);
+    }
+    // Cấu trúc sai thì TỪ CHỐI phát hành. Gửi một gói ta biết là sai chuẩn còn
+    // tệ hơn không gửi: studio sẽ build trên nền hỏng rồi bị từ chối ở cổng.
+    if (built.violations.length) {
+      console.error('[bundle] vi phạm cấu trúc:', built.violations);
+      throw new HttpError(500, 'bundle_invalid',
+        `Gói ${g.name} vi phạm cấu trúc chuẩn: ${built.violations[0].detail}`);
+    }
+    // Băm sau khi đã có đủ tệp, rồi GHI sha vào manifest để studio đối chiếu.
+    const described = describeBundle({ game: g, version: g.version, files: built.files });
+    const manifest = { ...built.manifest, sha256: described.sha256 };
+    const files = built.files.map((f) => (f.path === BUNDLE_LAYOUT.manifest
+      ? { path: f.path, content: JSON.stringify(manifest, null, 2) + '\n' }
+      : f));
+    return { ...describeBundle({ game: g, version: g.version, files }), files, manifest };
+  };
+
+  /** Gói nguồn thô — dùng cho game chưa đóng gói theo chuẩn cổng. */
+  const buildSourceBundle = (g) => {
     // Game khung KHÔNG có engine ⇒ không có gì để bàn giao. Trả ZIP rỗng sẽ
     // khiến studio tải về một thư mục trống rồi tưởng mình làm hỏng bước nào.
     // Từ chối kèm lý do rõ ràng là hành vi đúng.
@@ -352,16 +397,36 @@ export async function createPortalServer({
   /** 1. Tải gói source — chỉ người đã đăng nhập (dev/PO) mới tải được. */
   route('GET', '/api/games/:id/source', auth(async (ctx) => {
     const b = buildGameBundle(ctx.params.id);
+    // Tên tệp nói rõ đây là gói chuẩn cổng game, để studio không nhầm với bản
+    // nguồn thô cũ. Khai báo TRƯỚC khối dùng nó — lần đầu tôi để sau và nhận
+    // "Cannot access 'kind' before initialization" (const không hoisted).
+    const kind = GAME_CATALOG.find((x) => x.id === b.game_id)?.mountName ? 'poki' : 'source';
     const zip = buildZip([
       ...b.files,
-      { path: 'SHA256.txt', content: `${b.sha256}  ${b.game_id}-${b.version}.zip\n` },
+      {
+        path: 'SHA256.txt',
+        /**
+         * Băm TỪNG TỆP + băm nội dung gói, định dạng `sha256sum` chuẩn.
+         *
+         * Lần đầu tôi ghi mỗi dòng trỏ tới tên tệp .zip — vô dụng sau khi giải
+         * nén: studio không còn tệp .zip nào để `sha256sum -c`. Băm từng tệp
+         * thì kiểm được ngay trong thư mục đã giải nén, bằng một lệnh, không
+         * cần tin vào lời khai của ai:
+         *
+         *     cd <thư mục đã giải nén> && sha256sum -c SHA256.txt
+         */
+        content: b.files
+          .map((f) => `${crypto.createHash('sha256').update(f.content).digest('hex')}  ${f.path}`)
+          .join('\n')
+          + `\n# sha256 của toàn gói (manifest.json): ${b.sha256}\n`,
+      },
     ]);
     // Ghi lại lần bàn giao để có `base_sha256` cho lần nộp sau.
     await portal.recordHandoff({
       gameId: b.game_id, gameName: b.game_name, version: b.version,
       sha256: b.sha256, files: b.files.length, bytes: b.bytes, manifest: b.manifest,
     });
-    const name = `${slug(b.game_id)}-${slug(b.version)}.zip`;
+    const name = `${slug(b.game_id)}-v${slug(b.version)}-${kind}.zip`;
     ctx.res.writeHead(200, {
       'content-type': 'application/zip',
       'content-length': zip.length,
@@ -1205,6 +1270,17 @@ export async function createPortalServer({
     // Chẩn đoán từ xa: nếu DB chưa có thành viên và seed hỏng, nói RÕ ra đây.
     // Không chứa bí mật — chỉ là thông điệp lỗi của bước nạp dữ liệu đầu.
     seed_error: seedError,
+    // CHẨN ĐOÁN MÃ TRUY CẬP — không lộ mã, chỉ vân tay + nguồn.
+    //
+    // Đây là thứ đã thiếu suốt hai lượt: PO đổi env mà không có cách nào biết
+    // portal có thật sự dùng giá trị mới hay không. Với vân tay 8 ký tự, ta
+    // so được với hash trong DB mà không cần ai đọc mã ra.
+    passcode: {
+      source: dossier.passcodeSource,
+      fingerprint: dossier.passcodeFingerprint,
+      synced_links: passcodeSync?.changed ?? 0,
+      sync_error: passcodeSync?.error || null,
+    },
     note: githubMode(env) === 'live'
       ? 'Đang gọi GitHub thật (GITHUB_TOKEN có). PR tạo ở dạng draft.'
       : 'Chưa có GITHUB_TOKEN ⇒ mọi thao tác GitHub là MÔ PHỎNG. Tạo nhánh/PR thật cần đặt biến môi trường trên server.',
@@ -1220,9 +1296,33 @@ export async function createPortalServer({
    * Đặt ở đây thì mọi đường khởi động (CLI, Vercel, test) đều tạo link.
    */
   let seededToken = null;
-  if (process.env.PORTAL_DOSSIER_SEED === '1') {
-    const seeded = await seedDossierLink(dossier);
+  // `env` (tham số) chứ KHÔNG phải `process.env`.
+  //
+  // Lỗi đã mắc: đọc `process.env.PORTAL_DOSSIER_SEED` nghĩa là `env` truyền
+  // vào bị bỏ qua ở đúng một dòng — test bơm `env` thấy seed không chạy, còn
+  // production thì chạy được (vì ở đó env trùng process.env). Loại lỗi chỉ lộ
+  // ra khi ai đó cố kiểm nó.
+  if (env.PORTAL_DOSSIER_SEED === '1') {
+    const seeded = await seedDossierLink(dossier, { env });
     if (seeded) seededToken = seeded.token;
+  }
+
+  // ĐỒNG BỘ MÃ TRUY CẬP THEO ENV — chạy NGOÀI điều kiện seed.
+  //
+  // `seedDossierLink` chỉ tạo link KHI CHƯA CÓ link nào. Trên production link
+  // đã có từ 10:37, nên seed là no-op, và `passcode_hash` giữ nguyên mã cũ
+  // bất kể PO đặt `PASSCODE_PDF` gì. Đo được: hash trong DB = hash('khanhle').
+  //
+  // Vì vậy bước đồng bộ phải chạy mỗi lần khởi động, không phụ thuộc seed —
+  // nếu không thì "đổi mã trên Vercel" là thao tác không có hiệu lực và người
+  // vận hành không có cách nào biết.
+  let passcodeSync = null;
+  try {
+    passcodeSync = await dossier.syncPasscodeFromEnv();
+  } catch (err) {
+    // Không được làm sập khởi động vì việc này; nhưng phải hét lên.
+    console.error('[dossier] KHÔNG đồng bộ được mã truy cập:', err.message);
+    passcodeSync = { changed: 0, error: err.message };
   }
 
   /* ------------------------------ dispatch ------------------------------ */
@@ -1266,7 +1366,7 @@ export async function createPortalServer({
     json(res, 404, { error: 'not_found', message: 'Không có route này' });
   });
 
-  return { server, portal, github, dossier, db, seededToken, seedError };
+  return { server, portal, github, dossier, db, seededToken, seedError, passcodeSync };
 }
 
 /* -------------------------------------------------------------- helpers */

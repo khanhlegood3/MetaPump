@@ -154,6 +154,13 @@ jobs:
           fi
           echo "OK"
 
+      - name: Gói bàn giao đúng cấu trúc cổng game VÀ chạy được
+        # Kiểm hình thức KHÔNG ĐỦ. Bài học: shebang lẫn trong game.js qua được
+        # mọi kiểm tra cấu trúc mà vẫn làm cả gói chết, và trình duyệt chỉ báo
+        # SyntaxError không kèm tệp nguồn. Bước này nạp gói thật trong DOM giả
+        # và chạy 240 khung hình.
+        run: node scripts/check_poki_bundle.mjs
+
       - name: Không dùng email thật trong seed/fixture
         run: |
           # Cùng luật với demo/docsend: test data phải dùng domain ví dụ.

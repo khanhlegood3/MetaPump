@@ -241,8 +241,9 @@ describe('vòng bàn giao qua HTTP', () => {
     const r = await fetch(`${base}/api/games/neon_drift/source`, { headers: H('dev') });
     assert.equal(r.status, 200);
     assert.equal(r.headers.get('content-type'), 'application/zip');
-    // Tên tệp phải có version — studio cần biết mình đang cầm bản nào.
-    assert.match(r.headers.get('content-disposition'), /neon_drift-1\.0\.zip/);
+    // Tên tệp phải có version VÀ nói rõ đây là gói chuẩn cổng game — studio
+    // cần biết mình đang cầm bản nào, theo cấu trúc nào.
+    assert.match(r.headers.get('content-disposition'), /neon_drift-v1\.0-poki\.zip/);
 
     const buf = Buffer.from(await r.arrayBuffer());
     assert.equal(buf.slice(0, 2).toString(), 'PK');
@@ -395,5 +396,39 @@ describe('vòng bàn giao qua HTTP', () => {
       method: 'POST', headers: J('po'), body: JSON.stringify({ decision: 'chac-chac' }),
     });
     assert.equal(r.status, 400);
+  });
+});
+
+/* ------------------- gói tải xuống đúng cấu trúc cổng game ----------------- */
+
+describe('gói tải xuống theo cấu trúc cổng game', () => {
+  test('ZIP có index.html + game.js + manifest.json, không còn game/*.mjs', async () => {
+    await boot();
+    const r = await fetch(`${base}/api/games/neon_drift/source`, { headers: H('dev') });
+    const buf = Buffer.from(await r.arrayBuffer());
+
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mp-dl-'));
+    const zipPath = path.join(dir, 'g.zip');
+    fs.writeFileSync(zipPath, buf);
+    try {
+      const list = execFileSync('unzip', ['-l', zipPath], { encoding: 'utf8' });
+      for (const f of ['index.html', 'game.js', 'manifest.json']) {
+        assert.match(list, new RegExp(f.replace('.', '\\.')), `thiếu ${f}`);
+      }
+      assert.doesNotMatch(list, /game\/neon-drift/, 'không còn cấu trúc nguồn thô cũ');
+
+      execFileSync('unzip', ['-o', '-q', zipPath, '-d', path.join(dir, 'x')]);
+      const html = fs.readFileSync(path.join(dir, 'x', 'index.html'), 'utf8');
+      assert.doesNotMatch(html, /(src|href)="\//, 'không đường dẫn tuyệt đối');
+      assert.doesNotMatch(html, /<script(?![^>]*src)/i, 'không script inline');
+
+      // Lệnh studio sẽ chạy ngay sau khi giải nén.
+      const verify = execFileSync('sha256sum', ['-c', 'SHA256.txt'],
+        { cwd: path.join(dir, 'x'), encoding: 'utf8' });
+      assert.match(verify, /OK/);
+      assert.doesNotMatch(verify, /FAILED/);
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
   });
 });

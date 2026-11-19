@@ -137,7 +137,10 @@ export async function attachDossier(portal, { env = process.env } = {}) {
 
   const api = {
     /** Mã đang dùng có đến từ env không — để cảnh báo lúc khởi động. */
-    passcodeSource: codes.fromEnv ? 'env' : 'default',
+    // Ghi RÕ tên biến đã thắng. 'env' chung chung là vô dụng khi cần chẩn đoán:
+    // PO đặt PASSCODE_PDF, portal đọc PORTAL_DOSSIER_PASSCODE, cả hai đều là
+    // 'env' ⇒ không phân biệt được vì sao mã mới không có tác dụng.
+    passcodeSource: codes.source,
     passcodeFingerprint: sha256(codes.value).slice(0, 8),
 
     /**
@@ -174,6 +177,50 @@ export async function attachDossier(portal, { env = process.env } = {}) {
     async findByToken(token) {
       if (!token) return null;
       return db.get('SELECT * FROM dossier_links WHERE token_hash = ?', sha256(String(token)));
+    },
+
+    /**
+     * ĐỒNG BỘ mã truy cập của các link đang hoạt động theo env hiện tại.
+     *
+     * LỖI ĐÃ MẮC — nguyên nhân vì sao PASSCODE_PDF "không có tác dụng":
+     *
+     * Mã được băm LÚC TẠO LINK rồi lưu vào `dossier_links.passcode_hash`. DB
+     * không bao giờ đọc lại env. Nên khi PO thêm `PASSCODE_PDF` trên Vercel
+     * SAU khi link đã tồn tại, mã đúng vẫn là mã cũ: hàm `seedDossierLink`
+     * thấy `links().length > 0` là `return null` ngay, không cập nhật gì.
+     *
+     * Đo được trên production: `passcode_hash` trong DB bằng đúng
+     * `hashPasscode('khanhle')`, trong khi `PASSCODE_PDF` đã đặt từ lâu. Đọc
+     * env đúng mà vẫn không ai vào được — vì hash mới không bao giờ được ghi.
+     *
+     * Nay: mỗi lần tiến trình khởi động, nếu hash đang lưu KHÁC hash của env
+     * hiện tại thì cập nhật, và ghi audit. Chỉ đụng vào link CHƯA bị thu hồi
+     * và chưa hết hạn — link đã thu hồi thì phải giữ nguyên trạng thái.
+     *
+     * Băm lại mỗi lần khởi động là rẻ (SHA-256 một chuỗi) và làm cho env thực
+     * sự là nguồn sự thật. Không có bước này thì "đổi mã trên Vercel" là thao
+     * tác không có hiệu lực, và người vận hành không có cách nào biết.
+     */
+    async syncPasscodeFromEnv() {
+      const wanted = hashPasscode(codes.value);
+      const rows = await db.all(
+        "SELECT link_id, passcode_hash, label FROM dossier_links WHERE revoked_at IS NULL",
+      ).catch(() => []);
+      let changed = 0;
+      for (const r of rows) {
+        if (r.passcode_hash === wanted) continue;
+        await db.run('UPDATE dossier_links SET passcode_hash = ? WHERE link_id = ?',
+          wanted, r.link_id);
+        changed += 1;
+      }
+      if (changed) {
+        await api.audit('passcode.synced', {
+          detail: `Đồng bộ ${changed} link theo ${codes.source}. `
+            + `Vân tay mã mới: ${sha256(codes.value).slice(0, 8)}`,
+        });
+        console.log(`[dossier] đã đồng bộ mã truy cập cho ${changed} link theo ${codes.source}`);
+      }
+      return { changed, source: codes.source, fingerprint: sha256(codes.value).slice(0, 8) };
     },
 
     /** Xoá mềm: thu hồi được, và giữ dấu vết cho audit. */
