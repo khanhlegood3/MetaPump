@@ -293,7 +293,7 @@ Gói bàn giao **không phải** hai tệp `.mjs` của ta — nó là gói ch�
 
 ```
 index.html      điểm vào duy nhất, đường dẫn TƯƠNG ĐỐI
-game.js         mã game đã ghép thành một tệp tự chứa (IIFE)
+game.js         mã game đã ghép thành một tệp tự chứa (IIFE) + cầu nối SDK
 manifest.json   mô tả gói + sha256
 SHA256.txt      sha256 TỪNG tệp, định dạng sha256sum
 ```
@@ -303,7 +303,7 @@ SHA256.txt      sha256 TỪNG tệp, định dạng sha256sum
 | # | Quy tắc | Vì sao |
 |---|---|---|
 | 1 | Không đường dẫn tuyệt đối (`/game.js`, `http://`, `//`) | gói đặt trong thư mục con trên cổng của người khác vẫn phải chạy |
-| 2 | Không tham chiếu ra ngoài gói | gọi CDN = game chết khi mạng chậm, và không ai kiểm được nội dung đã chạy |
+| 2 | Không tham chiếu ra ngoài gói — **một ngoại lệ: `https://game-cdn.poki.com/scripts/v2/poki-sdk.js`** | gọi CDN = game chết khi mạng chậm. Nhưng Poki **bắt buộc** nạp chính URL SDK của họ; không có nó thì game không qua Inspector. Whitelist so khớp **chuỗi đầy đủ**: `...poki-sdk.js?v=2`, `...poki-sdk.js/evil`, hay `game-cdn.poki.com` với đường dẫn khác **đều bị từ chối** |
 | 3 | Đường dẫn viết thường toàn bộ | host Linux phân biệt hoa/thường; lỗi chỉ lộ trên server người khác |
 | 4 | Không script inline trong `index.html` | CSP của cổng thường chặn; tách ra `game.js` là cách chắc chắn |
 
@@ -325,7 +325,42 @@ Bài học chung: **kiểm hình thức không đủ.** Phải chạy gói trong
 (`scripts/check_poki_bundle.mjs`) để biết nó thật sự chạy — 240 khung hình,
 33 258 lệnh vẽ, HUD cập nhật.
 
-### Bàn giao studio: vòng 1.0 → 2.0 → Staging 1
+### Poki SDK thật — hợp đồng và bằng chứng
+
+Gói phải gọi đúng **năm hàm** và đúng **thứ tự** trong tài liệu `sdk.poki.com`.
+Đây là bảng chuỗi sự kiện, và bài kiểm in ra chính chuỗi đó ở mỗi lần chạy CI:
+
+| Luồng | Thứ tự bắt buộc | Bằng chứng (`check_poki_bundle`) |
+|---|---|---|
+| Khởi động | `init` → `gameLoadingFinished` → `gameplayStart` | ✓ |
+| Chết → chơi lại | `gameplayStop` → `commercialBreak` → `gameplayStart` | ✓ |
+| Hồi sinh | `gameplayStop` → `rewardedBreak` → `gameplayStart` | ✓ |
+| Ẩn tab | `gameplayStop` | ✓ |
+| Chặn cuộn trang | `keydown` + `wheel {passive:false}` + `touchmove` | ✓ |
+
+**Ba nhánh phải chạy được, và đều có test riêng:**
+
+1. **SDK vắng mặt** (mở thẳng `index.html`, hoặc chạy offline) ⇒ game **vẫn chạy**,
+   không gọi hàm SDK nào. Đây là điều kiện để gói "chạy độc lập được" — yêu cầu
+   gốc của studio.
+2. **`PokiSDK.init()` lỗi** ⇒ game **vẫn chạy**. Tài liệu Poki nói rõ điều này;
+   nhánh `.catch` là nhánh dễ quên nhất, nên nó có test riêng.
+3. **SDK thiếu một hàm** (khác phiên bản) ⇒ `sdkCall` kiểm `typeof` trước khi
+   gọi, không ném `TypeError` giữa lượt.
+
+**Ba lỗi thật đã mắc trong chính việc lắp SDK** — cả ba đều không ném lỗi:
+
+| Lỗi | Triệu chứng | Vì sao test bắt được |
+|---|---|---|
+| Cầu nối SDK không được chèn vào `game.js` | game chạy, vẽ 33 258 lệnh, nhưng nhật ký SDK chỉ có `init` | khẳng định **chuỗi** sự kiện, không khẳng định "có chuỗi trong mã nguồn" |
+| `ad()` nuốt giá trị resolve | `rewardedBreak` chạy, người chơi xem xong, **game không hồi sinh** | khẳng định **giá trị trả về** là `true`, không chỉ thứ tự |
+| `gameplayStop` gọi **hai lần** cho một lần chết | Poki đếm cặp start/stop để tính giờ chơi ⇒ số đo lệch, Inspector báo "Unexpected Behavior" | đếm **số lần** xuất hiện trong chuỗi |
+
+Bài học: **không có lỗi nào trong ba lỗi trên làm CI đỏ vì "gói không chạy".**
+Gói chạy hoàn hảo. Nó chỉ không tuân hợp đồng. Vì vậy phải khẳng định hợp đồng,
+không khẳng định "không ném lỗi".
+
+### Bàn giao studio: vòng 1.0 → 2.0 → Staging 1### Bàn giao studio: vòng 1.0 → 2.0 → Staging 1
 
 **Playground là môi trường development của dev và studio — không phải sản phẩm
 cho người chơi cuối.** Portal giữ bản 1.0; studio K nhận source, sửa, nộp 2.0;

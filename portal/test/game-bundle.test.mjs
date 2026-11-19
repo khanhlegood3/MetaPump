@@ -19,8 +19,9 @@ import vm from 'node:vm';
 
 import {
   validateBundleStructure, buildPokiBundle, buildIndexHtml, bundleIntoOneFile,
-  BUNDLE_LAYOUT,
+  BUNDLE_LAYOUT, POKI_SDK_URL,
 } from '../lib/game-bundle.mjs';
+import { POKI_REQUIRED_EVENTS } from '../lib/poki-sdk.mjs';
 import { runBundleInFakePage, buildSpecBundle, BUNDLE_SPECS } from '../../scripts/check_poki_bundle.mjs';
 
 const ROOT = path.resolve(import.meta.dirname, '..', '..');
@@ -227,11 +228,11 @@ describe('gói Neon Drift chạy thật trong DOM giả', () => {
       ['game.js', 'index.html', 'manifest.json']);
   });
 
-  test('nạp được, chạy liên tục, có vẽ, HUD cập nhật', () => {
+  test('nạp được, chạy liên tục, có vẽ, HUD cập nhật', async () => {
     const { files } = buildSpecBundle(SPEC);
     const js = files.find((f) => f.path === 'game.js').content;
 
-    const r = runBundleInFakePage({ js, frames: 240 });
+    const r = await runBundleInFakePage({ js, frames: 240 });
     assert.ok(r.framesRan >= 100, `phải chạy được nhiều khung, nhận ${r.framesRan}`);
     assert.ok(r.drawCalls > 1000, `phải vẽ thật, nhận ${r.drawCalls} lệnh`);
     assert.notEqual(r.hud.score, undefined, 'HUD điểm phải được cập nhật');
@@ -290,5 +291,136 @@ describe('ZIP gói chuẩn — kiểm bằng công cụ hệ điều hành', () 
     } finally {
       fsMod.rmSync(dir, { recursive: true, force: true });
     }
+  });
+});
+
+/* ------------------- 5b. hợp đồng Poki SDK (đây là lý do gói tồn tại) ---------- */
+
+describe('Poki SDK — hợp đồng thật, không phải "trông giống"', () => {
+  const build = () => buildSpecBundle(SPEC);
+  const jsOf = (b) => b.files.find((f) => f.path === 'game.js').content;
+
+  test('index.html nạp ĐÚNG một URL ngoài duy nhất — SDK của Poki', () => {
+    const html = build().files.find((f) => f.path === 'index.html').content;
+    assert.ok(html.includes(`<script src="${POKI_SDK_URL}"></script>`),
+      'phải nạp đúng URL SDK của Poki');
+    const externals = [...html.matchAll(/<script[^>]*src="([^"]+)"/g)]
+      .map((m) => m[1])
+      .filter((u) => /^https?:|^\/\//.test(u));
+    assert.deepEqual(externals, [POKI_SDK_URL], 'chỉ được đúng MỘT URL ngoài');
+  });
+
+  test('thẻ SDK đứng TRƯỚC game.js trong <head>', () => {
+    const html = build().files.find((f) => f.path === 'index.html').content;
+    const sdk = html.indexOf(POKI_SDK_URL);
+    const game = html.indexOf('src="game.js"');
+    assert.ok(sdk > 0 && game > 0, 'cả hai thẻ phải có mặt');
+    assert.ok(sdk < game, 'SDK phải nạp trước để window.PokiSDK có mặt khi game chạy');
+  });
+
+  test('âM: URL gần giống SDK vẫn bị từ chối (không nới tiền tố)', () => {
+    for (const sneaky of [
+      `${POKI_SDK_URL}?v=2`,
+      `${POKI_SDK_URL}/evil`,
+      'https://game-cdn.poki.com/scripts/v2/other.js',
+      'https://game-cdn.poki.com/scripts/v1/poki-sdk.js',
+      'http://game-cdn.poki.com/scripts/v2/poki-sdk.js',
+    ]) {
+      const r = validateBundleStructure([
+        { path: 'index.html', content: `<script src="${sneaky}"></script>` },
+        { path: 'game.js', content: 'var a=1;' },
+      ]);
+      assert.ok(r.violations.some((v) => v.rule === 'external_reference'),
+        `phải từ chối: ${sneaky}`);
+    }
+  });
+
+  test('DƯƠNG: đúng URL SDK thì KHÔNG bị coi là vi phạm', () => {
+    const r = validateBundleStructure([
+      { path: 'index.html', content: `<script src="${POKI_SDK_URL}"></script>` },
+      { path: 'game.js', content: 'var a=1;' },
+    ]);
+    assert.deepEqual(r.violations.filter((v) => v.rule === 'external_reference'), []);
+  });
+
+  test('game.js gọi ĐỦ năm hàm bắt buộc', () => {
+    const js = jsOf(build());
+    for (const ev of POKI_REQUIRED_EVENTS) {
+      assert.ok(js.includes(ev), `game.js phải gọi ${ev}`);
+    }
+  });
+
+  test('thứ tự khởi động: init → gameLoadingFinished → gameplayStart', async () => {
+    const r = await runBundleInFakePage({ js: jsOf(build()), frames: 30 });
+    assert.deepEqual(r.sdkLog, ['init', 'gameLoadingFinished', 'gameplayStart']);
+  });
+
+  test('thứ tự khi chơi lại: gameplayStop → commercialBreak → gameplayStart', async () => {
+    const r = await runBundleInFakePage({ js: jsOf(build()), frames: 30 });
+    // Kiểm CẢ chuỗi chết→chơi lại, không xoá nhật ký giữa chừng: tài liệu
+    // Poki mô tả đúng một chuỗi ba bước. Xoá giữa chừng dễ dẫn tới việc ép mã
+    // gọi gameplayStop hai lần, và một stop thừa làm lệch số giờ chơi.
+    r.sdkLog.length = 0;
+    await r.dispatch('metapump:gameevent', { type: 'run.end', score: 5 });
+    await r.dispatch('metapump:gameevent', { type: 'run.start' });
+    await new Promise((res) => setImmediate(res));
+    assert.deepEqual(r.sdkLog, ['gameplayStop', 'commercialBreak', 'gameplayStart']);
+    assert.equal(r.sdkLog.filter((x) => x === 'gameplayStop').length, 1,
+      'đúng MỘT gameplayStop cho một lần chết');
+  });
+
+  test('thứ tự khi hồi sinh: gameplayStop → rewardedBreak → gameplayStart', async () => {
+    const r = await runBundleInFakePage({ js: jsOf(build()), frames: 30 });
+    r.sdkLog.length = 0;
+    await r.page.win.__pokiRewarded();
+    assert.deepEqual(r.sdkLog, ['gameplayStop', 'rewardedBreak', 'gameplayStart']);
+  });
+
+  test('rewardedBreak TRẢ VỀ success — nuốt giá trị là lỗi im lặng', async () => {
+    // Lỗi đã mắc: hàm mở lại sau quảng cáo viết không tham số ⇒ mọi
+    // rewardedBreak trả undefined ⇒ game không bao giờ hồi sinh, không lỗi,
+    // không log. Test này là thứ duy nhất bắt được nó.
+    const r = await runBundleInFakePage({ js: jsOf(build()), frames: 30 });
+    const ok = await r.page.win.__pokiRewarded();
+    assert.equal(ok, true, 'phải trả true khi quảng cáo thành công');
+  });
+
+  test('thiếu SDK ⇒ game VẪN chạy (không được chết vì thiếu SDK)', async () => {
+    // Chạy ngoài Poki hoặc test offline: window.PokiSDK undefined. Game phải
+    // khởi động bình thường, chỉ là không có quảng cáo.
+    const js = jsOf(build());
+    const r = await runBundleInFakePage({ js, frames: 60, noSdk: true });
+    assert.ok(r.framesRan >= 50, `vẫn phải chạy, nhận ${r.framesRan} khung`);
+    assert.deepEqual(r.sdkLog, [], 'không gọi SDK nào khi SDK vắng mặt');
+  });
+
+  test('init LỖI ⇒ game VẪN chạy (tài liệu Poki bắt buộc)', async () => {
+    const js = jsOf(build());
+    const r = await runBundleInFakePage({ js, frames: 60, initRejects: true });
+    assert.ok(r.framesRan >= 50, `init lỗi vẫn phải chạy, nhận ${r.framesRan} khung`);
+  });
+
+  test('chặn cuộn trang: keydown + wheel (passive:false) + touchmove', async () => {
+    const r = await runBundleInFakePage({ js: jsOf(build()), frames: 30 });
+    for (const n of ['keydown', 'wheel', 'touchmove']) {
+      assert.ok(r.sdkBlockers.includes(n), `phải đăng ký bộ chặn ${n}`);
+    }
+    assert.ok(jsOf(build()).includes("{ passive: false }"),
+      'wheel phải {passive:false}, nếu không preventDefault bị bỏ qua');
+  });
+
+  test('ẩn tab ⇒ gameplayStop (game chạy nền không được tính giờ chơi)', async () => {
+    const r = await runBundleInFakePage({ js: jsOf(build()), frames: 30 });
+    r.sdkLog.length = 0;
+    r.setHidden(true);
+    assert.deepEqual(r.sdkLog, ['gameplayStop']);
+  });
+
+  test('mọi lời gọi SDK đều có đường thoát khi SDK thiếu hàm', () => {
+    // SDK thật có thể thiếu hàm tuỳ phiên bản. sdkCall phải kiểm typeof trước
+    // khi gọi, nếu không game ném TypeError và chết giữa lượt.
+    const js = jsOf(build());
+    assert.ok(/typeof SDK\[name\] !== 'function'/.test(js),
+      'phải kiểm typeof trước khi gọi hàm SDK');
   });
 });

@@ -21,6 +21,12 @@
  *    Cùng lý do: không `http://`, không `https://`, không `//`.
  * 2. **Không tham chiếu ra ngoài gói.** Mọi thứ phải nằm trong gói. Gọi CDN
  *    nghĩa là game chết khi mạng chậm, và không ai kiểm được nội dung đã chạy.
+ *    **MỘT NGOẠI LỆ DUY NHẤT:** `game-cdn.poki.com/scripts/v2/poki-sdk.js`.
+ *    Poki BẮT BUỘC nạp chính URL đó; không có nó thì game không qua Inspector.
+ *    Whitelist đúng chuỗi này, mọi URL khác vẫn bị từ chối — kể cả
+ *    `game-cdn.poki.com` với đường dẫn khác. Chính sách của Poki cũng cấm mọi
+ *    thư viện CDN khác, nên ngoại lệ này khớp với luật của họ, không phải
+ *    chỗ chúng ta tự nới cho mình.
  * 3. **Không viết hoa đường dẫn.** Host Linux phân biệt hoa/thường; `Game.js`
  *    trong thẻ script và `game.js` trên đĩa là hai tệp khác nhau, và lỗi chỉ
  *    lộ ra trên server của người khác.
@@ -30,6 +36,11 @@
  *
  * PHẦN LỚN LÀ HÀM THUẦN ⇒ test kiểm được từng quy tắc mà không cần chạy game.
  */
+
+import { buildPokiSdkBridge, buildPokiSdkTag, buildPokiInit, POKI_SDK_URL }
+  from './poki-sdk.mjs';
+
+export { POKI_SDK_URL };
 
 /** Thư mục chuẩn trong gói. */
 export const BUNDLE_LAYOUT = {
@@ -95,6 +106,9 @@ export function validateBundleStructure(files) {
     ].map((m) => m[1]);
 
     for (const ref of refs) {
+      // URL DUY NHẤT được phép. So khớp CHUỖI ĐẦY ĐỦ, không phải tiền tố:
+      // `.../poki-sdk.js?v=2` hay `.../poki-sdk.js/evil` vẫn bị từ chối.
+      if (ref === POKI_SDK_URL) continue;
       if (/^https?:\/\//i.test(ref) || ref.startsWith('//')) {
         violations.push({
           rule: 'external_reference', file: f.path,
@@ -174,6 +188,9 @@ export function bundleIntoOneFile({ modules, mountName, factoryName }) {
   // Đặt Ở ĐÂY chứ không phải inline trong index.html: CSP của cổng game thường
   // chặn script inline, nên một dòng inline là đủ làm cả game không chạy.
   window.gameport = window.gameport || { postMessage: function () {} };
+  var started = false;
+  function boot() {
+    if (started) return; started = true;
   var canvas = document.getElementById('stage');
   if (!canvas) { console.error('[game] thiếu <canvas id="stage">'); return; }
   var game = ${factoryName}({ seed: Date.now() % 100000 });
@@ -205,8 +222,18 @@ export function bundleIntoOneFile({ modules, mountName, factoryName }) {
   hud(game.state);
   var btn = document.getElementById('btn-play');
   if (btn) btn.addEventListener('click', function () { api.start(); });
+  // Gắn SDK SAU khi game đã mount: cầu nối cần gọi api/game.
+  if (typeof window.__pokiHook === 'function') window.__pokiHook(api, game);
+  }
+${buildPokiInit()}
 })();
 `);
+  // CẦU NỐI SDK PHẢI NẰM TRONG CÙNG TỆP, sau phần khởi động. Bản đầu tôi quên
+  // chèn khối này: bài đo cho ra đúng một dòng "init" rồi im — game chạy, vẽ
+  // 33.258 lệnh, nhưng không báo một sự kiện SDK nào. Tức là gói vẫn trượt
+  // Inspector y như trước. Đọc thấy hợp đồng trong mã nguồn KHÔNG có nghĩa là
+  // hợp đồng đó có mặt trong GÓI.
+  parts.push(buildPokiSdkBridge());
   return parts.join('\n\n');
 }
 
@@ -244,6 +271,7 @@ export function buildIndexHtml({ title, version = '1.0' }) {
     #btn-play:hover{background:#c9ff63}
     .ver{position:absolute;right:10px;top:10px;font-size:11px;color:#5d6f8c}
   </style>
+${buildPokiSdkTag()}
 </head>
 <body>
 <div id="wrap">
@@ -288,6 +316,7 @@ export function buildPokiBundle({
     format: 'poki-bundle',
     entry: BUNDLE_LAYOUT.html,
     script: BUNDLE_LAYOUT.js,
+    sdk: POKI_SDK_URL,
     assets_dir: BUNDLE_LAYOUT.assetsDir,
     sha256,
     handed_off_to: 'studio',
