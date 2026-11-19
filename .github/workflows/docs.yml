@@ -27,6 +27,13 @@ jobs:
       - name: Internal anchors
         run: python3 scripts/check_anchors.py
 
+      # Số sai không làm test nào đỏ — phải kiểm riêng.
+      # Hai lỗi số học đã sống trong whitepaper qua nhiều lần rà soát (§6.2,
+      # §6.2b) vì bộ kiểm chỉ kiểm link/anchor. Bước này tính lại mọi con số
+      # từ tham số công bố và so với hằng số đã khoá.
+      - name: Whitepaper math
+        run: python3 scripts/check_whitepaper_math.py
+
       - name: BDD scenarios have IDs and are referenced by tests
         run: python3 scripts/check_bdd.py
 
