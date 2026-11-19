@@ -105,13 +105,27 @@ Giả định: 120k VPH/tuần ở base (north star tháng 12), 1 VPH ≈ 60 ph�
 | Risk worker | $120 | $210 | $400 |
 | Observability | $140 | $220 | $380 |
 | **Tổng/tháng** | **$2,060** | **$3,100** | **$6,040** |
-| **$/1k VPH** | **$0.86** | **$0.65** | **$1.51** |
+| **$/1k VPH** | **$7.92** | **$5.96** | **$5.81** |
 | Doanh thu ước tính (ads+IAP, $0.9 CPM ngầm định) | $2,900 | $5,800 | $11,600 |
 | **Margin** | +29% | +47% | +48%** |
 
 \*\* Ở optimistic, chi phí/1k VPH tăng do step-function của DB; cần optimize trước khi vượt 200k VPH/w.
 
-**Đối chiếu NFR-$-01 (< $0.90/1k VPH):** base đạt (0.65), pessimistic sát ngưỡng (0.86), optimistic vượt ⇒ có kế hoạch: partition telemetry + read replica cho analytics (đã có trong roadmap S12).
+**Đối chiếu NFR-$-01 (< $0.90/1k VPH):** ❌ **cả ba kịch bản đều vượt ngưỡng** — base $5.96,
+gấp 6,6 lần ngưỡng. Con số $0.65/$0.86/$1.51 ở bản trước **là sai số học**: tính bằng
+`tổng tiền tháng ÷ (VPH/tuần × 4,33) × 1000` ra $5.96 ở base. Sai số này sau đó lan sang
+`whitepaper §6.2` và đã được sửa ở cả hai nơi; `scripts/check_whitepaper_math.py` khoá lại.
+
+**Hệ quả cần xử lý, không được giấu:** NFR-$-01 đặt ngưỡng $0.90/1k VPH nhưng chi phí thật
+ở base là $5.96. Nghĩa là **ngưỡng NFR đang không đạt**, và một trong hai thứ phải đổi:
+(a) hạ chi phí hạ tầng xuống dưới ~$470/tháng ở mức 120k VPH/tuần — khó với managed
+Postgres + ClickHouse + RPC; hoặc (b) **đặt lại ngưỡng NFR cho đúng thực tế** và ghi rõ
+đó là ngưỡng mới. Việc này nằm trong roadmap S12 cùng partition telemetry + read replica
+cho analytics, nhưng phải quyết trước GA — xem ADR liên quan.
+
+**Doanh thu ước tính ở bảng trên dùng ~$11,15/1k VPH (ngầm định CPM ~$0,9).** Mốc ngành
+2026 cho rewarded là **$8–$12 pha trộn toàn cầu**, nên giả định này **rất thận trọng** —
+nhưng nó cũng có nghĩa margin +47% ở base chỉ đúng nếu bán được quảng cáo ở mức đó.
 
 ### 5.2 Chi phí on-chain
 

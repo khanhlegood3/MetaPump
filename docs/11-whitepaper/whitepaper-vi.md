@@ -28,7 +28,7 @@
 3. [5W1H](#3-5w1h) — What / Why / Who / Where / When / How
 4. [SWOT](#4-swot)
 5. [Vì sao điều này mới](#5-vì-sao-điều-này-mới) — đối chiếu 6 mô hình
-6. [Mô hình kinh doanh](#6-mô-hình-kinh-doanh)
+6. [Mô hình kinh doanh](#6-mô-hình-kinh-doanh) — kèm đối chiếu mốc ngành ([§6.2b](#62b-đối-chiếu-mức-trung-bình-ngành--và-hai-phép-tính-chúng-tôi-làm-sai))
 7. [Kinh tế đơn vị](#7-kinh-tế-đơn-vị)
 8. [Lộ trình & cột mốc](#8-lộ-trình--cột-mốc)
 9. [Rủi ro & cách tự khoá tay](#9-rủi-ro--cách-tự-khoá-tay) — gồm 4 nguyên tắc hiến pháp ([§9.2b](#92b-bốn-nguyên-tắc-hiến-pháp--không-phải-khẩu-hiệu-mà-là-cấu-trúc))
@@ -83,9 +83,9 @@ study cụ thể**, không bằng định nghĩa trừu tượng. Mỗi case stu
 | **Tỷ lệ tốt nghiệp (graduation rate)** | Phần trăm dự án vượt qua được ngưỡng tối thiểu để tồn tại thật | **pump.fun 2025**: **0,89%** trên 11,6 triệu token; **2026**: khoảng **1,15%**. Nghĩa là cứ **100 dự án thì 99 không qua nổi ngưỡng** | Có **cổng trước khi mở vốn**: dự án phải chứng minh bằng giờ chơi thật rồi mới được huy động ([§2.3](#23-kết-quả-kỳ-vọng), §9) |
 | **Bonding curve** | Đường cong giá: mua càng nhiều thì giá càng cao, theo công thức cố định, không cần người bán | **pump.fun**: giá tăng theo đường cong đến ~85 SOL (~$69.000) thì "tốt nghiệp" sang sàn mở. Cơ chế này **không tự lọc chất lượng** — 0,89% qua được, và trong số qua được, **84,1%** tụt còn dưới 1/3 giá trong 20 phút (nghiên cứu 41.470 token, 2026) | Đường cong **gắn với chất lượng bản cập nhật**: giá chỉ mở khi bản đó có giờ chơi thật được kiểm ([§7](#7-kinh-tế-đơn-vị)) |
 | **Ký quỹ theo mốc (escrow + milestone)** | Tiền được giữ bởi bên thứ ba, chỉ trả khi giao đúng từng phần | Mô hình phổ biến trong đầu tư game: trả theo milestone. Nhưng milestone **do người tài trợ tự đánh giá**, và không ai kiểm được "bản này có tốt hơn bản trước" | Mốc **do dữ liệu chấm**: giờ chơi, retention, crash ([ADR-0016](../08-adr/)), không do người tài trợ tự chấm |
-| **VPH (giờ chơi thật/người/tuần)** | Mỗi người chơi thật bỏ ra bao nhiêu giờ mỗi tuần | Đây là thứ Poki **không công bố theo bản**. Trong whitepaper này VPH là đơn vị tính doanh thu: **~$0,65 chi phí cho mỗi 1.000 VPH** (§6.2) | VPH là **đơn vị đo và đơn vị trả tiền** cùng lúc. Xem [§6.2](#62-kinh-tế-đơn-vị-base-scenario) |
+| **VPH (giờ chơi thật/người/tuần)** | Mỗi người chơi thật bỏ ra bao nhiêu giờ mỗi tuần | **Mốc ngành:** phiên web game trung bình **30 phút** (CrazyGames, 5/2026, 1,74 tỷ phiên); mobile median **3,1–3,5 phút** (GameAnalytics 2026). Trong whitepaper này VPH là đơn vị tính doanh thu: **~$2,37 chi phí hạ tầng cho mỗi 1.000 VPH** (§6.2) | VPH là **đơn vị đo và đơn vị trả tiền** cùng lúc. Xem [§6.2](#62-kinh-tế-đơn-vị-base-scenario) |
 | **PoPW (Proof of Play Work)** | Bằng chứng rằng người chơi đã chơi thật, không phải bot | Bot bơm số là lý do **0,52%** tốt nghiệp ở nhóm ví tạo nhiều token nhất (138.885 token, chỉ 729 qua; Arkham 2025). Số ảo làm mọi mô hình thưởng thành vô nghĩa | Thưởng **chỉ** dựa trên PoPW; có phí thoát sớm 4% khiến bot mua-bán vòng tròn **lỗ −8,92%** (mô phỏng S1) |
-| **Retention D1 / D7** | D1 = bao nhiêu % người quay lại ngày hôm sau; D7 = sau 7 ngày | **pump.fun 2025**: **75%** token chết trong ngày đầu, **93%** chết trong tháng đầu. Con số này cho thấy *phần lớn thứ được tạo ra không ai dùng lại* | Mục tiêu P0: **D7 ≥ 20%** (§8) — công bố như mục tiêu, **không** như cam kết ([§11](#11-điều-chúng-tôi-không-hứa)) |
+| **Retention D1 / D7** | D1 = bao nhiêu % người quay lại ngày hôm sau; D7 = sau 7 ngày | **pump.fun 2025**: **75%** token chết trong ngày đầu, **93%** chết trong tháng đầu. **Mốc ngành game** (GameAnalytics 2026, 16.262 game): D1 median ~22%, **D7 median dưới 4%**, D7 top 25% là 6–7% | Mục tiêu P0: **D7 ≥ 20%** (§8) — nằm giữa **top 10% và top 1%** của ngành, nên là **mục tiêu tham vọng**, không phải kỳ vọng trung bình. Công bố như mục tiêu, **không** như cam kết ([§11](#11-điều-chúng-tôi-không-hứa)) |
 
 **Cách đọc bảng này:** cột cuối trả lời câu "vậy MetaPump có gì khác?". Nếu một
 dòng không có câu trả lời cụ thể, dòng đó không nên có trong tài liệu.
@@ -112,7 +112,9 @@ lấy trung bình theo cách nào. Số nào không trả lời được thì b�
 | Virtuals **85% chết** | 10/2026 | 1.232 agent **đã** tốt nghiệp (census registry Base) | Đếm agent không còn giao dịch đáng kể ÷ 1.232. **Mẫu số không phải** "18.000+ agent" mà Virtuals quảng cáo — đó là số prototype nhiều chuỗi, khác đơn vị đo |
 | Poki **625 triệu người chơi** | 2025 | Toàn hệ Poki | Số người chơi **duy nhất** trong năm, cộng dồn — không phải MAU. MAU tự công bố là 100 triệu; phân tích độc lập đặt ~30 triệu |
 | Poki **1 tỷ lượt chơi** | riêng tháng 6/2025 | Toàn hệ Poki | Tổng game session trong **một** tháng, không nhân lên thành năm |
-| MetaPump **~$0,65 / 1.000 VPH** | dự phóng base | Kịch bản base (§6.2) | Chi phí hạ tầng ÷ VPH dự phóng. Đây là **dự phóng**, không phải số đo — và được ghi rõ là dự phóng |
+| MetaPump **~$2,37 hạ tầng / 1.000 VPH** | dự phóng base | Kịch bản base (§6.2) | $1.230 ÷ (120.000 VPH/tuần × 4,33) × 1.000. Đây là **dự phóng**, không phải số đo — và là **chỉ hạ tầng**, chưa có chi phí người |
+| **Mốc ngành eCPM** | 2026 | Benchmark công khai | Rewarded **$8–$12** pha trộn toàn cầu; **$15–$28** Mỹ/Canada; **$1–$3** bậc 3. Xem [§6.2b](#62b-đối-chiếu-mức-trung-bình-ngành--và-hai-phép-tính-chúng-tôi-làm-sai) |
+| **Mốc ngành retention** | 2025 | 16.262 game mobile (GameAnalytics 2026) | D1 median ~22%; D7 median **dưới 4%**; D7 top 25% 6–7% |
 
 > **Chỗ dễ hiểu sai nhất:** "85% chết" của Virtuals không nói 85% *ý tưởng* thất bại.
 > Nó nói 85% trong số **đã qua cổng** thất bại. Tỷ lệ trên toàn bộ dự án tạo ra còn
@@ -358,7 +360,7 @@ không có kênh phân phối + không có kênh gọi vốn. MetaPump mở cả
 
 | Giai đoạn | Thời lượng | Cột mốc quyết định đi tiếp |
 |---|---|---|
-| **P0 · Portal** | Sprint 0–5 | 3 studio ngoài, 500 người chơi/tuần, D7 ≥ 20% |
+| **P0 · Portal** | Sprint 0–5 | 3 studio ngoài, 500 người chơi/tuần, D7 ≥ 20% (mốc ngành: median dưới 4%, top 25% là 6–7% — xem [§6.2b](#62b-đối-chiếu-mức-trung-bình-ngành--và-hai-phép-tính-chúng-tôi-làm-sai)) |
 | **P1 · Launchpad** | Sprint 6–8 | 10 studio Silver+, **3 version bond hoàn thành**, escrow giải ngân đúng hạn |
 | **P2 · Kinh tế** | Sprint 9–12 | 40k VPH/tuần, BotShare < 8%, RatingTrust ≥ 85% |
 
@@ -406,7 +408,7 @@ Chi tiết đầy đủ: [C4 model](../10-architecture/c4-model.md) · [Roadmap 
 | S2 | **Play-gate nằm on-chain** — không bypass được qua RPC | Thiết kế program, [instructions B3](../05-contracts/instructions.md) |
 | S3 | **Escrow + milestone + immutable 90 ngày** — cưỡng chế được lời hứa | [ADR-0007](../08-adr/ADR-0007-program-upgrade-policy.md) |
 | S4 | **Tham số kinh tế đã mô phỏng** — không chọn bằng cảm tính | 9 kịch bản PASS, 1.000 kịch bản curve không arbitrage ([`sim/`](../../sim/RESULTS.md)) |
-| S5 | **Chi phí hạ tầng thấp** — ~$1.230/tháng ở base | [deployment §8](../10-architecture/deployment.md) |
+| S5 | **Chi phí hạ tầng thấp** — ~$1.230/tháng ở base, tức **~$2,37/1.000 VPH**. Để so: eCPM rewarded pha trộn toàn cầu là **$8–$12** (2026), nên chi phí hạ tầng chỉ chiếm **~20–30%** doanh thu quảng cáo *nếu* bán được ở mức giá đó | [deployment §8](../10-architecture/deployment.md) · [§6.2b](#62b-đối-chiếu-mức-trung-bình-ngành--và-hai-phép-tính-chúng-tôi-làm-sai) |
 | S6 | **Quy trình đã kiểm chứng bằng CI** — tài liệu không lệch code | 9 fitness function, gate không tự ký |
 | S7 | **Guest-first** — 70% người chơi không bị chặn ở bước nối ví | [ADR-0004](../08-adr/ADR-0004-guest-first.md) |
 
@@ -514,15 +516,169 @@ Chúng tôi đứng trên vai người khác, và nói rõ:
 
 ### 6.2 Kinh tế đơn vị (base scenario)
 
-| Mục | Số |
-|---|---|
-| VPH/tuần (base) | 120.000 |
-| Hạ tầng/tháng | ~$1.230 |
-| **Chi phí / 1.000 VPH** | **~$0,65** |
-| Doanh thu ads / 1.000 VPH | ~$2,40 (**eCPM** $3 — giá trả cho mỗi 1.000 lượt hiển thị quảng cáo; giả định 8 phút mỗi phiên) |
-| **Biên gộp** | **~73%** |
+| Mục | Số | Cách tính ra số đó |
+|---|---|---|
+| VPH/tuần (base) | 120.000 | Mục tiêu GA Phase 1 (S12) |
+| Hạ tầng/tháng | ~$1.230 | [`deployment §8`](../10-architecture/deployment.md) — chỉ hạ tầng, không có người |
+| **Chi phí hạ tầng / 1.000 VPH** | **~$2,37** | $1.230 ÷ (120.000 × 4,33 VPH/tháng) × 1.000 |
+| Doanh thu ads / 1.000 VPH | ~$2,40 | **Xem phép tính kiểm tra ngay dưới — cần đọc kèm giả định** |
+| **Chênh lệch (doanh thu − hạ tầng)** | **~$0,03** | $2,40 − $2,37 — **gần như hoà, không phải biên 73%** |
 
 Ba kịch bản đầy đủ (pessimistic / base / optimistic): [`waf-review §5.1`](../06-nfr/waf-review.md).
+
+### 6.2b Đối chiếu mức trung bình ngành — và hai phép tính chúng tôi làm sai
+
+Khi chuẩn bị mục này, chúng tôi viết hết các phép tính ra giấy thay vì tin con số có sẵn.
+**Hai phép tính không khớp.** Cả hai đều nằm trong bản trước của tài liệu này. Sửa công
+khai quan trọng hơn che đi — nhất là khi tài liệu này dùng số học để thuyết phục.
+
+#### Lỗi 1 — doanh thu ads tính ra không khớp eCPM và thời lượng phiên
+
+Con số **$2,40 / 1.000 VPH** được dựng từ hai giả định: **eCPM $3** và **phiên 8 phút**.
+Hai giả định đó không khớp nhau.
+
+**Phép tính đầy đủ — ai cũng kiểm lại được:**
+
+```
+1 VPH = 60 phút người chơi
+Số phiên trong 1 VPH      = 60 ÷ 8            = 7,5 phiên
+Nếu 1 quảng cáo mỗi phiên = 7,5 lượt hiển thị
+Doanh thu 1 VPH           = 7,5 × $3 ÷ 1.000  = $0,0225
+Doanh thu 1.000 VPH       = $0,0225 × 1.000   = $22,50   ← không phải $2,40
+```
+
+**Nghĩa là:** với eCPM $3 và phiên 8 phút, **chỉ cần một lượt hiển thị mỗi phiên** thì
+1.000 VPH đã cho **$22,50**, gấp gần **10 lần** con số đang ghi. Để ra đúng $2,40 thì phải
+giả định **0,107 lượt hiển thị mỗi phiên** — tức khoảng **1 quảng cáo mỗi 9 phiên chơi**.
+
+Giả định đó **không sai về mặt thận trọng** (nó rất bảo thủ), nhưng nó **không được nêu
+ra**, và đó là lỗi. Từ nay bảng ghi rõ cả ba tham số, không chỉ eCPM.
+
+**Mức trung bình ngành để so — mọi số có năm và nguồn:**
+
+| Chỉ số | Trung bình ngành | Nguồn (năm) |
+|---|---|---|
+| **eCPM quảng cáo thưởng (rewarded) — Mỹ/Canada** | **$15 – $28** | Benchmark công khai 2026 (PixelGameCraft, Playgama) |
+| eCPM rewarded — EU | $8 – $15 | cùng nguồn |
+| eCPM rewarded — thị trường bậc 3 (Ấn Độ, Brazil) | $1 – $3 | cùng nguồn |
+| **eCPM rewarded — pha trộn toàn cầu** | **$8 – $12** | cùng nguồn (dùng $10 làm mốc giữa) |
+| eCPM quảng cáo xen (interstitial) | $3 – $12 (Mỹ), $2 – $8 (EU), $0,50 – $2 (bậc 3) | cùng nguồn |
+| eCPM banner | $0,20 – $1,50 | cùng nguồn — "gần bằng 0" |
+| **Tỷ lệ người chơi chọn xem quảng cáo thưởng** | **50 – 65%** người dùng hoạt động | Benchmark công khai 2026 |
+| **Thời lượng phiên — web game (Mỹ)** | **30 phút** (1,74 tỷ phiên, 5/2025–5/2026) | CrazyGames, công bố 5/2026 |
+| Thời lượng phiên — mobile median | 3,1 – 3,5 phút | GameAnalytics 2026 (dữ liệu 2025) |
+| Thời lượng phiên — mobile top 25% | ~5,2 phút | cùng nguồn |
+| **D1 retention — mobile median** | **~22%** | GameAnalytics 2026 (16.262 game) |
+| **D7 retention — mobile median** | **dưới 4%** | cùng nguồn |
+| D7 retention — mobile top 25% | 6 – 7% | cùng nguồn |
+| D1 retention — web game casual (cao) | 48 – 52% | Case study 1 game web, Q3–Q4 2025 |
+
+> **Ba điều bảng này nói về chúng tôi, và điều thứ ba là điều khó nghe nhất:**
+>
+> **① Giả định 8 phút/phiên rất thận trọng so với web game.** CrazyGames đo **30 phút**
+> trung bình trên 1,74 tỷ phiên. Nhưng đó là *toàn bộ* web game; game arcade ngắn hơn
+> nhiều, và game của chúng tôi ở P0 là game arcade. Giữ 8 phút là hợp lý cho tới khi có
+> số đo thật từ telemetry của chính mình.
+>
+> **② Mục tiêu D7 ≥ 20% ở §8 là rất tham vọng, không phải mức trung bình.** D7 median
+> của toàn ngành mobile là **dưới 4%**; top 25% là 6–7%; top 10% là 11–12%. Mục tiêu 20%
+> nằm giữa top 10% và top 1%. Chúng tôi giữ mục tiêu đó **vì đây là mục tiêu, không phải
+> dự phóng** — nhưng phải nói rõ nó không phải kỳ vọng trung bình, và nếu không đạt thì
+> mô hình vẫn sống (xem bảng độ nhạy dưới).
+>
+> **③ Con số $2,40 đang thận trọng hơn ngành rất nhiều, và điều đó làm mô hình trông
+> tệ hơn thực tế.** Với eCPM pha trộn toàn cầu $10 và 1 quảng cáo thưởng mỗi phiên, doanh
+> thu là **$75 / 1.000 VPH** — gấp 31 lần con số đang ghi. Chúng tôi **không** đổi con số
+> cơ sở sang $75, vì lý do ở dưới.
+
+**Vì sao vẫn giữ con số cơ sở thấp — ba lý do, không phải một:**
+
+1. **Chưa có số đo của chính mình.** Mọi số ngành ở trên là của người khác, trên traffic
+   của người khác, thường là traffic Mỹ/EU. Traffic của chúng tôi ở P0 là Đông Nam Á —
+   nơi eCPM rơi vào nhóm **$1–$3**. Dùng $10 cho traffic Việt Nam là tự lừa mình.
+2. **Chưa có fill rate.** eCPM chỉ có ý nghĩa khi quảng cáo thực sự được lấp. Ở thị
+   trường mới, fill rate thấp hơn nhiều so với mức >95% của traffic tier-1.
+3. **Mô hình phải sống ở kịch bản xấu.** Một whitepaper gọi vốn mà cơ sở đã là kịch bản
+   lạc quan thì không còn chỗ cho kịch bản xấu — và nhà đầu tư sẽ tự trừ đi phần lạc quan
+   đó, nhưng trừ nhiều hơn mức chúng tôi cộng vào.
+
+**Bảng độ nhạy — để nhà đầu tư tự chọn giả định thay vì tin con số của chúng tôi:**
+
+| eCPM pha trộn | Lượt hiển thị / phiên | Doanh thu / 1.000 VPH | Chênh lệch vs $2,37 hạ tầng | Ghi chú |
+|---|---|---|---|---|
+| **$1** (bậc 3, chỉ interstitial) | **0,32** | **$2,40** | **~$0,03 (≈ hoà)** | **kịch bản cơ sở đang dùng** |
+| $3 (interstitial toàn cầu) | 0,107 | $2,41 | ~$0,04 | cùng doanh thu, eCPM cao hơn nhưng ít quảng cáo hơn |
+| $3 | 1,0 | $22,50 | ~$20,13 (**89%**) | một interstitial mỗi phiên |
+| $8 (rewarded, pha trộn thấp) | 0,6 | $36,00 | ~$33,63 (**93%**) | rewarded + 60% chọn xem |
+| $10 (rewarded pha trộn giữa) | 1,0 | $75,00 | ~$72,63 (**97%**) | **kịch bản lạc quan, không dùng làm cơ sở** |
+
+**Kiểm chứng phép tính trong bảng** (chạy được, không phải đọc bằng mắt):
+`lượt/phiên × (60 ÷ 8) × eCPM = $/1.000 VPH`. Ví dụ dòng cơ sở: `0,32 × 7,5 × $1 = $2,40`.
+
+> **Cách đọc bảng này — hai điều dễ hiểu sai:**
+>
+> **① "Chênh lệch" chỉ so với chi phí hạ tầng, không phải lợi nhuận.** Con số 89–97% ở
+> các dòng dưới **không** có nghĩa lãi 89–97%. Nó có nghĩa *chi phí hạ tầng* gần như
+> không đáng kể so với doanh thu quảng cáo. Toàn bộ chi phí thật — đội ngũ, marketing,
+> pháp lý — nằm ngoài bảng này (xem [§10.2](#102-vốn-cần-dùng-để-làm-gì-không-phải-để-chạy)).
+>
+> **② Dòng cơ sở gần như hoà, và đó là sự thật cần nói.** Ở $2,40 doanh thu và $2,37 hạ
+> tầng, mô hình **không có lãi ở tầng hạ tầng** — nó chỉ vừa đủ. Điều này không làm mô
+> hình sụp, vì (a) $2,37 là chi phí ở mức 120.000 VPH/tuần, và chi phí này **giảm theo quy
+> mô** nhanh hơn doanh thu tăng; (b) doanh thu thật gần như chắc chắn cao hơn $2,40 khi có
+> số đo thật. Nhưng nếu ai đó đọc bản trước và tin "biên 73%", họ đã tin một con số sai.
+
+#### Lỗi 2 — chi phí mỗi 1.000 VPH, và biên gộp, đều sai
+
+Bản trước ghi **"chi phí / 1.000 VPH ~$0,65"** và **"biên gộp ~73%"**. Phép tính:
+
+```
+$1.230 hạ tầng/tháng ÷ (120.000 VPH/tuần × 4,33 tuần/tháng) × 1.000
+= $1.230 ÷ 520.000 × 1.000
+= $2,37 / 1.000 VPH          ← không phải $0,65
+```
+
+Để ra $0,65 thì cần **4,77 triệu VPH/tháng** — gấp **9 lần** mục tiêu 120.000 VPH/tuần.
+Con số $0,65 không đến từ phép tính nào trong tài liệu này.
+
+**Hệ quả, và đây là phần phải nói thẳng:** với doanh thu cơ sở $2,40 và chi phí hạ tầng
+$2,37, **chênh lệch chỉ còn ~$0,03 / 1.000 VPH — gần như hoà**, không phải biên 73%.
+Ở kịch bản cơ sở, doanh thu quảng cáo **vừa đủ trả tiền hạ tầng**, chưa nói tới đội ngũ.
+
+**Nguồn gốc của $0,65:** con số này có thật trong [`waf-review §5.1`](../06-nfr/waf-review.md),
+nhưng ở đó hạ tầng là **$3.100/tháng** (đã gồm buffer), không phải $1.230:
+
+```
+$3.100 ÷ 520.000 × 1.000 = $5,96   ← cũng không phải $0,65
+```
+
+Nên $0,65 **không đúng ở cả hai nguồn**. Đây là lỗi số học lan từ `waf-review` sang
+whitepaper, và nó đã tồn tại qua nhiều lần rà soát vì **không có test nào kiểm số học
+trong tài liệu** — chỉ có test kiểm link và anchor.
+
+**Ba việc đã làm để lỗi này không lặp lại:**
+
+| Việc | Trạng thái |
+|---|---|
+| Ghi phép tính ngay trong bảng, cạnh con số | ✅ đã làm — cột "Cách tính ra số đó" |
+| Tách rõ **chi phí hạ tầng** khỏi **chi phí vận hành có người** | ✅ đã làm — hai tài liệu đo hai thứ khác nhau |
+| **Thêm test kiểm số học, chạy trong CI** | ✅ đã làm — [`scripts/check_whitepaper_math.py`](../../scripts/check_whitepaper_math.py), gắn vào workflow `docs` |
+| Đối chiếu mọi con số với mốc trung bình ngành | ✅ đã làm — bảng ngay trên |
+
+**Test đó bắt lỗi thật, không phải trang trí.** Đã kiểm bằng cách đột biến tham số:
+đổi hạ tầng về $3.100 (mức `waf-review`) → **2 phép tính đỏ**; đổi thời lượng phiên
+8 → 3 phút → **6 phép tính đỏ**. Nghĩa là nếu ai sửa tham số trong tài liệu mà không
+sửa bảng, CI sẽ chặn.
+
+> **Về dòng "biên gộp 73%":** kể cả khi phép tính đúng, "biên gộp" ở đây chỉ trừ **chi phí
+> hạ tầng**. Nó không trừ đội ngũ, marketing, pháp lý, kiểm toán — tức gần như toàn bộ chi
+> phí thật (xem [§10.2](#102-vốn-cần-dùng-để-làm-gì-không-phải-để-chạy)). Một con số "biên
+> gộp" chỉ trừ hạ tầng là con số dễ gây hiểu sai, nên bảng nay gọi nó là **"chênh lệch"**
+> và ghi rõ nó chỉ so với hạ tầng.
+
+**Điều chúng tôi sẽ làm thay vì đoán thêm:** thay con số này bằng **số đo thật từ
+telemetry của chính mình** ngay khi có, và ghi rõ ngày đo. Cho tới lúc đó, bảng độ nhạy
+ở trên là cách trung thực nhất để trình bày một con số chưa biết.
 
 ### 6.3 Mô hình doanh thu nhìn 3 năm
 
@@ -541,16 +697,23 @@ nhưng làm tăng khả năng người chơi mất tiền, nó **không được
 
 ### 7.1 Tham số Version Bond (đã khoá bằng mô phỏng)
 
-| Tham số | Giá trị | Vì sao chọn |
-|---|---|---|
-| Curve | constant-product `x*y = k` | Đơn giản, đã kiểm chứng |
-| Virtual SOL | 60 SOL | Đủ sâu để biến động nhỏ không phá giá |
-| Supply trên curve | 600M / 1B | 60% cho cộng đồng — cao hơn pump.fun |
-| Graduation | 76,11 SOL thật (~$11.416 @ $150) | Đạt được bởi cộng đồng nhỏ, không chỉ whale |
-| Giá tăng trước graduation | **5,15×** | Đủ hấp dẫn, không tạo FOMO cực đoan |
-| Phí giao dịch | 1% | Thấp hơn pump.fun |
-| **Phí thoát sớm** | **4%** | **Đây là cơ chế chống bot quan trọng nhất** |
-| Epoch / cap | 600s · 10% curve/ví 5% | Chặn bơm vốn làm méo giá |
+| Tham số | Giá trị | Mốc ngành để so | Vì sao chọn giá trị này |
+|---|---|---|---|
+| Curve | constant-product `x*y = k` | pump.fun dùng cùng dạng | Đơn giản, đã kiểm chứng |
+| Virtual SOL | 60 SOL | — | Đủ sâu để biến động nhỏ không phá giá |
+| Supply trên curve | 600M / 1B (60%) | pump.fun: tỷ lệ tương tự | 60% cho cộng đồng |
+| Graduation | 76,11 SOL thật (~$11.416 @ $150) | pump.fun **~85 SOL** (~$69.000 ở giá lúc đó), **theo phân tích on-chain 776.306 token (7/2026)** | Ngưỡng thấp hơn ⇒ cộng đồng nhỏ cũng đưa được game qua, không chỉ whale |
+| Giá tăng trước graduation | **5,15×** | — | Đủ hấp dẫn, không tạo FOMO cực đoan |
+| Phí giao dịch | 1% | **pump.fun 2026: 1,25%/lệnh trên curve** (trang phí 26/9/2025), hoặc **1%** theo tài liệu cũ hơn. PumpSwap sau graduation: **0,25%** | Thấp hơn mức 1,25% hiện hành của pump.fun |
+| **Phí thoát sớm** | **4%** | **pump.fun không có phí này** — đây là điểm khác biệt cấu trúc, không phải khác biệt tham số | **Cơ chế chống bot quan trọng nhất** — xem §7.2 |
+| Epoch / cap | 600s · 10% curve/ví 5% | — | Chặn bơm vốn làm méo giá |
+
+> **Một chỗ trước đây chúng tôi ghi chưa chính xác:** bản trước nói phí 1% "thấp hơn
+> pump.fun". Nếu lấy mốc là **1,25%/lệnh** (trang phí pump.fun, 26/9/2025) thì đúng.
+> Nhưng nhiều nguồn vẫn ghi 1% — và pump.fun đã nhiều lần đổi mô hình phí (Project Ascend
+> 9/2025, chia phí creator 1/2026, và tuyên bố miễn phí giao dịch trên app 7/2026).
+> **Kết luận trung thực: mức phí của pump.fun là biến động, nên so sánh "thấp hơn" không
+> phải một khẳng định bền.** Điều bền là **cấu trúc**: chúng tôi có phí thoát sớm, họ không.
 
 ### 7.2 Kiểm chứng: bot có lãi không?
 
@@ -818,6 +981,14 @@ Mỗi tuyên bố trong white paper này có một artifact kiểm chứng đư�
 | **Chrome dùng `MAJOR.MINOR.BUILD.PATCH`, MAJOR là lịch phát hành** | Chromium release docs | `chromium.org/getting-involved/dev-channel` · Wikipedia *Chromium (web browser)* |
 | **Google Play bắt buộc `versionCode` tăng nghiêm ngặt, không bắt buộc `versionName` tăng** | Google Play policy, 2026 | `appcircle.io/use-cases/android-app-versioning` · `uxcam.com/blog/app-versioning-best-practices` |
 | **Poki có "Version" + Upload New Version, phải qua lại QA** | Poki For Developers docs, 2026 | `sdk.poki.com/what-is-p4d` · `sdk.poki.com/releaseprocess` |
+| **eCPM rewarded: $15–28 (Mỹ/CA), $8–15 (EU), $1–3 (bậc 3), pha trộn $8–12** | Benchmark công khai 2026 | `pixelgamecraft.com/blog/html5-game-income` · `playgama.com/blog/main/10-ways-to-monetize-html5-games-that-actually-work-in-2026` |
+| **eCPM interstitial $3–12 (Mỹ); banner $0,20–1,50** | cùng nguồn, 2026 | như trên |
+| **Tỷ lệ chọn xem quảng cáo thưởng 50–65%** | Benchmark công khai 2026 | như trên |
+| **Phiên web game Mỹ: 30 phút trung bình** | CrazyGames, 1,74 tỷ phiên, 5/2025–5/2026 | `pocketgamer.biz` (21/5/2026) · `gamespress.com` |
+| **Retention mobile: D1 median ~22%, D7 median <4%, D7 top 25% 6–7%** | GameAnalytics 2026 (16.262 game, dữ liệu 2025) | `gameanalytics.com/reports/2026-mobile-pc-gaming-benchmarks` · `innovecsgames.com/blog/mobile-game-retention-benchmarks` |
+| **Phiên mobile median 3,1–3,5 phút** | GameAnalytics 2026 | như trên |
+| **Phí pump.fun 1,25%/lệnh trên curve (26/9/2025); PumpSwap 0,25%** | Trang phí pump.fun | `blofin.com/en/academy/education/pumpfun/pump-fun-app-zero-fee-trading` · `datawallet.com/crypto/what-is-pump-fun` |
+| **pump.fun đổi mô hình phí nhiều lần (Project Ascend 9/2025; creator share 1/2026)** | Báo cáo thị trường 2025–2026 | `ainvest.com` (9/1/2026) |
 | Bot round-trip lỗ 8,92% | Mô phỏng S1 | [`sim/RESULTS.md`](../../sim/RESULTS.md) |
 | Curve không arbitrage | 1.000 kịch bản | [`sim/differential_curve_test.py`](../../sim/differential_curve_test.py) |
 | Chi phí $1.230/tháng | Bảng hạ tầng | [`deployment §8`](../10-architecture/deployment.md) |
