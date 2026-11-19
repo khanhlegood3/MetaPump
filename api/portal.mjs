@@ -27,6 +27,27 @@ import { Readable } from 'node:stream';
 import { createPortalServer } from '../portal/server.mjs';
 
 /**
+ * Tiền tố route của Vercel phải bỏ đi trước khi tới bộ định tuyến của portal.
+ *
+ * LỖI ĐÃ MẮC: `vercel.json` viết `rewrite: /portal → /api/portal` mà không có
+ * cú pháp `/api/portal/:path*`, nên Vercel KHÔNG chuyển đường dẫn — function
+ * nhận `req.url = '/portal'`. Bộ định tuyến của portal lại không có route
+ * `/portal` (nó phục vụ trang chủ ở `/`), nên trả 404. Trang `/doc/…` hiện
+ * được chỉ vì tình cờ nó ĐÃ có route `/doc/:token` trùng tên.
+ *
+ * Bản này: bỏ tiền tố `/api/portal` để function lại nhận đúng đường dẫn gốc
+ * và mọi route sẵn có được dùng nguyên vẹn.
+ */
+function normalizeUrl(raw) {
+  if (!raw) return '/';
+  const q = raw.indexOf('?');
+  const path = q === -1 ? raw : raw.slice(0, q);
+  const query = q === -1 ? '' : raw.slice(q);
+  const stripped = path.replace(/^\/api\/portal(?=\/|$)/, '');
+  return (stripped || '/') + query;
+}
+
+/**
  * Cache instance theo tiến trình. Vercel tái dùng container ấm, nên lần gọi
  * thứ hai không phải mở lại DB (mỗi lần mở Postgres ~200–400 ms).
  */
@@ -67,7 +88,9 @@ function reqWithBody(req, body) {
   // `readBody` chỉ cần `on('data'|'end'|'error')`; gán thẳng các listener.
   req.on = stream.on.bind(stream);
   req.destroy = stream.destroy.bind(stream);
-  req.readableEnded = true;
+  // `readableEnded` là getter chỉ-đọc trên Readable — gán thẳng sẽ ném
+  // TypeError và biến MỌI request có body thành 500. Không cần đặt: `readBody`
+  // lắng nghe sự kiện 'end' của stream mới nên vẫn đọc đủ.
   return req;
 }
 
@@ -92,6 +115,9 @@ export default async function handler(req, res) {
   // `req.body` là undefined — nếu ta thay stream bằng buffer rỗng, `readJson`
   // đọc được `{}` và mọi POST âm thầm mất dữ liệu. Nên chỉ thay khi có body.
   if (req.body !== undefined && req.body !== null) reqWithBody(req, req.body);
+
+  // Vercel giữ nguyên đường dẫn khi rewrite (xem normalizeUrl).
+  req.url = normalizeUrl(req.url);
 
   try {
     app.server.emit('request', req, res);

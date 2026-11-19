@@ -153,6 +153,9 @@ export async function createPortalServer({
 
   /* ------------------------------- static ------------------------------- */
   route('GET', '/', (ctx) => serve(ctx, 'index.html'));
+  // Người dùng đã được gửi nhầm địa chỉ `/portal`; giữ nó hoạt động (KHÔNG
+  // redirect) để link cũ vẫn dùng được. Cùng một trang chủ, một route thứ hai.
+  route('GET', '/portal', (ctx) => serve(ctx, 'index.html'));
   // Trình duyệt luôn tự hỏi /favicon.ico. Không trả thì console đỏ một dòng 404
   // và người xem tưởng trang hỏng. Trả 204 (không có icon) là hợp lệ và im lặng.
   route('GET', '/favicon.ico', ({ res }) => {
@@ -701,6 +704,21 @@ export async function createPortalServer({
       : 'Chưa có GITHUB_TOKEN ⇒ mọi thao tác GitHub là MÔ PHỎNG. Tạo nhánh/PR thật cần đặt biến môi trường trên server.',
   }));
 
+  /**
+   * Tạo link tài liệu cố định NGAY KHI DỰNG SERVER, không phải trong `main()`.
+   *
+   * BẪY ĐÃ MẮC: `seedDossierLink` từng nằm trong khối khởi động CLI
+   * (`node portal/server.mjs`) — khối đó KHÔNG BAO GIỜ chạy trên Vercel, vì
+   * Vercel chỉ gọi handler theo từng request. Kết quả: link nhà đầu tư chưa
+   * bao giờ được tạo, nên production trả 404 dù DB đã kết nối tốt.
+   * Đặt ở đây thì mọi đường khởi động (CLI, Vercel, test) đều tạo link.
+   */
+  let seededToken = null;
+  if (process.env.PORTAL_DOSSIER_SEED === '1') {
+    const seeded = await seedDossierLink(dossier);
+    if (seeded) seededToken = seeded.token;
+  }
+
   /* ------------------------------ dispatch ------------------------------ */
   const server = http.createServer(async (req, res) => {
     const url = new URL(req.url, 'http://localhost');
@@ -731,7 +749,7 @@ export async function createPortalServer({
     json(res, 404, { error: 'not_found', message: 'Không có route này' });
   });
 
-  return { server, portal, github, dossier, db };
+  return { server, portal, github, dossier, db, seededToken };
 }
 
 /* -------------------------------------------------------------- helpers */
@@ -799,17 +817,16 @@ if (isMain) {
   // `createPortalServer` nay bất đồng bộ: mở Postgres (nếu có DATABASE_URL)
   // trước khi dựng route. Trên Vercel không có DATABASE_URL ⇒ ném lỗi ngay,
   // thay vì lặng lẽ dùng SQLite trong /tmp rồi mất dữ liệu.
-  const { server, github, dossier } = await createPortalServer({ dbPath });
+  const { server, github, dossier, seededToken } = await createPortalServer({ dbPath });
 
-  if (process.env.PORTAL_DOSSIER_SEED === '1') {
-    const seeded = await seedDossierLink(dossier);
-    if (seeded) {
-      console.log('');
-      console.log('  Link tài liệu (in MỘT LẦN — DB chỉ lưu hash):');
-      console.log(`  http://localhost:${port}/doc/${seeded.token}`);
-      console.log(`  Mã truy cập: ${dossier.passcodeSource === 'env' ? '(theo PORTAL_DOSSIER_PASSCODE)' : DEFAULT_PASSCODE_HINT}`);
-      console.log('');
-    }
+  // Việc seed đã làm trong `createPortalServer` (xem chú thích ở đó). Ở đây
+  // chỉ in ra nếu lần này vừa tạo link mới.
+  if (seededToken) {
+    console.log('');
+    console.log('  Link tài liệu (in MỘT LẦN — DB chỉ lưu hash):');
+    console.log(`  http://localhost:${port}/doc/${seededToken}`);
+    console.log(`  Mã truy cập: ${dossier.passcodeSource === 'env' ? '(theo PORTAL_DOSSIER_PASSCODE)' : DEFAULT_PASSCODE_HINT}`);
+    console.log('');
   }
   server.listen(port, '0.0.0.0', () => {
     console.log('');

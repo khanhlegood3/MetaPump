@@ -96,3 +96,100 @@ function makeRes() {
   };
   return res;
 }
+
+/* ------------------------------------------------------------------------ *
+ * Ba lỗi dưới đây đều đã LỌT ra production. Mỗi lỗi có một test riêng, và
+ * mỗi test chạy đúng con đường mà production đi — nạp `api/portal.mjs` và
+ * phát `request` qua nó, không gọi thẳng bộ định tuyến.
+ * ------------------------------------------------------------------------ */
+
+let moduleSeq = 0;
+
+/** Dựng một HTTP server thật, chuyển mọi request qua adapter Vercel. */
+async function withAdapter(env, fn) {
+  const http = await import('node:http');
+  const saved = {};
+  for (const [k, v] of Object.entries(env)) {
+    saved[k] = process.env[k];
+    if (v === undefined) delete process.env[k]; else process.env[k] = v;
+  }
+  // `getServer()` cache server theo tiến trình — đúng như trên Vercel. Nên mỗi
+  // test phải nạp lại module với query khác nhau, nếu không test sau sẽ dùng
+  // server của test trước và biến môi trường mới KHÔNG có tác dụng.
+  const { default: handler } = await import(`${ADAPTER}?case=${++moduleSeq}`);
+  const srv = http.createServer((req, res) => {
+    const chunks = [];
+    req.on('data', (c) => chunks.push(c));
+    req.on('end', async () => {
+      const raw = Buffer.concat(chunks);
+      if (raw.length) req.body = raw.toString();
+      await handler(req, res);
+    });
+  });
+  await new Promise((r) => srv.listen(0, '127.0.0.1', r));
+  const base = `http://127.0.0.1:${srv.address().port}`;
+  try {
+    return await fn(base);
+  } finally {
+    await new Promise((r) => srv.close(r));
+    for (const [k, v] of Object.entries(saved)) {
+      if (v === undefined) delete process.env[k]; else process.env[k] = v;
+    }
+  }
+}
+
+const TOKEN = 'metapump-nha-dau-tu-2026-link-chinh-x9f3kq';
+
+describe('adapter Vercel — lỗi đã lọt ra production', () => {
+  test('Vercel giữ nguyên đường dẫn khi rewrite ⇒ /portal phải trả 200, không 404', async () => {
+    // `vercel.json` rewrite `/portal → /api/portal` KHÔNG chuyển path, nên
+    // function nhận req.url='/portal'. Bộ định tuyến cũ không có route đó.
+    await withAdapter({ PORTAL_DB: ':memory:', DATABASE_URL: undefined }, async (base) => {
+      const r = await fetch(`${base}/portal`);
+      assert.equal(r.status, 200, '/portal phải trả trang chủ portal');
+      assert.match(await r.text(), /<html/i);
+    });
+  });
+
+  test('link nhà đầu tư tồn tại khi chỉ có SEED+TOKEN — KHÔNG cần chạy CLI', async () => {
+    // `seedDossierLink` từng nằm trong `main()` của CLI, khối không bao giờ
+    // chạy trên Vercel ⇒ link chưa bao giờ được tạo ⇒ 404 ở production.
+    await withAdapter(
+      { PORTAL_DB: ':memory:', DATABASE_URL: undefined, PORTAL_DOSSIER_SEED: '1', PORTAL_DOSSIER_TOKEN: TOKEN },
+      async (base) => {
+        const meta = await fetch(`${base}/api/doc/${TOKEN}`);
+        assert.equal(meta.status, 200, 'link đã seed phải tra được');
+        const body = await meta.json();
+        assert.match(body.title, /MetaPump/i);
+      },
+    );
+  });
+
+  test('POST có body không được nổ (readableEnded chỉ-đọc)', async () => {
+    // Gán `req.readableEnded` ném TypeError ⇒ MỌI POST thành 500.
+    await withAdapter(
+      { PORTAL_DB: ':memory:', DATABASE_URL: undefined, PORTAL_DOSSIER_SEED: '1', PORTAL_DOSSIER_TOKEN: TOKEN, PORTAL_DOSSIER_PASSCODE: 'khanhle' },
+      async (base) => {
+        const wrong = await fetch(`${base}/api/doc/${TOKEN}/open`, {
+          method: 'POST', headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ passcode: 'sai-hoan-toan' }),
+        });
+        assert.equal(wrong.status, 403, 'sai mật khẩu phải là 403, không phải 500');
+
+        const right = await fetch(`${base}/api/doc/${TOKEN}/open`, {
+          method: 'POST', headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ passcode: 'khanhle' }),
+        });
+        assert.equal(right.status, 200);
+        const opened = await right.json();
+        assert.ok(opened.view_token, 'phải trả view_token');
+
+        // PDF phải tải được thật và là PDF thật.
+        const file = await fetch(`${base}/api/doc/file/${opened.view_token}`);
+        assert.equal(file.status, 200);
+        const buf = Buffer.from(await file.arrayBuffer());
+        assert.equal(buf.subarray(0, 4).toString(), '%PDF', 'phải là tệp PDF thật');
+      },
+    );
+  });
+});
