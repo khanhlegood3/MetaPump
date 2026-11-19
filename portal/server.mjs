@@ -19,6 +19,10 @@ import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 
 import { can, EXPLAIN, actionsFor, ROLES } from './lib/policy.mjs';
+import {
+  describeBundle, buildZip, validateSubmission, canApproveSubmission,
+  REASON_VI as HANDOFF_REASON_VI, STATUS_VI as HANDOFF_STATUS_VI, TARGET_ENV_VI,
+} from './lib/game-handoff.mjs';
 import { branchName, commitMessage, prTemplate, ghCommands, validateHandoff } from './lib/handoff.mjs';
 import { makeGithub, githubMode, repoFromEnv } from './lib/github.mjs';
 
@@ -53,6 +57,34 @@ import {
 const DEFAULT_PASSCODE_HINT = DEFAULT_PASSCODE;
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
+/**
+ * DANH MỤC GAME — nguồn sự thật DUY NHẤT phía server.
+ *
+ * `bundleFiles` là những tệp thực sự tạo nên một game ở phiên bản 1.0. Danh
+ * sách này phải khớp với những gì playground nạp, nếu không studio sẽ nhận một
+ * gói thiếu tệp và bản dựng lại của họ không chạy được — họ sẽ tưởng lỗi của mình.
+ *
+ * Chỉ `neon_drift` có engine thật. Năm game còn lại là khung: chúng KHÔNG có
+ * nút tải, vì bàn giao một thư mục rỗng là lừa studio.
+ */
+export const GAME_CATALOG = [
+  {
+    id: 'neon_drift', name: 'Neon Drift', version: '1.0', playable: true,
+    bundleFiles: ['neon-drift.mjs', 'neon-drift.render.mjs'],
+  },
+  { id: 'bubble_tactics', name: 'Bubble Tactics', version: '2.1.0', playable: false, bundleFiles: [] },
+  { id: 'paper_kingdom', name: 'Paper Kingdom', version: '0.9.4', playable: false, bundleFiles: [] },
+  { id: 'rush_hour_9', name: 'Rush Hour 9', version: '3.0.1', playable: false, bundleFiles: [] },
+  { id: 'tile_zen', name: 'Tile Zen', version: '1.2.3', playable: false, bundleFiles: [] },
+  { id: 'mecha_brawl', name: 'Mecha Brawl', version: '0.4.0', playable: false, bundleFiles: [] },
+];
+
+/** Tên tệp an toàn: bỏ dấu, chỉ giữ [a-z0-9._-]. */
+function slug(v) {
+  return String(v).normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .replace(/đ/gi, 'd').toLowerCase().replace(/[^a-z0-9._-]+/g, '-').replace(/^-+|-+$/g, '') || 'x';
+}
+
 const PUBLIC = path.join(HERE, 'public');
 
 class HttpError extends Error {
@@ -276,6 +308,157 @@ export async function createPortalServer({
     if (!/^[a-z0-9._-]+$/i.test(ctx.params.file)) throw new HttpError(404, 'not_found', 'Không tìm thấy');
     return serve(ctx, path.join('games', ctx.params.file));
   });
+
+  /* --------------------------- bàn giao studio --------------------------- */
+  //
+  // VÒNG ĐỜI: portal ban hành gói 1.0 → studio tải về → studio nộp 2.0 →
+  // Portal Admin duyệt → 2.0 lên Staging 1.
+  //
+  // Điểm quan trọng: ba route GHI đều kiểm quyền ở TẦNG HÀM qua `can()`, không
+  // ẩn nút trên giao diện. Gọi thẳng API cũng bị chặn.
+
+  /** Nội dung gói bàn giao của một game — đọc từ đĩa, tính sha mỗi lần. */
+  const buildGameBundle = (gameId) => {
+    const g = GAME_CATALOG.find((x) => x.id === gameId);
+    if (!g) throw new HttpError(404, 'not_found', 'Không có game này.');
+    // Game khung KHÔNG có engine ⇒ không có gì để bàn giao. Trả ZIP rỗng sẽ
+    // khiến studio tải về một thư mục trống rồi tưởng mình làm hỏng bước nào.
+    // Từ chối kèm lý do rõ ràng là hành vi đúng.
+    if (!g.bundleFiles.length) {
+      throw new HttpError(409, 'no_source',
+        `${g.name} mới là khung, chưa có source để bàn giao. `
+        + 'Chỉ game đã có engine mới tải được gói.');
+    }
+    const files = [];
+    for (const f of g.bundleFiles) {
+      const abs = path.join(PUBLIC, 'games', f);
+      if (!fs.existsSync(abs)) throw new HttpError(500, 'bundle_incomplete', `Thiếu tệp nguồn: ${f}`);
+      files.push({ path: `game/${f}`, content: fs.readFileSync(abs) });
+    }
+    files.push({
+      path: 'manifest.json',
+      content: JSON.stringify({
+        game: g.id, name: g.name, version: g.version,
+        handed_off_to: 'studio', target_env: 'staging1',
+        note: 'Nộp lại bản mới kèm base_sha256 = sha256 trong tệp SHA256.txt',
+      }, null, 2),
+    });
+    const bundle = describeBundle({ game: g, version: g.version, files });
+    // Thêm chính sha vào gói để studio đối chiếu được sau khi giải nén. Tệp này
+    // KHÔNG tham gia tính sha (nếu không sẽ tự quy chiếu).
+    return bundle;
+  };
+
+  /** 1. Tải gói source — chỉ người đã đăng nhập (dev/PO) mới tải được. */
+  route('GET', '/api/games/:id/source', auth(async (ctx) => {
+    const b = buildGameBundle(ctx.params.id);
+    const zip = buildZip([
+      ...b.files,
+      { path: 'SHA256.txt', content: `${b.sha256}  ${b.game_id}-${b.version}.zip\n` },
+    ]);
+    // Ghi lại lần bàn giao để có `base_sha256` cho lần nộp sau.
+    await portal.recordHandoff({
+      gameId: b.game_id, gameName: b.game_name, version: b.version,
+      sha256: b.sha256, files: b.files.length, bytes: b.bytes, manifest: b.manifest,
+    });
+    const name = `${slug(b.game_id)}-${slug(b.version)}.zip`;
+    ctx.res.writeHead(200, {
+      'content-type': 'application/zip',
+      'content-length': zip.length,
+      'content-disposition': `attachment; filename="${name}"`,
+      'cache-control': 'no-store',
+    });
+    ctx.res.end(zip);
+  }));
+
+  /** 2. Xem trạng thái bàn giao của một game (không tải gì). */
+  route('GET', '/api/games/:id/handoff', async (ctx) => {
+    const gameId = ctx.params.id;
+    const g = GAME_CATALOG.find((x) => x.id === gameId);
+    if (!g) throw new HttpError(404, 'not_found', 'Không có game này.');
+    const [latest, current, list] = await Promise.all([
+      portal.latestIssuedHandoff(gameId),
+      portal.currentVersion(gameId),
+      portal.listHandoffs(gameId),
+    ]);
+    json(ctx.res, 200, {
+      game: { id: g.id, name: g.name, version: g.version },
+      current_version: current || g.version,
+      latest_issued: latest,
+      history: list.slice(0, 20),
+      target_env: 'staging1',
+      target_env_vi: TARGET_ENV_VI.staging1,
+    });
+  });
+
+  /** 3. Studio nộp bản mới. */
+  route('POST', '/api/games/:id/submissions', auth(async (ctx) => {
+    const gameId = ctx.params.id;
+    const g = GAME_CATALOG.find((x) => x.id === gameId);
+    if (!g) throw new HttpError(404, 'not_found', 'Không có game này.');
+
+    const b = await readJson(ctx.req);
+    const base = await portal.latestIssuedHandoff(gameId);
+    const current = (await portal.currentVersion(gameId)) || g.version;
+
+    const verdict = validateSubmission({
+      manifest: b.manifest,
+      baseSha256: base?.sha256 || null,
+      currentVersion: current,
+      targetEnv: b.target_env || 'staging1',
+      submittedSha256: b.sha256 || null,
+    });
+    if (!verdict.ok) {
+      throw new HttpError(400, `bad_submission:${verdict.reason}`,
+        HANDOFF_REASON_VI[verdict.reason] || 'Bản nộp không hợp lệ.');
+    }
+
+    const sub = await portal.createSubmission({
+      gameId, gameName: g.name, version: verdict.version,
+      sha256: b.sha256 || null, baseSha256: base.sha256,
+      files: Number(b.file_count) || 0, bytes: Number(b.bytes) || 0,
+      manifest: verdict.manifest, targetEnv: b.target_env || 'staging1',
+      submittedBy: ctx.actor.id,
+    });
+    json(ctx.res, 201, { submission: sub, status_vi: HANDOFF_STATUS_VI.in_review });
+  }));
+
+  /** 4. Hàng chờ duyệt — chỉ người có quyền duyệt. */
+  route('GET', '/api/submissions/pending', requirePerm('release.publish', async (ctx) => {
+    json(ctx.res, 200, { items: await portal.pendingSubmissions() });
+  }));
+
+  /**
+   * 5. Duyệt hoặc từ chối.
+   *
+   * `canApproveSubmission` tái dùng `can()` — không định nghĩa lại luật. Hai
+   * luật riêng của bàn giao (không tự duyệt bản mình nộp, AI không duyệt) nằm
+   * trong hàm thuần đó và có test riêng.
+   */
+  route('POST', '/api/submissions/:id/decide', auth(async (ctx) => {
+    const b = await readJson(ctx.req);
+    const decision = String(b.decision || '');
+    if (!['approved', 'rejected'].includes(decision)) {
+      throw new HttpError(400, 'bad_decision', 'Quyết định phải là "approved" hoặc "rejected".');
+    }
+    const sub = await portal.getHandoff(ctx.params.id);
+    const check = canApproveSubmission({ actor: ctx.actor, submission: sub, can });
+    if (!check.ok) {
+      throw new HttpError(403, `denied:${check.reason}`,
+        HANDOFF_REASON_VI[check.reason] || check.message || 'Không có quyền duyệt.');
+    }
+    const decided = await portal.decideHandoff({
+      handoffId: sub.id, decision, decidedBy: ctx.actor.id,
+    });
+    json(ctx.res, 200, {
+      submission: decided,
+      status_vi: HANDOFF_STATUS_VI[decided.status],
+      // Nói rõ hệ quả để người duyệt biết mình vừa làm gì.
+      note: decision === 'approved'
+        ? `Đã duyệt. Phiên bản ${decided.version} trở thành bản hiện tại của Staging 1.`
+        : `Đã từ chối. Phiên bản vẫn là bản cũ; studio cần nộp lại.`,
+    });
+  }));
 
   /* ------------------------------ OAuth GitHub ------------------------------ */
   const oauth = oauthConfig(env);

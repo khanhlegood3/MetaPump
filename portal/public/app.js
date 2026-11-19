@@ -596,14 +596,26 @@ function renderGates() {
 
 /* ------------------------------------------------------------- playground */
 
+/**
+ * Danh mục game trong playground.
+ *
+ * `hasSource` quyết định có nút tải gói hay không. Phải KHỚP với
+ * `GAME_CATALOG` phía server — nếu client hiện nút cho game mà server chưa có
+ * engine, người dùng bấm vào sẽ nhận 409 và tưởng hệ thống hỏng.
+ *
+ * `version` bám theo bản đã duyệt trên portal, không phải bản studio tự khai.
+ */
 const GAMES = [
-  { id: 'neon_drift', name: 'Neon Drift', studio: 'Linh Games', version: 'v1.5.0', stars: '4.06', playable: true, icon: '◈' },
+  { id: 'neon_drift', name: 'Neon Drift', studio: 'Linh Games', version: 'v1.0', stars: '4.06', playable: true, hasSource: true, icon: '◈' },
   { id: 'bubble_tactics', name: 'Bubble Tactics', studio: '—', version: 'v2.1.0', stars: '4.32', icon: '◉' },
   { id: 'paper_kingdom', name: 'Paper Kingdom', studio: '—', version: 'v0.9.4', stars: '3.74', icon: '▤' },
   { id: 'rush_hour_9', name: 'Rush Hour 9', studio: '—', version: 'v3.0.1', stars: '4.51', icon: '⬢' },
   { id: 'tile_zen', name: 'Tile Zen', studio: '—', version: 'v1.2.3', stars: '4.18', icon: '▦' },
   { id: 'mecha_brawl', name: 'Mecha Brawl', studio: '—', version: 'v0.4.0', stars: '3.12', icon: '✖' },
 ];
+
+/** Game hiện có source để bàn giao cho studio. */
+const HANDOFF_GAMES = GAMES.filter((g) => g.hasSource);
 
 let drift = null;
 
@@ -615,8 +627,49 @@ function renderGames() {
         <div class="game-nm">${esc(g.name)}</div>
         <div class="game-meta">${esc(g.version)} · ★${esc(g.stars)}${g.studio !== '—' ? ` · ${esc(g.studio)}` : ''}</div>
       </div>
+      ${g.hasSource
+    ? '<button class="btn sm dl" data-game="' + esc(g.id) + '" title="Tải gói source để bàn giao cho studio">⤓ Tải</button>'
+    : ''}
       <span class="badge ${g.playable ? 'ok' : ''}">${g.playable ? 'chơi' : 'khung'}</span>
     </div>`).join('');
+
+  // Nút tải: gọi route CÓ KIỂM QUYỀN. Không dùng thẻ <a href> trần vì cần biết
+  // lỗi (401/409) để báo cho người dùng thay vì tải về một trang lỗi.
+  $$('#game-list .dl').forEach((btn) => {
+    btn.addEventListener('click', async (e) => {
+      e.stopPropagation();          // đừng kích hoạt cả hàng
+      const id = btn.dataset.game;
+      btn.disabled = true;
+      const old = btn.textContent;
+      btn.textContent = '…';
+      try {
+        // Phiên đi qua COOKIE (`mp_session`, HttpOnly) — không có `state.session`.
+        // `credentials: 'same-origin'` là bắt buộc, thiếu nó là 401 dù đã đăng nhập.
+        const r = await fetch(`/api/games/${encodeURIComponent(id)}/source`, {
+          credentials: 'same-origin',
+        });
+        if (!r.ok) {
+          const j = await r.json().catch(() => ({}));
+          throw new Error(j.message || `Không tải được (${r.status})`);
+        }
+        const blob = await r.blob();
+        const name = (r.headers.get('content-disposition') || '')
+          .match(/filename="([^"]+)"/)?.[1] || `${id}.zip`;
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url; a.download = name;
+        document.body.appendChild(a); a.click(); a.remove();
+        URL.revokeObjectURL(url);
+        toast(`Đã tải ${name}. Gói này là bản nộp nền cho studio.`, 'good');
+        await loadHandoff();
+      } catch (err) {
+        toast(err.message, 'bad');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = old;
+      }
+    });
+  });
 
   $$('#game-list .game-item').forEach((el) => el.addEventListener('click', () => {
     const g = GAMES.find((x) => x.id === el.dataset.game);
@@ -655,6 +708,94 @@ function onGameEvent(e) {
     state.sessions = state.sessions.slice(0, 6);
     renderSessions();
     toast(`Hết lượt — ${e.score} điểm. Đã ghi vào tiến độ.`, 'good');
+  }
+}
+
+/* ------------------------------------------------- bàn giao studio (PO) */
+
+/**
+ * Tải trạng thái bàn giao + hàng chờ duyệt.
+ *
+ * Thẻ chỉ hiện với người có quyền `release.publish` (PO). Người khác không thấy
+ * gì — họ không có việc ở đây, và hiện thẻ rỗng chỉ gây tò mò vô ích.
+ */
+async function loadHandoff() {
+  const card = $('#handoff-card');
+  if (!card) return;
+  if (!can('release.publish')) { card.hidden = true; return; }
+  card.hidden = false;
+
+  const box = $('#handoff-pending');
+  const hist = $('#handoff-history');
+  box.innerHTML = '<p class="small muted">Đang tải…</p>';
+
+  let pending;
+  try {
+    pending = await api('/api/submissions/pending');
+  } catch {
+    card.hidden = true;
+    return;
+  }
+
+  // Phiên bản hiện tại của game đầu tiên có engine — đây là thứ PO cần thấy
+  // ngay: "staging đang ở bản nào".
+  const game = HANDOFF_GAMES[0];
+  let hf = null;
+  try { hf = await api(`/api/games/${game.id}/handoff`); } catch { hf = null; }
+  if (hf) $('#handoff-version').textContent = `v${hf.current_version}`;
+
+  const items = Array.isArray(pending.items) ? pending.items : [];
+  if (!items.length) {
+    box.innerHTML = `<p class="small muted">Không có bản nộp nào đang chờ.
+      Studio nộp bản 2.0 qua <span class="mono">POST /api/games/${esc(game.id)}/submissions</span>.</p>`;
+  } else {
+    box.innerHTML = items.map((s) => `
+      <div class="blocker" data-id="${esc(s.id)}">
+        <div class="mark warn">↥</div>
+        <div style="flex:1;min-width:0;">
+          <div class="t">${esc(s.game_name)} · <b>v${esc(s.version)}</b>
+            <span class="tiny muted">nộp ${esc(new Date(s.created_at).toLocaleString('vi-VN'))}</span></div>
+          <div class="d">Nền: <span class="mono">${esc((s.base_sha256 || '').slice(0, 12))}…</span>
+            · đích: <b>${esc(s.target_env === 'staging1' ? 'Staging 1' : s.target_env || '—')}</b>
+            · ${esc(s.file_count)} tệp</div>
+          <div class="row" style="gap:8px;margin-top:9px;">
+            <button class="btn sm primary approve">Duyệt lên Staging 1</button>
+            <button class="btn sm danger reject">Từ chối</button>
+          </div>
+        </div>
+      </div>`).join('');
+
+    box.querySelectorAll('.blocker').forEach((row) => {
+      const id = row.dataset.id;
+      const act = async (decision, btn) => {
+        btn.disabled = true;
+        try {
+          const r = await api(`/api/submissions/${id}/decide`, {
+            method: 'POST', body: { decision },
+          });
+          toast(r.note || 'Đã ghi quyết định.', decision === 'approved' ? 'good' : '');
+          await loadHandoff();
+        } catch (err) {
+          toast(err.message, 'bad');
+          btn.disabled = false;
+        }
+      };
+      row.querySelector('.approve')?.addEventListener('click', (e) => act('approved', e.target));
+      row.querySelector('.reject')?.addEventListener('click', (e) => act('rejected', e.target));
+    });
+  }
+
+  if (hf && hf.history?.length) {
+    hist.innerHTML = '<div class="eyebrow" style="margin-bottom:6px;">Lịch sử bàn giao</div>'
+      + hf.history.map((h) => `
+        <div class="row" style="justify-content:space-between;padding:3px 0;">
+          <span><span class="mono">v${esc(h.version)}</span> ·
+            ${h.kind === 'issued' ? 'portal ban hành' : 'studio nộp'} ·
+            ${esc(h.status === 'approved' ? 'đã duyệt' : h.status === 'rejected' ? 'bị từ chối' : 'chờ duyệt')}</span>
+          <span>${esc(new Date(h.created_at).toLocaleDateString('vi-VN'))}</span>
+        </div>`).join('');
+  } else {
+    hist.innerHTML = '';
   }
 }
 
@@ -911,7 +1052,7 @@ function showView(name) {
     else b.removeAttribute('aria-current');
   });
   if (name === 'dossier') { loadDossier(); wireDossier(); }
-  if (name === 'play') { mountPlay(); renderGames(); renderSessions(); }
+  if (name === 'play') { mountPlay(); renderGames(); renderSessions(); loadHandoff(); }
   if (name === 'access') { renderAccess(); loadPending(); }
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }

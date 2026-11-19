@@ -12,6 +12,7 @@
 import crypto from 'node:crypto';
 
 import { SqliteDatabase } from './sql.mjs';
+import { compareVersion } from './game-handoff.mjs';
 
 const DDL = `
 CREATE TABLE IF NOT EXISTS members (
@@ -31,6 +32,32 @@ CREATE TABLE IF NOT EXISTS members (
   approved_by TEXT,
   approved_at TEXT
 );
+-- BÀN GIAO STUDIO: một dòng = một gói đã bàn giao hoặc một bản nộp lại.
+--
+-- Tách bảng riêng thay vì nhét vào bảng issues: bàn giao có vòng đời riêng
+-- (ban hành, nộp, duyệt) và có trường không liên quan tới issue (sha256,
+-- base_sha256, môi trường đích). Nhét chung sẽ khiến mọi truy vấn issue phải
+-- lọc WHERE kind = 'handoff', và chỗ nào quên lọc là bug.
+CREATE TABLE IF NOT EXISTS game_handoffs (
+  handoff_id   TEXT PRIMARY KEY,
+  game_id      TEXT NOT NULL,
+  game_name    TEXT NOT NULL,
+  version      TEXT NOT NULL,
+  kind         TEXT NOT NULL CHECK (kind IN ('issued','submission')),
+  sha256       TEXT,
+  base_sha256  TEXT,
+  file_count   INTEGER NOT NULL DEFAULT 0,
+  bytes        INTEGER NOT NULL DEFAULT 0,
+  manifest     TEXT NOT NULL DEFAULT '{}',
+  target_env   TEXT,
+  status       TEXT NOT NULL DEFAULT 'in_review',
+  submitted_by TEXT,
+  decided_by   TEXT,
+  decided_at   TEXT,
+  created_at   TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS game_handoffs_game ON game_handoffs (game_id, created_at);
+
 CREATE TABLE IF NOT EXISTS issues (
   issue_key    TEXT PRIMARY KEY,
   type         TEXT NOT NULL CHECK (type IN ('feature','bug','chore')),
@@ -261,6 +288,104 @@ export class Portal {
     return this.getMember(memberId);
   }
 
+  /* ------------------------------------------------------- bàn giao game */
+
+  /**
+   * Ghi một gói ĐÃ bàn giao (portal → studio). Bất biến: `kind='issued'`.
+   *
+   * Không cho ghi đè: nếu cùng game+version đã ban hành, trả bản cũ. Studio đã
+   * tải bản kia rồi; ban hành lại cùng số phiên bản với nội dung khác sẽ khiến
+   * `base_sha256` của họ không khớp và họ không hiểu vì sao.
+   */
+  async recordHandoff({ gameId, gameName, version, sha256, files, bytes, manifest }) {
+    const existing = await this.db.get(
+      `SELECT * FROM game_handoffs WHERE game_id = ? AND version = ? AND kind = 'issued'`,
+      gameId, version);
+    if (existing) return toHandoff(existing);
+    const id = `hof_${sha(`${gameId}:${version}:${sha256}`).slice(0, 12)}`;
+    await this.db.run(
+      `INSERT INTO game_handoffs
+         (handoff_id, game_id, game_name, version, kind, sha256, file_count, bytes, manifest, target_env, status, created_at)
+       VALUES (?,?,?,?,?,?,?,?,?,?,?,?)`,
+      id, gameId, gameName, version, 'issued', sha256, files, bytes,
+      JSON.stringify(manifest), 'staging1', 'approved', now());
+    return this.getHandoff(id);
+  }
+
+  async getHandoff(id) {
+    const r = await this.db.get('SELECT * FROM game_handoffs WHERE handoff_id = ?', id);
+    return r ? toHandoff(r) : null;
+  }
+
+  /** Gói đã bàn giao gần nhất của một game — chính là `base_sha256` hợp lệ. */
+  async latestIssuedHandoff(gameId) {
+    const r = await this.db.get(
+      `SELECT * FROM game_handoffs WHERE game_id = ? AND kind = 'issued'
+       ORDER BY created_at DESC LIMIT 1`, gameId);
+    return r ? toHandoff(r) : null;
+  }
+
+  /** Phiên bản mới nhất đã duyệt (issued hoặc submission approved) của game. */
+  async currentVersion(gameId) {
+    const rows = await this.db.all(
+      `SELECT version FROM game_handoffs WHERE game_id = ? AND status = 'approved'`,
+      gameId);
+    let best = null;
+    for (const r of rows) {
+      if (best === null || compareVersion(r.version, best) > 0) best = r.version;
+    }
+    return best;
+  }
+
+  async listHandoffs(gameId) {
+    return (await this.db.all(
+      'SELECT * FROM game_handoffs WHERE game_id = ? ORDER BY created_at DESC', gameId,
+    )).map(toHandoff);
+  }
+
+  /** Hàng chờ duyệt — PO thấy. `submitted_by` để UI biết ai nộp. */
+  async pendingSubmissions() {
+    return (await this.db.all(
+      `SELECT * FROM game_handoffs WHERE kind = 'submission' AND status = 'in_review'
+       ORDER BY created_at`)).map(toHandoff);
+  }
+
+  /**
+   * Studio nộp bản 2.0. LUÔN tạo ở trạng thái `in_review`.
+   *
+   * Không có tham số `status` — duyệt là hành động riêng, qua `decideHandoff`.
+   * Nếu hàm này nhận `status`, sẽ có ngày ai đó truyền 'approved' từ route và
+   * toàn bộ cơ chế duyệt thành hình thức.
+   */
+  async createSubmission({
+    gameId, gameName, version, sha256, baseSha256, files, bytes, manifest,
+    targetEnv = 'staging1', submittedBy,
+  }) {
+    const id = `sub_${sha(`${gameId}:${version}:${submittedBy}:${now()}`).slice(0, 12)}`;
+    // `manifest` phải là CHUỖI: SQLite/Postgres chỉ nhận kiểu vô hướng, truyền
+    // object thẳng vào sẽ ném "cannot be bound to parameter". `JSON.stringify`
+    // nằm ở đây chứ không ở tầng route, để không route nào quên.
+    await this.db.run(
+      `INSERT INTO game_handoffs
+         (handoff_id, game_id, game_name, version, kind, sha256, base_sha256, file_count,
+          bytes, manifest, target_env, status, submitted_by, created_at)
+       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+      id, gameId, gameName, version, 'submission', sha256, baseSha256, Number(files) || 0,
+      Number(bytes) || 0, JSON.stringify(manifest || {}), targetEnv, 'in_review', submittedBy, now());
+    return this.getHandoff(id);
+  }
+
+  /** Ghi quyết định duyệt/từ chối. Tầng route đã kiểm quyền trước khi gọi. */
+  async decideHandoff({ handoffId, decision, decidedBy }) {
+    if (!['approved', 'rejected'].includes(decision)) {
+      throw new Error(`Quyết định "${decision}" không hợp lệ.`);
+    }
+    await this.db.run(
+      `UPDATE game_handoffs SET status = ?, decided_by = ?, decided_at = ? WHERE handoff_id = ?`,
+      decision, decidedBy, now(), handoffId);
+    return this.getHandoff(handoffId);
+  }
+
   /* -------------------------------------------------------------- issues */
 
   async nextKey(prefix = 'MP') {
@@ -452,6 +577,18 @@ function toActor(r) {
     picture: r.picture || null,
     approved_by: r.approved_by || null,
     approved_at: r.approved_at || null,
+  };
+}
+
+function toHandoff(r) {
+  return {
+    id: r.handoff_id, game_id: r.game_id, game_name: r.game_name, version: r.version,
+    kind: r.kind, sha256: r.sha256 || null, base_sha256: r.base_sha256 || null,
+    file_count: Number(r.file_count) || 0, bytes: Number(r.bytes) || 0,
+    manifest: safeJson(r.manifest, {}), target_env: r.target_env || null,
+    status: r.status, submitted_by: r.submitted_by || null,
+    decided_by: r.decided_by || null, decided_at: r.decided_at || null,
+    created_at: r.created_at,
   };
 }
 
