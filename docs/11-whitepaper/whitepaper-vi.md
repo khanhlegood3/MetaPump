@@ -7,7 +7,7 @@
 ---
 
 > ### Một câu
-> **MetaPump là nền tảng phân phối game web đầu tiên định giá và tài trợ ở cấp độ *phiên bản*.**
+> **MetaPump là nền tảng đầu tiên định giá và tài trợ game ở cấp độ phiên bản.**
 > Người chơi chấm điểm từng bản cập nhật, cộng đồng tài trợ từng bản cập nhật, và tiền chỉ được giải ngân
 > khi bản cập nhật đó chứng minh được chất lượng bằng giờ chơi thật.
 
@@ -57,14 +57,119 @@ ngành công nghiệp game vận hành bằng *bản cập nhật*, nhưng mọi
 
 ### 1.2 Ba thất bại đã được chứng minh bằng số liệu
 
-| Mô hình | Cách làm | Kết quả công khai |
+| Mô hình | Cách làm | Kết quả công khai (năm đo được) |
 |---|---|---|
-| **Portal game** (Poki, BSMNT.fun) | Xếp hạng theo *game*, "most plays" không có proof | Studio cải thiện không được trả thêm; bảng xếp hạng farm được |
-| **Launchpad không gate** (pump.fun, Virtuals) | Mở vốn cho bất kỳ ai, càng sớm càng tốt | Virtuals: **1.233 agent graduate, 85% chết, 6 agent > $1M** |
+| **Portal game** (Poki, BSMNT.fun) | Xếp hạng theo *game*, "most plays" không có proof | Poki **2025**: 625 triệu người chơi, 1 tỷ lượt chơi/tháng, 227 game mới — nhưng **không công bố lượt chơi theo từng bản cập nhật**. Studio sửa 40 lỗi vẫn không được trả thêm, vì không có số nào ghi nhận việc đó |
+| **Launchpad không gate** (pump.fun, Virtuals) | Mở vốn cho bất kỳ ai, càng sớm càng tốt | **pump.fun 2025**: tỷ lệ tốt nghiệp **0,89%** trên 11,6 triệu token. **Virtuals 2026**: 1.232 agent tốt nghiệp, **85% chết hoặc gần chết**, chỉ **6 agent** giao dịch trên $1M |
 | **Social trading** (FOMO) | Tối ưu cho *số lệnh*, không cho chất lượng tài sản | Doanh thu cao ($10,5M/30 ngày) nhưng không tạo ra tài sản tốt hơn |
+
+> **Ba con số trên không phải ước lượng của chúng tôi.** Đó là số công khai, có năm,
+> và mỗi số nằm trong [§12](#12-phụ-lục-bằng-chứng) kèm đường dẫn.
+> Nguyên tắc: **số nào không có năm và nguồn thì không được đưa vào white paper.**
 
 **Điểm chung:** cả ba đều **không trả lời được câu hỏi "bản này có tốt hơn bản trước không?"**
 một cách công khai, có trọng số, và có hệ quả kinh tế.
+
+### 1.2b Giải thích thuật ngữ — cho người không làm ngành game
+
+Mọi thuật ngữ chuyên ngành trong tài liệu này đều được giải thích bằng **một case
+study cụ thể**, không bằng định nghĩa trừu tượng. Mỗi case study kết thúc bằng
+**thế mạnh tương ứng của MetaPump**, và ghi rõ nó nằm ở mục nào.
+
+| Thuật ngữ | Hiểu đơn giản là | Case study (có số, có năm) | MetaPump làm khác gì |
+|---|---|---|---|
+| **Bản cập nhật (version)** | Một lần sửa/thêm nội dung cho game, phát hành lại | Studio Việt sửa 40 lỗi, thêm 12 màn (xem [§1.1](#11-nghịch-lý-của-nhà-phát-triển-game-web)). Trên Poki **2025**, điểm và doanh thu của game **không đổi**, vì portal xếp hạng theo *tựa game* chứ không theo *bản* | Version là **đơn vị của tài sản**: mỗi bản có điểm, doanh thu và vốn riêng ([§2.1](#21-đơn-vị-của-tài-sản-là-phiên-bản-không-phải-tựa-game)) |
+| **Tỷ lệ tốt nghiệp (graduation rate)** | Phần trăm dự án vượt qua được ngưỡng tối thiểu để tồn tại thật | **pump.fun 2025**: **0,89%** trên 11,6 triệu token; **2026**: khoảng **1,15%**. Nghĩa là cứ **100 dự án thì 99 không qua nổi ngưỡng** | Có **cổng trước khi mở vốn**: dự án phải chứng minh bằng giờ chơi thật rồi mới được huy động ([§2.3](#23-kết-quả-kỳ-vọng), §9) |
+| **Bonding curve** | Đường cong giá: mua càng nhiều thì giá càng cao, theo công thức cố định, không cần người bán | **pump.fun**: giá tăng theo đường cong đến ~85 SOL (~$69.000) thì "tốt nghiệp" sang sàn mở. Cơ chế này **không tự lọc chất lượng** — 0,89% qua được, và trong số qua được, **84,1%** tụt còn dưới 1/3 giá trong 20 phút (nghiên cứu 41.470 token, 2026) | Đường cong **gắn với chất lượng bản cập nhật**: giá chỉ mở khi bản đó có giờ chơi thật được kiểm ([§7](#7-kinh-tế-đơn-vị)) |
+| **Ký quỹ theo mốc (escrow + milestone)** | Tiền được giữ bởi bên thứ ba, chỉ trả khi giao đúng từng phần | Mô hình phổ biến trong đầu tư game: trả theo milestone. Nhưng milestone **do người tài trợ tự đánh giá**, và không ai kiểm được "bản này có tốt hơn bản trước" | Mốc **do dữ liệu chấm**: giờ chơi, retention, crash ([ADR-0016](../08-adr/)), không do người tài trợ tự chấm |
+| **VPH (giờ chơi thật/người/tuần)** | Mỗi người chơi thật bỏ ra bao nhiêu giờ mỗi tuần | Đây là thứ Poki **không công bố theo bản**. Trong whitepaper này VPH là đơn vị tính doanh thu: **~$0,65 chi phí cho mỗi 1.000 VPH** (§6.2) | VPH là **đơn vị đo và đơn vị trả tiền** cùng lúc. Xem [§6.2](#62-kinh-tế-đơn-vị-base-scenario) |
+| **PoPW (Proof of Play Work)** | Bằng chứng rằng người chơi đã chơi thật, không phải bot | Bot bơm số là lý do **0,52%** tốt nghiệp ở nhóm ví tạo nhiều token nhất (138.885 token, chỉ 729 qua; Arkham 2025). Số ảo làm mọi mô hình thưởng thành vô nghĩa | Thưởng **chỉ** dựa trên PoPW; có phí thoát sớm 4% khiến bot mua-bán vòng tròn **lỗ −8,92%** (mô phỏng S1) |
+| **Retention D1 / D7** | D1 = bao nhiêu % người quay lại ngày hôm sau; D7 = sau 7 ngày | **pump.fun 2025**: **75%** token chết trong ngày đầu, **93%** chết trong tháng đầu. Con số này cho thấy *phần lớn thứ được tạo ra không ai dùng lại* | Mục tiêu P0: **D7 ≥ 20%** (§8) — công bố như mục tiêu, **không** như cam kết ([§11](#11-điều-chúng-tôi-không-hứa)) |
+
+**Cách đọc bảng này:** cột cuối trả lời câu "vậy MetaPump có gì khác?". Nếu một
+dòng không có câu trả lời cụ thể, dòng đó không nên có trong tài liệu.
+
+**Bốn chữ viết tắt xuất hiện nhiều nhất, hiểu trong một câu:**
+
+| Viết tắt | Nghĩa đầy đủ | Hiểu trong một câu |
+|---|---|---|
+| **VPH** | View-Play-Hour, *giờ chơi thật mỗi người mỗi tuần* | Người chơi bỏ ra bao nhiêu giờ thật; đây là đơn vị đo **và** đơn vị trả tiền của MetaPump |
+| **PoPW** | Proof of Play Work, *bằng chứng chơi thật* | Bằng chứng người chơi là người thật chứ không phải bot; không có nó thì mọi phần thưởng đều bị farm |
+| **D1 / D7** | Day 1 / Day 7 retention | Bao nhiêu % người chơi quay lại vào ngày hôm sau (D1) hoặc sau 7 ngày (D7) |
+| **eCPM** | Effective Cost Per Mille | Số tiền quảng cáo thu được cho mỗi 1.000 lượt hiển thị |
+
+### 1.2c Mọi con số trong tài liệu này được đo thế nào
+
+Nguyên tắc: **mỗi số phải trả lời được ba câu** — đo năm nào, trên mẫu nào, và
+lấy trung bình theo cách nào. Số nào không trả lời được thì bị bỏ, không bị ước lượng.
+
+| Số | Đo năm | Mẫu | Lấy trung bình kiểu gì |
+|---|---|---|---|
+| pump.fun **0,89%** tốt nghiệp | 2025 (cả năm) | 11,6 triệu token tạo mới | Tổng số token tốt nghiệp ÷ tổng số token tạo trong năm — **không** phải trung bình của các tháng |
+| pump.fun **~1,15%** tốt nghiệp | 2026 (đầu năm) | Toàn bộ token tạo mới | Cùng công thức, cửa sổ 30 ngày |
+| pump.fun **84,1%** tụt dưới 1/3 giá | 2026 | 41.470 token **đã** tốt nghiệp | Đếm token có giá sau 20 phút < 1/3 giá lúc tốt nghiệp ÷ 41.470 |
+| Virtuals **85% chết** | 10/2026 | 1.232 agent **đã** tốt nghiệp (census registry Base) | Đếm agent không còn giao dịch đáng kể ÷ 1.232. **Mẫu số không phải** "18.000+ agent" mà Virtuals quảng cáo — đó là số prototype nhiều chuỗi, khác đơn vị đo |
+| Poki **625 triệu người chơi** | 2025 | Toàn hệ Poki | Số người chơi **duy nhất** trong năm, cộng dồn — không phải MAU. MAU tự công bố là 100 triệu; phân tích độc lập đặt ~30 triệu |
+| Poki **1 tỷ lượt chơi** | riêng tháng 6/2025 | Toàn hệ Poki | Tổng game session trong **một** tháng, không nhân lên thành năm |
+| MetaPump **~$0,65 / 1.000 VPH** | dự phóng base | Kịch bản base (§6.2) | Chi phí hạ tầng ÷ VPH dự phóng. Đây là **dự phóng**, không phải số đo — và được ghi rõ là dự phóng |
+
+> **Chỗ dễ hiểu sai nhất:** "85% chết" của Virtuals không nói 85% *ý tưởng* thất bại.
+> Nó nói 85% trong số **đã qua cổng** thất bại. Tỷ lệ trên toàn bộ dự án tạo ra còn
+> thấp hơn nhiều. Đây chính là lập luận cho việc **cổng phải đặt trước khi mở vốn**.
+
+### 1.2d Ba case study — chỗ MetaPump khác biệt
+
+Ba câu chuyện dưới đây đều dùng **số công khai có năm**, và mỗi câu kết bằng
+**đúng một thế mạnh** của MetaPump. Không câu nào kết bằng "chúng tôi tốt hơn"
+chung chung — vì câu đó không kiểm được.
+
+#### Case 1 — Poki: nền tảng phân phối lớn nhất, nhưng không đo được *bản cập nhật*
+
+**Số liệu (2025):** Poki đón **625 triệu người chơi**, đạt **1 tỷ lượt chơi trong
+một tháng** (6/2025), thêm **227 game mới**, đội từ 50 lên 65 người.
+
+**Nghịch lý:** với 1 tỷ lượt chơi mỗi tháng, Poki **vẫn không công bố** một con số
+duy nhất mà studio cần nhất: *"bản cập nhật này được chơi nhiều hơn bản trước bao
+nhiêu?"* Bảng xếp hạng là theo **tựa game**, không theo **bản**.
+
+**Hệ quả với studio:** họ sửa 40 lỗi, thêm 12 màn, và **không có con số nào đổi**.
+Không phải vì Poki tệ — Poki trả 100% doanh thu cho traffic tự mang, và chia 50/50
+khi Poki mang traffic. Nhưng "chất lượng bản mới" không phải thứ họ đo.
+
+**Thế mạnh MetaPump:** **đo ở cấp bản cập nhật**, không ở cấp tựa game. Đó là toàn
+bộ §2. Không có thế mạnh nào khác trong tài liệu này đứng độc lập được — nếu
+không đo được theo bản thì không định giá được theo bản.
+
+#### Case 2 — pump.fun: mở vốn cho tất cả, và 99% không qua nổi
+
+**Số liệu (2025–2026):** tỷ lệ tốt nghiệp **0,89%** trong năm 2025 (11,6 triệu
+token); đầu 2026 khoảng **1,15%**. Ngưỡng tốt nghiệp là **~85 SOL** (khoảng
+$69.000 theo giá lúc đó), không phải mốc $69k cố định như nhiều bài viết nói.
+
+**Con số ít ai nhắc:** trong **41.470 token đã tốt nghiệp**, **84,1%** tụt còn dưới
+**một phần ba** giá trong vòng **20 phút** sau khi chuyển sàn (nghiên cứu 2026).
+Nghĩa là: *qua được cổng không có nghĩa là sống.*
+
+**Thế mạnh MetaPump:** **cổng trước khi mở vốn**, không phải sau. Một bản cập nhật
+phải có giờ chơi thật rồi mới được huy động. Và điều kiện "qua cổng" của chúng
+tôi là **chất lượng đo được**, không phải **vốn đổ vào đủ nhiều** — hai thứ rất
+khác nhau, và sự khác nhau đó chính là lý do 84,1% kia tồn tại.
+
+#### Case 3 — Virtuals: thêm hạ tầng không cứu được chất lượng
+
+**Số liệu (10/2026):** **1.232** agent đã tốt nghiệp; **85%** chết hoặc gần chết;
+chỉ **6** agent còn giao dịch trên $1M trong 30 ngày.
+
+Virtuals đã thêm nhiều hạ tầng (ACP, EconomyOS, x402) để cải thiện chất lượng.
+Tỷ lệ sống **không cải thiện tương ứng**.
+
+**Thế mạnh MetaPump:** **cổng là điều kiện, không phải tính năng.** Chúng tôi
+không bán hạ tầng cho dự án yếu — chúng tôi **không mở vốn** cho dự án chưa qua
+cổng. Đây là lý do §9 tồn tại (rủi ro & cách tự khoá tay), và lý do chúng tôi cam
+kết **không mở bond trước khi có 500 người chơi/tuần** — đúng điểm chết của Virtuals.
+
+> **Điều ba case này KHÔNG chứng minh:** rằng MetaPump sẽ thành công. Chúng chỉ
+> chứng minh **khoảng trống là thật** và **có số đo**. Xem [§11](#11-điều-chúng-tôi-không-hứa).
 
 ### 1.3 Câu hỏi mà thị trường chưa có sản phẩm nào trả lời
 
@@ -116,7 +221,7 @@ Mỗi version có **bốn thứ riêng biệt**:
 **② Play-gate on-chain** — không chơi thì không được mua
 
 - Điều kiện mua token của một version nằm **trong smart contract**, không ở giao diện.
-- Kèm giới hạn mỗi epoch: một ví tối đa 5% lượng bán trong 10 phút.
+- Kèm giới hạn mỗi **epoch** (một chu kỳ thanh toán, ở đây là 24 giờ): một ví tối đa 5% lượng bán trong 10 phút.
 
 *Cơ chế kinh tế:* bot sniper không thể vào trước vì **chưa có "dấu chân chơi"**. Muốn có, phải chơi thật.
 
@@ -164,7 +269,8 @@ Ba lớp sản phẩm:
 Chi tiết so sánh 6 mô hình: [`competitive-reference §6`](../01-requirements/competitive-reference.md#6-ba-đối-thủ-năm-2026--ai-có-version-ai-không).
 
 **(b) Vì cái sai đã có bằng chứng.** Virtuals thêm hạ tầng (ACP, EconomyOS, x402) để cứu chất lượng.
-Kết quả: 1.233 agent graduate, **85% chết**, 6 agent > $1M. Hạ tầng không thay được cổng.
+Kết quả (đo tháng 10/2026): 1.232 agent tốt nghiệp, **85% chết hoặc gần chết**, chỉ **6 agent**
+giao dịch trên $1M trong 30 ngày. Hạ tầng không thay được cổng.
 
 **(c) Vì nó tạo ra dữ liệu không ai có.** Mỗi version tạo ra một vector (điểm, VPH, retention, crash, D7).
 Theo thời gian, đây là **bộ dữ liệu về "cái gì làm game tốt hơn"** — có giá trị độc lập với sản phẩm.
@@ -227,7 +333,7 @@ tài liệu lệch với code (`scripts/check_*.py`).
 |---|---|---|
 | Web | Next.js 14 | SEO cho discovery + preview per PR |
 | API | NestJS + PostgreSQL 16 | Modular monolith đủ cho 12 sprint; tách sau khi cần |
-| Telemetry | Valkey Streams + ClickHouse | 90% traffic là telemetry ⇒ tách khỏi API |
+| **Telemetry** (số đo tự động gửi từ game về: giờ chơi, crash, màn bị bỏ) | Valkey Streams + ClickHouse | 90% traffic là telemetry ⇒ tách khỏi API |
 | On-chain | Anchor 0.32.x, 4 program | Tách theo vòng đời tiền (registry/curve/escrow/rewards) |
 | Indexer | Rust | 1k+ tx/s, không GIL |
 
@@ -277,7 +383,7 @@ Chi tiết đầy đủ: [C4 model](../10-architecture/c4-model.md) · [Roadmap 
 |---|---|---|---|
 | T1 | **Đối thủ lớn copy** (Poki, B3 thêm rating theo version) | **Cao** | Lợi thế không nằm ở feature mà ở **dữ liệu tích luỹ** + quan hệ studio. Đi trước 12 tháng |
 | T2 | **Quy định VN siết token** | **Cao** | Fallback đã thiết kế: bỏ bond → revenue-share off-chain. Sản phẩm vẫn sống |
-| T3 | **Bot tinh vi lách PoPW** | Cao | Nhiều tín hiệu độc lập + human sampling 0.5% + payout delay 7 ngày + clawback |
+| T3 | **Bot tinh vi lách PoPW** | Cao | Nhiều tín hiệu độc lập + lấy mẫu người thật 0,5% + trả tiền chậm 7 ngày + **clawback** (thu hồi lại tiền đã trả nếu phát hiện gian lận) |
 | T4 | **Vụ rug pull lớn làm mất niềm tin toàn ngành** | Trung bình | Escrow + milestone + không hứa lợi nhuận. Nhưng **không kiểm soát được** thị trường |
 | T5 | **Studio tốt nhất bị Poki độc quyền** | Trung bình | Không bắt exclusive; cạnh tranh bằng dữ liệu + vốn theo version |
 | T6 | **Không ai dùng bond** vì quá phức tạp | Trung bình | Onboard bằng "sponsor một version" thay vì "đầu tư"; copy đơn giản hoá |
@@ -358,7 +464,7 @@ Chúng tôi đứng trên vai người khác, và nói rõ:
 | VPH/tuần (base) | 120.000 |
 | Hạ tầng/tháng | ~$1.230 |
 | **Chi phí / 1.000 VPH** | **~$0,65** |
-| Doanh thu ads / 1.000 VPH | ~$2,40 (eCPM $3, 8 phút/session) |
+| Doanh thu ads / 1.000 VPH | ~$2,40 (**eCPM** $3 — giá trả cho mỗi 1.000 lượt hiển thị quảng cáo; giả định 8 phút mỗi phiên) |
 | **Biên gộp** | **~73%** |
 
 Ba kịch bản đầy đủ (pessimistic / base / optimistic): [`waf-review §5.1`](../06-nfr/waf-review.md).
@@ -429,7 +535,7 @@ Kiểm tra 1.000 kịch bản ngẫu nhiên: không arbitrage, giá đơn điệ
 | **S6–S7** | **Curve program, escrow, indexer** | **3 bond trên devnet, escrow giải ngân** |
 | S8 | Graduation, refund, season engine | 1 bond graduate thành công |
 | S9 | Claim, payout, transparency | Người chơi nhận thưởng thật |
-| S10 | Sybil v2, dispute, A/B | BotShare < 8% đo được |
+| S10 | **Sybil** v2 (một người tạo nhiều danh tính giả để farm thưởng), dispute, A/B | BotShare < 8% đo được |
 | S11 | Hardening, load test, audit | 10 drill pass, audit không Critical |
 | S12 | GA Phase 1 + buffer | 40k VPH/tuần |
 
@@ -563,7 +669,13 @@ Mỗi tuyên bố trong white paper này có một artifact kiểm chứng đư�
 | Tuyên bố | Bằng chứng | Đường dẫn |
 |---|---|---|
 | Không ai làm version làm đơn vị | Bảng 6 mô hình | [`competitive-reference §6`](../01-requirements/competitive-reference.md#6-ba-đối-thủ-năm-2026--ai-có-version-ai-không) |
-| Virtuals 85% chết | Nguồn công khai 2026 | cùng mục trên, §6.3 |
+| Virtuals 1.232 agent, 85% chết, 6 agent > $1M | Census 10/2026 | `ownyourmind.ai/projects/virtuals` — registry census, không phải số tự công bố |
+| pump.fun tốt nghiệp 0,89% (2025), ~1,15% (2026) | Dune/The Block 2025–2026 | `solanacompass.com`, `cryptopolitan.com` (2/2026) |
+| 84,1% token tốt nghiệp tụt dưới 1/3 giá trong 20 phút | Nghiên cứu 41.470 token, 2026 | `pegasus.botdoctor.dev/guides/pump-fun-graduation-rate` |
+| Ngưỡng tốt nghiệp pump.fun là ~85 SOL, không phải $69k | Phân tích on-chain 776.306 token, 7/2026 | `trader.scorplabs.online` |
+| Arkham: 0,52% tốt nghiệp ở nhóm ví tạo nhiều nhất (2025) | 138.885 token, 729 tốt nghiệp | `medium.com/@porwalabhay830301` |
+| Poki 2025: 625M người chơi, 1 tỷ lượt/tháng, 227 game mới | Phỏng vấn đồng sáng lập, 2/2026 | `mobidictum.com` · `techfundingnews.com` |
+| Poki: 100M người chơi/tháng, 1.500 tựa, 600+ studio | Số tự công bố của Poki, 2026 | `developers.poki.com` · lưu ý: phân tích độc lập đặt MAU ~30M |
 | Bot round-trip lỗ 8,92% | Mô phỏng S1 | [`sim/RESULTS.md`](../../sim/RESULTS.md) |
 | Curve không arbitrage | 1.000 kịch bản | [`sim/differential_curve_test.py`](../../sim/differential_curve_test.py) |
 | Chi phí $1.230/tháng | Bảng hạ tầng | [`deployment §8`](../10-architecture/deployment.md) |
