@@ -1,0 +1,138 @@
+/* Trang xem tài liệu gửi nhà đầu tư — tối, tối giản, không có gì để bấm nhầm. */
+
+:root {
+  --bg: #0a0d14;
+  --surface: #121926;
+  --line: #20293a;
+  --line-2: #2c3850;
+  --ink: #e8eef9;
+  --ink-2: #b3c0d4;
+  --muted: #7b8aa3;
+  --lime: #b8f24a;
+  --bad: #fb7185;
+  --ok: #4ade80;
+  --mono: ui-monospace, "SF Mono", Menlo, monospace;
+}
+* { box-sizing: border-box; }
+html, body {
+  margin: 0; height: 100%; background: var(--bg); color: var(--ink);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+body {
+  background-image:
+    radial-gradient(1100px 500px at 50% -10%, rgba(56,214,240,.10), transparent 70%),
+    linear-gradient(rgba(56,214,240,.02) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(56,214,240,.02) 1px, transparent 1px);
+  background-size: auto, 44px 44px, 44px 44px;
+}
+.app { min-height: 100%; display: flex; }
+
+/* ------------------------------------------------------------- cổng vào */
+
+.gate {
+  margin: auto; width: min(480px, 92vw); padding: 40px 0 60px;
+}
+.brand {
+  display: flex; align-items: center; gap: 9px;
+  font-weight: 700; font-size: 17px; letter-spacing: -.01em;
+  justify-content: center; margin-bottom: 22px;
+}
+.brand .dot {
+  width: 9px; height: 9px; border-radius: 50%; background: var(--lime);
+  box-shadow: 0 0 12px var(--lime);
+}
+.card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 26px 24px;
+  box-shadow: 0 30px 80px -30px rgba(0,0,0,.9);
+}
+.card h1 { margin: 0 0 4px; font-size: 19px; letter-spacing: -.02em; line-height: 1.3; }
+.card .sub { color: var(--ink-2); font-size: 13.5px; margin: 0 0 3px; }
+.card .ver { color: var(--muted); font-family: var(--mono); font-size: 11px; letter-spacing: .07em; text-transform: uppercase; }
+
+.notice {
+  margin: 18px 0 0; padding: 11px 13px;
+  border-left: 2px solid var(--lime);
+  background: rgba(184,242,74,.055);
+  color: var(--ink-2); font-size: 12.5px; line-height: 1.55;
+  border-radius: 0 8px 8px 0;
+}
+
+label { display: block; font-family: var(--mono); font-size: 10.5px; letter-spacing: .13em;
+        text-transform: uppercase; color: var(--muted); margin: 20px 0 7px; }
+input[type="password"], input[type="text"] {
+  width: 100%; padding: 12px 14px; font-size: 15px;
+  background: #0b1017; border: 1px solid var(--line-2); border-radius: 9px;
+  color: var(--ink); letter-spacing: .06em;
+}
+input:focus { outline: none; border-color: var(--lime); box-shadow: 0 0 0 3px rgba(184,242,74,.12); }
+
+button {
+  width: 100%; margin-top: 14px; padding: 12px;
+  background: var(--lime); color: #0a1405; border: 0; border-radius: 9px;
+  font-size: 14.5px; font-weight: 700; cursor: pointer;
+  transition: background .14s, transform .06s;
+}
+button:hover:not(:disabled) { background: #c9ff63; }
+button:active:not(:disabled) { transform: translateY(1px); }
+button:disabled { opacity: .55; cursor: wait; }
+
+.msg { margin-top: 13px; font-size: 13px; line-height: 1.5; min-height: 20px; }
+.msg.bad { color: var(--bad); }
+.msg.ok { color: var(--ok); }
+.hint { color: var(--muted); font-size: 12px; margin-top: 14px; line-height: 1.6; }
+
+.skeleton {
+  height: 16px; border-radius: 6px; margin-bottom: 10px;
+  background: linear-gradient(90deg, #18202f, #1e2839, #18202f);
+  background-size: 200% 100%; animation: sh 1.2s infinite;
+}
+.skeleton.short { width: 55%; }
+@keyframes sh { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+
+/* ---------------------------------------------------------------- viewer */
+
+.viewer { display: flex; flex-direction: column; width: 100%; height: 100vh; }
+.vbar {
+  display: flex; align-items: center; gap: 12px;
+  padding: 9px 16px; border-bottom: 1px solid var(--line);
+  background: rgba(10,13,20,.94); backdrop-filter: blur(10px);
+  flex-shrink: 0; font-size: 12.5px;
+}
+.vbar .name { font-weight: 600; }
+.chip {
+  font-family: var(--mono); font-size: 10.5px; padding: 3px 8px; border-radius: 999px;
+  border: 1px solid var(--line-2); color: var(--ink-2); background: var(--surface);
+  white-space: nowrap; text-transform: uppercase; letter-spacing: .05em;
+}
+.chip.lime { color: var(--lime); border-color: rgba(184,242,74,.4); background: rgba(184,242,74,.08); }
+.chip.bad { color: var(--bad); border-color: rgba(251,113,133,.4); background: rgba(251,113,133,.08); }
+
+.vbody { flex: 1; position: relative; overflow: hidden; background: #1a1d22; }
+.vbody iframe { width: 100%; height: 100%; border: 0; display: block; background: #202327; }
+
+/* Watermark: lớp DOM phủ lên. Chặn chọn/chuột phải nhưng KHÔNG chặn screenshot. */
+.wm {
+  position: absolute; inset: 0; pointer-events: none; z-index: 2;
+  mix-blend-mode: multiply; opacity: .30;
+  background-repeat: repeat;
+}
+.wm-tag {
+  position: absolute; bottom: 10px; right: 14px; z-index: 3;
+  font-family: var(--mono); font-size: 10px; letter-spacing: .04em;
+  color: rgba(255,255,255,.62); background: rgba(10,13,20,.6);
+  padding: 3px 8px; border-radius: 5px; pointer-events: none;
+}
+
+/* In ra thì trang trắng — cách duy nhất khả thi trên web để giảm rò rỉ qua PDF. */
+@media print {
+  body { background: #fff !important; }
+  .viewer, .vbody, .vbar { display: none !important; }
+  body::after {
+    content: "Tài liệu này không hỗ trợ in. Mỗi lượt xem được ghi lại.";
+    display: block; padding: 40px; color: #666; font-size: 13px;
+  }
+}

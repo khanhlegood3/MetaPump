@@ -40,6 +40,12 @@ function asGithubError(err) {
 import { GATES, gateStatus, programmeStatus, gateById } from './lib/gates.mjs';
 import { openPortal } from './lib/store.mjs';
 import { seed } from './lib/seed.mjs';
+import { attachDossier, DOCUMENTS, seedDossierLink, DEFAULT_PASSCODE } from './lib/dossier.mjs';
+import {
+  oauthConfig, authorizeUrl, exchangeCode, fetchViewer, checkOrgMembership,
+  roleOnFirstLogin, validateCallback, REASON_VI, isValidState,
+} from './lib/oauth.mjs';
+const DEFAULT_PASSCODE_HINT = DEFAULT_PASSCODE;
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC = path.join(HERE, 'public');
@@ -86,6 +92,26 @@ export function createPortalServer({ dbPath = ':memory:', doSeed = true, env = p
 
   if (doSeed && portal.db.prepare('SELECT count(*) AS n FROM members').get().n === 0) seed(portal);
 
+  const dossier = attachDossier(portal, { env });
+
+  // Rate limit cho cổng passcode: chống dò mã. Bộ đếm nằm TRONG createPortalServer
+  // (không ở phạm vi module) — đúng bài học từ demo: đặt ngoài thì các instance
+  // trong test ăn quota của nhau.
+  const attempts = new Map();
+  const MAX_ATTEMPTS = 8;
+  const WINDOW_MS = 10 * 60 * 1000;
+  function throttle(key) {
+    const t = Date.now();
+    const rec = attempts.get(key) || { n: 0, reset: t + WINDOW_MS };
+    if (t > rec.reset) { rec.n = 0; rec.reset = t + WINDOW_MS; }
+    rec.n += 1;
+    attempts.set(key, rec);
+    if (rec.n > MAX_ATTEMPTS) {
+      const mins = Math.ceil((rec.reset - t) / 60000);
+      throw new HttpError(429, 'too_many_attempts', `Sai quá ${MAX_ATTEMPTS} lần. Thử lại sau ${mins} phút.`);
+    }
+  }
+
   const routes = [];
   const route = (method, pattern, handler) => {
     const keys = [];
@@ -130,10 +156,101 @@ export function createPortalServer({ dbPath = ':memory:', doSeed = true, env = p
     return serve(ctx, path.join('games', ctx.params.file));
   });
 
+  /* ------------------------------ OAuth GitHub ------------------------------ */
+  const oauth = oauthConfig(env);
+  oauth.status = () => ({ enabled: oauth.enabled, missing: oauth.missing, org: oauth.org });
+  // state dùng một lần, gắn với trình duyệt qua cookie HttpOnly. Bộ nhớ trong
+  // tiến trình là đủ cho một instance; nhiều instance thì cần Redis — đã ghi
+  // trong docs/portal §11.
+  const pendingStates = new Map();
+  const STATE_TTL_MS = 10 * 60 * 1000;
+
+  route('GET', '/auth/github', async ({ res }) => {
+    if (!oauth.enabled) {
+      throw new HttpError(503, 'oauth_disabled',
+        `Đăng nhập GitHub chưa bật. Thiếu: ${oauth.missing.join(', ')}`);
+    }
+    const state = crypto.randomBytes(24).toString('base64url');
+    pendingStates.set(state, Date.now());
+    // Dọn state hết hạn để Map không phình.
+    for (const [k, t] of pendingStates) if (Date.now() - t > STATE_TTL_MS) pendingStates.delete(k);
+
+    res.writeHead(302, {
+      location: authorizeUrl({ config: oauth, state }),
+      'set-cookie': `mp_oauth_state=${state}; HttpOnly; SameSite=Lax; Path=/; Max-Age=600`,
+      'cache-control': 'no-store',
+    });
+    res.end();
+  });
+
+  route('GET', '/auth/github/callback', async ({ req, res, url }) => {
+    if (!oauth.enabled) throw new HttpError(503, 'oauth_disabled', 'Đăng nhập GitHub chưa bật.');
+
+    const check = validateCallback({
+      stateFromQuery: url.searchParams.get('state'),
+      stateFromCookie: cookie(req, 'mp_oauth_state'),
+      code: url.searchParams.get('code'),
+    });
+    if (!check.ok) {
+      return redirectWithError(res, check.reason);
+    }
+    // State dùng MỘT LẦN — xoá trước khi xử lý tiếp.
+    const state = url.searchParams.get('state');
+    if (!pendingStates.has(state)) return redirectWithError(res, 'state_mismatch');
+    pendingStates.delete(state);
+
+    let viewer;
+    let membership;
+    try {
+      const token = await exchangeCode({ config: oauth, code: url.searchParams.get('code'), fetchImpl });
+      viewer = await fetchViewer({ token, fetchImpl });
+      membership = await checkOrgMembership({ token, org: oauth.org, login: viewer.login, fetchImpl });
+    } catch (err) {
+      console.error('[oauth]', err.message);
+      return redirectWithError(res, 'exchange_failed');
+    }
+
+    if (!membership.member) {
+      return redirectWithError(res, membership.reason);
+    }
+
+    // Vai trò LUÔN là thấp nhất khi đăng nhập lần đầu. Không tự cấp po.
+    const role = roleOnFirstLogin();
+    const member = portal.addMember({ name: viewer.name, role, kind: 'human' });
+    portal.db.prepare('UPDATE members SET email = ? WHERE member_id = ?')
+      .run(`github:${viewer.login}`, member.id);
+
+    const session = portal.createSession(member.id);
+    res.writeHead(302, {
+      location: '/?login=ok',
+      'set-cookie': [
+        `mp_session=${session.token}; HttpOnly; SameSite=Lax; Path=/; Max-Age=43200`,
+        'mp_oauth_state=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0',
+      ],
+      'cache-control': 'no-store',
+    });
+    res.end();
+  });
+
+  /** Trạng thái đăng nhập — frontend dùng để chọn giữa OAuth và chọn-thành-viên. */
+  route('GET', '/api/auth/mode', ({ res }) => json(res, 200, {
+    oauth_enabled: oauth.enabled,
+    org: oauth.enabled ? oauth.org : null,
+    missing: oauth.missing,
+    demo_login: env.PORTAL_ALLOW_DEMO_LOGIN === '1' || !oauth.enabled,
+  }));
+
   /* ------------------------------- auth (demo) ------------------------------- */
   route('GET', '/api/members', ({ res }) => json(res, 200, { items: portal.members() }));
 
   route('POST', '/api/login', async ({ req, res }) => {
+    // Chọn-thành-viên là đường DEMO. Khi OAuth đã bật, đường này phải tắt —
+    // nếu để mở, nó chính là lỗ hổng: ai cũng chọn được vai trò `po`.
+    const demoAllowed = env.PORTAL_ALLOW_DEMO_LOGIN === '1' || !oauth.status().enabled;
+    if (!demoAllowed) {
+      throw new HttpError(403, 'demo_login_disabled',
+        'Đăng nhập demo đã tắt. Dùng "Đăng nhập bằng GitHub" ở góc phải.');
+    }
     const b = await readJson(req);
     const m = portal.getMember(String(b.member_id || ''));
     if (!m) throw new HttpError(404, 'not_found', 'Không có thành viên này.');
@@ -403,6 +520,150 @@ export function createPortalServer({ dbPath = ':memory:', doSeed = true, env = p
     json(ctx.res, 201, { signoff: s, gate: gateStatus(g.id, portal.gateResults(g.id), s) });
   }));
 
+  /* ------------------------------- dossier ------------------------------- */
+  // Trang xem tài liệu. KHÔNG nằm trong playground/demo: đây là tài liệu gửi
+  // nhà đầu tư, vào từ menu "Tài liệu dự án" của portal.
+  route('GET', '/doc/:token', (ctx) => serve(ctx, "dossier.html"));
+  route('GET', '/assets/dossier.js', (ctx) => serve(ctx, "dossier.js"));
+  route('GET', '/assets/dossier.css', (ctx) => serve(ctx, "dossier.css"));
+
+  /** Thông tin cổng: cho biết cần gì, KHÔNG tiết lộ nội dung. */
+  route('GET', '/api/doc/:token', ({ res, params }) => {
+    const link = dossier.findByToken(params.token);
+    if (!link) throw new HttpError(404, 'not_found', 'Link không tồn tại hoặc đã bị thu hồi.');
+    const doc = DOCUMENTS.find((d) => d.doc_id === link.doc_id);
+    if (!doc) throw new HttpError(404, 'not_found', 'Không tìm thấy tài liệu.');
+
+    const gate = dossier.evaluate(link, doc, undefined);
+    const body = {
+      requires: gate.ok ? [] : [gate.reason],
+      mode: link.mode,
+      title: doc.title,
+      subtitle: doc.subtitle,
+      version: doc.version,
+      watermark_enabled: !!link.watermark_enabled,
+      notice: dossier.PROTECTION_NOTICE.vi,
+    };
+    if (!['passcode_required', 'public'].includes(gate.reason)) {
+      throw new HttpError(410, gate.reason, 'Tài liệu không còn mở.');
+    }
+    json(res, 200, body);
+  });
+
+  /** Nhập mã. Sai thì 403, quá nhiều lần thì 429. */
+  route('POST', '/api/doc/:token/open', async ({ req, res, params }) => {
+    const link = dossier.findByToken(params.token);
+    if (!link) throw new HttpError(404, 'not_found', 'Link không tồn tại hoặc đã bị thu hồi.');
+    const doc = DOCUMENTS.find((d) => d.doc_id === link.doc_id);
+    if (!doc) throw new HttpError(404, 'not_found', 'Không tìm thấy tài liệu.');
+
+    const ip = clientIp(req);
+    throttle(`${sha256hex(ip)}|${link.link_id}`);
+
+    const b = await readJson(req);
+    const gate = dossier.evaluate(link, doc, String(b.passcode || ''));
+    if (!gate.ok) {
+      dossier.audit('gate.denied', { linkId: link.link_id, ipHash: sha256hex(ip).slice(0, 32), detail: gate.reason });
+      throw new HttpError(403, gate.reason, 'Mã truy cập không đúng.');
+    }
+
+    const meta = dossier.fileMeta(doc);
+    const view = dossier.openView({ link, document: doc, ip, ua: req.headers['user-agent'] || '' });
+    json(res, 200, {
+      ok: true,
+      view_token: view.viewToken,
+      watermark_id: view.watermarkId,
+      watermark_text: dossier.watermarkText({ watermarkId: view.watermarkId, mode: link.mode }),
+      page_count: meta.page_count,
+      filename: doc.filename,
+      title: doc.title,
+      subtitle: doc.subtitle,
+      version: doc.version,
+      sha256: meta.sha256,
+      byte_size: meta.byte_size,
+      download_allowed: !!link.download_allowed,
+      watermark_enabled: !!link.watermark_enabled,
+      file_url: `/api/doc/file/${view.viewToken}`,
+      notice: dossier.PROTECTION_NOTICE.vi,
+    });
+  });
+
+  /** File thật — chỉ phục vụ khi có view token hợp lệ. Không cho cache, không cho nhúng ngoài. */
+  route('GET', '/api/doc/file/:vtoken', ({ res, params }) => {
+    const view = dossier.findByViewToken(params.vtoken);
+    if (!view) throw new HttpError(404, 'not_found', 'Phiên xem không hợp lệ.');
+    if (view.ended_at) throw new HttpError(410, 'view_ended', 'Phiên xem đã kết thúc.');
+    const doc = DOCUMENTS.find((d) => d.doc_id === view.doc_id);
+    if (!doc) throw new HttpError(404, 'not_found', 'Không tìm thấy tài liệu.');
+    const buf = fs.readFileSync(dossier.filePath(doc));
+    res.writeHead(200, {
+      'content-type': doc.mime,
+      'content-length': buf.length,
+      'cache-control': 'no-store, private, max-age=0',
+      'content-disposition': `inline; filename="${doc.filename}"`,
+      'x-content-type-options': 'nosniff',
+      'x-frame-options': 'SAMEORIGIN',
+    });
+    res.end(buf);
+  });
+
+  route('POST', '/api/doc/file/:vtoken/heartbeat', async ({ req, res, params }) => {
+    const view = dossier.findByViewToken(params.vtoken);
+    if (!view) throw new HttpError(404, 'not_found', 'Phiên xem không hợp lệ.');
+    const b = await readJson(req);
+    json(res, 200, dossier.heartbeat({ viewId: view.view_id, seconds: b.seconds }));
+  });
+
+  route('POST', '/api/doc/file/:vtoken/close', ({ res, params }) => {
+    const view = dossier.findByViewToken(params.vtoken);
+    if (!view) throw new HttpError(404, 'not_found', 'Phiên xem không hợp lệ.');
+    dossier.closeView(view.view_id);
+    json(res, 200, { ok: true });
+  });
+
+  /** Quản lý link — chỉ PO. Không trả token thô ở đây: token chỉ hiện một lần lúc tạo. */
+  route('GET', '/api/dossier/links', requirePerm('audit.read', async (ctx) => {
+    json(ctx.res, 200, {
+      documents: DOCUMENTS,
+      links: dossier.links().map((l) => ({
+        link_id: l.link_id,
+        label: l.label,
+        mode: l.mode,
+        view_count: l.view_count,
+        max_views: l.max_views,
+        revoked_at: l.revoked_at,
+        created_at: l.created_at,
+        views: dossier.views(l.link_id).length,
+      })),
+      audit: dossier.auditLog(30),
+      passcode_source: dossier.passcodeSource,
+    });
+  }));
+
+  /** Tạo link mới. Token trả về ĐÚNG MỘT LẦN. */
+  route('POST', '/api/dossier/links', requirePerm('member.grant_role', async (ctx) => {
+    const b = await readJson(ctx.req);
+    const link = dossier.createLink({ label: String(b.label || 'nhà đầu tư') });
+    json(ctx.res, 201, {
+      link_id: link.link_id,
+      url: `/doc/${link.token}`,
+      label: link.label,
+      note: 'Link này chỉ hiện một lần. Sao chép ngay — DB chỉ lưu hash.',
+    });
+  }));
+
+  route('POST', '/api/dossier/links/:id/revoke', requirePerm('member.grant_role', async (ctx) => {
+    dossier.revoke(ctx.params.id);
+    json(ctx.res, 200, { ok: true, link: dossier.getLinkRow(ctx.params.id) });
+  }));
+
+  /** Tra ngược mã watermark: trên ảnh chụp bị rò, mã này chỉ ra lượt xem nào. */
+  route('GET', '/api/dossier/trace/:wm', requirePerm('audit.read', async (ctx) => {
+    const r = dossier.traceWatermark(ctx.params.wm);
+    if (!r) throw new HttpError(404, 'not_found', 'Không có lượt xem nào mang mã này.');
+    json(ctx.res, 200, r);
+  }));
+
   /* ------------------------------- activity ------------------------------- */
   route('GET', '/api/activity', ({ res }) => json(res, 200, { items: portal.recentEvents(40) }));
 
@@ -450,10 +711,33 @@ export function createPortalServer({ dbPath = ':memory:', doSeed = true, env = p
     json(res, 404, { error: 'not_found', message: 'Không có route này' });
   });
 
-  return { server, portal, github };
+  return { server, portal, github, dossier };
 }
 
 /* -------------------------------------------------------------- helpers */
+
+/**
+ * Chuyển về trang đăng nhập kèm mã lỗi — KHÔNG hiển thị chi tiết lỗi OAuth
+ * trên URL cho người lạ (tránh dò cấu hình hệ thống).
+ */
+function redirectWithError(res, reason) {
+  const msg = REASON_VI[reason] || 'Đăng nhập thất bại. Thử lại.';
+  res.writeHead(302, {
+    location: `/?auth_error=${encodeURIComponent(reason)}&auth_msg=${encodeURIComponent(msg)}`,
+    'cache-control': 'no-store',
+  });
+  res.end();
+}
+
+function clientIp(req) {
+  // Chỉ lấy IP từ kết nối. KHÔNG tin X-Forwarded-For trừ khi có proxy tin cậy —
+  // giả header đó là cách vượt rate limit dễ nhất.
+  return req.socket?.remoteAddress || '';
+}
+
+function sha256hex(s) {
+  return crypto.createHash('sha256').update(String(s)).digest('hex');
+}
 
 function cookie(req, name) {
   const raw = req.headers.cookie || '';
@@ -492,7 +776,18 @@ if (isMain) {
   if (process.env.PORTAL_FRESH === '1') {
     for (const f of [dbPath, `${dbPath}-wal`, `${dbPath}-shm`]) fs.rmSync(f, { force: true });
   }
-  const { server, github } = createPortalServer({ dbPath });
+  const { server, github, dossier } = createPortalServer({ dbPath });
+
+  if (process.env.PORTAL_DOSSIER_SEED === '1') {
+    const seeded = seedDossierLink(dossier);
+    if (seeded) {
+      console.log('');
+      console.log('  Link tài liệu (in MỘT LẦN — DB chỉ lưu hash):');
+      console.log(`  http://localhost:${port}/doc/${seeded.token}`);
+      console.log(`  Mã truy cập: ${dossier.passcodeSource === 'env' ? '(theo PORTAL_DOSSIER_PASSCODE)' : DEFAULT_PASSCODE_HINT}`);
+      console.log('');
+    }
+  }
   server.listen(port, '0.0.0.0', () => {
     console.log('');
     console.log('  MetaPump · Portal đóng góp mở (AI-Agile)');

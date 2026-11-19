@@ -23,6 +23,7 @@
       <button data-view="overview" aria-current="page">Tổng quan</button>
       <button data-view="board">Việc &amp; Bug</button>
       <button data-view="gates">Cổng chất lượng</button>
+      <button data-view="dossier">Tài liệu dự án</button>
       <button data-view="play">Playground</button>
       <button data-view="access">Phân quyền</button>
     </nav>
@@ -34,9 +35,12 @@
     </span>
 
     <div class="actor">
-      <select id="actor-select" aria-label="Chọn người dùng (demo)">
-        <option>Đang tải…</option>
-      </select>
+      <div id="actor-wrap">
+        <select id="actor-select" aria-label="Chọn người dùng (demo)">
+          <option>Đang tải…</option>
+        </select>
+      </div>
+      <div id="auth-slot" class="row" style="gap:9px;"></div>
       <div class="avatar" id="me-avatar">?</div>
     </div>
   </div>
@@ -169,6 +173,88 @@
         <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--line);">
           <div class="eyebrow" style="margin-bottom:6px;">Phiên chơi gần đây</div>
           <div id="sessions" class="tiny muted">chưa có phiên nào</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- =================================================== TÀI LIỆU DỰ ÁN -->
+  <section class="view" id="view-dossier" hidden>
+    <div class="page-head">
+      <span class="eyebrow">Gửi nhà đầu tư · có mã truy cập · không nằm trong playground</span>
+      <h1>Tài liệu dự án</h1>
+      <p>White paper bản gửi nhà đầu tư. Mỗi link mở bằng mã truy cập riêng, và
+        <b>mỗi lượt xem được in một mã phiên khác nhau</b> lên toàn bộ trang — nếu tài liệu
+        bị rò rỉ, mã đó chỉ ra đúng lượt xem đã phát sinh.</p>
+    </div>
+
+    <div class="grid" style="grid-template-columns: 1.05fr .95fr;">
+      <div class="card">
+        <div class="card-h">
+          <div>
+            <span class="eyebrow">Tài liệu</span>
+            <h2 style="margin-top:4px;">MetaPump — White Paper</h2>
+          </div>
+          <span class="badge ok">v1.0</span>
+        </div>
+        <p class="small muted" style="margin-bottom:14px;">
+          Sinh trực tiếp từ <span class="mono">docs/11-whitepaper/whitepaper-vi.md</span> —
+          16 trang, có bookmark, số trang, và dòng kiểm soát ở mỗi chân trang.
+        </p>
+        <div id="dossier-doc-meta"></div>
+        <div style="border-top:1px solid var(--line);margin-top:16px;padding-top:16px;">
+          <div class="row wrap" style="gap:8px;">
+            <input id="dl-label" placeholder="Nhãn — vd: quỹ ABC"
+              style="flex:1;min-width:160px;background:var(--surface);border:1px solid var(--line-2);padding:8px 10px;border-radius:6px;font-size:13px;">
+            <button class="btn primary" id="dl-create">Tạo link mới</button>
+          </div>
+          <p class="tiny muted" style="margin-top:9px;">
+            Link chỉ hiện <b>một lần</b> ngay sau khi tạo — DB chỉ lưu hash, không xem lại được.
+            Mất link thì tạo link mới.
+          </p>
+          <div id="dl-result" style="margin-top:12px;"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-h">
+          <h2>Link đã phát hành</h2>
+          <span class="badge" id="dl-count">—</span>
+        </div>
+        <div id="dl-list"></div>
+        <div style="border-top:1px solid var(--line);margin-top:16px;padding-top:14px;">
+          <div class="eyebrow" style="margin-bottom:6px;">Tra ngược mã phiên</div>
+          <div class="row" style="gap:8px;">
+            <input id="wm-input" placeholder="WM-XXXX-XXXX"
+              style="flex:1;background:var(--surface);border:1px solid var(--line-2);padding:8px 10px;border-radius:6px;font-size:13px;font-family:var(--mono);">
+            <button class="btn sm" id="wm-lookup">Tra</button>
+          </div>
+          <div id="wm-result" class="tiny muted" style="margin-top:8px;">
+            Dán mã in trên ảnh chụp bị rò để biết ai đã mở và lúc nào.
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:16px;">
+      <div class="card-h">
+        <h2>Nhật ký truy cập</h2>
+        <span class="tiny muted">không lưu IP thô — chỉ lưu băm</span>
+      </div>
+      <div id="dl-audit"></div>
+    </div>
+
+    <div class="card" style="margin-top:16px;border-color:rgba(245,182,66,.3);">
+      <div class="row" style="gap:11px;align-items:flex-start;">
+        <div style="font-size:16px;">⚠</div>
+        <div>
+          <div class="t" style="font-weight:600;">Điều cơ chế này KHÔNG làm được</div>
+          <div class="small muted" style="margin-top:4px;line-height:1.6;">
+            Không chặn được chụp màn hình, không chặn được người xem có mã in lại thành PDF.
+            Ai có mã thì xem được — mã không gắn với từng người, nên một mã lộ là mọi người có mã đó vào được.
+            Mục tiêu thật là <b>truy được nguồn rò rỉ</b>, không phải "không thể sao chép".
+            Muốn chặt hơn: thu email từng nhà đầu tư (demo đã làm được) — đổi lại là thêm một bước cho người xem.
+          </div>
         </div>
       </div>
     </div>
