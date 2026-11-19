@@ -4,6 +4,7 @@ name: portal
 on:
   pull_request:
     paths: ['portal/**', 'docs/portal/**', 'docs/08-adr/ADR-0019*', 'scripts/check_portal_*.py', 'scripts/check_portal_ui.mjs', 'scripts/check_dossier_ui.mjs',
+             'scripts/export_poki_bundle.mjs', 'scripts/check_poki_bundle.mjs',
              'scripts/build_whitepaper_pdf.py', 'scripts/build_mono_font.py',
              'portal/content/**', 'api/**', 'package.json', 'vercel.json', '.github/workflows/portal.yml']
   push:
@@ -153,6 +154,27 @@ jobs:
             echo "❌ Có GITHUB_TOKEN gán cứng"; exit 1
           fi
           echo "OK"
+
+      - name: Gói ZIP chuẩn Poki xuất được, giải nén được, băm khớp
+        # Công cụ `scripts/export_poki_bundle.mjs` ghi ra tệp mà studio nộp lên
+        # cổng game. Test của nó kiểm bằng `unzip`/`sha256sum` của hệ điều hành
+        # chứ không kiểm bằng chính code của ta — nếu `buildZip` có bug, một test
+        # tự kiểm bằng `buildZip` sẽ không bao giờ thấy.
+        #
+        # Xuất thật ra `dist/poki/` rồi mở bằng công cụ hệ điều hành, đúng đường
+        # đi của studio.
+        run: |
+          node scripts/export_poki_bundle.mjs --out dist/poki
+          Z=$(ls dist/poki/*.zip | head -1)
+          unzip -t "$Z" | grep -q "No errors detected"
+          rm -rf /tmp/poki-ci && mkdir -p /tmp/poki-ci
+          unzip -o -q "$Z" -d /tmp/poki-ci
+          test -f /tmp/poki-ci/index.html || { echo "❌ thiếu index.html"; exit 1; }
+          test -f /tmp/poki-ci/game.js    || { echo "❌ thiếu game.js"; exit 1; }
+          test -d /tmp/poki-ci/assets     || { echo "❌ thiếu thư mục assets/"; exit 1; }
+          ( cd /tmp/poki-ci && sha256sum -c SHA256.txt )
+          node --check /tmp/poki-ci/game.js
+          echo "✅ ZIP chuẩn Poki: đủ index.html + game.js + assets/, băm khớp"
 
       - name: Gói bàn giao đúng cấu trúc cổng game VÀ chạy được
         # Kiểm hình thức KHÔNG ĐỦ. Bài học: shebang lẫn trong game.js qua được

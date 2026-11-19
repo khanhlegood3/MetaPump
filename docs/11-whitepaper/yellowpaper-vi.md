@@ -3,7 +3,8 @@
 
 | | |
 |---|---|
-| **Phiên bản đặc tả** | `yp-1.0` · tháng 11/2026 |
+| **Phiên bản đặc tả** | `yp-1.1` · 2026-11-18 — thêm [§2.4](#24-quản-trị-nâng-cấp--đặc-tả-cơ-chế-immutable-sau-90-ngày) (quản trị nâng cấp) + I13 |
+| **Thay đổi so với 1.0** | Đóng dòng ⚠️ ở Phụ lục A: đặc tả `SetAuthority(None)`; phát hiện mâu thuẫn `trade_fee_bps` (§2.4.7) |
 | **Trạng thái** | `Design — not deployed` · xem [§14](#14-những-gì-chưa-đặc-tả-và-chưa-có-code) |
 | **Đối tượng đọc** | Kỹ sư on-chain, kiểm toán viên, người review hợp đồng |
 | **Không dành cho** | Nhà đầu tư — đọc [`whitepaper-vi.md`](whitepaper-vi.md) thay thế |
@@ -23,14 +24,14 @@
 ## Mục lục
 
 1. [Ký hiệu và quy ước](#1-ký-hiệu-và-quy-ước)
-2. [Mô hình trạng thái](#2-mô-hình-trạng-thái)
+2. [Mô hình trạng thái](#2-mô-hình-trạng-thái) — gồm [§2.4 Quản trị nâng cấp](#24-quản-trị-nâng-cấp--đặc-tả-cơ-chế-immutable-sau-90-ngày)
 3. [Đường cong giá — đặc tả toán học](#3-đường-cong-giá--đặc-tả-toán-học)
 4. [Play gate và epoch caps](#4-play-gate-và-epoch-caps)
 5. [Phí thoát sớm và tier](#5-phí-thoát-sớm-và-tier)
 6. [Escrow và milestone](#6-escrow-và-milestone)
 7. [Registry và neo merkle](#7-registry-và-neo-merkle)
 8. [Rewards — season và player pool](#8-rewards--season-và-player-pool)
-9. [Bất biến](#9-bất-biến)
+9. [Bất biến](#9-bất-biến) — 13 bất biến
 10. [Ranh giới tin cậy](#10-ranh-giới-tin-cậy)
 11. [Mã lỗi](#11-mã-lỗi)
 12. [Tham số chuẩn tắc](#12-tham-số-chuẩn-tắc)
@@ -137,7 +138,131 @@ Kích thước dưới đây là **tính toán**, không phải ước lượng;
 `Scheduled → Open → Graduated` là **đơn điệu**: không có cạnh ngược. `graduate`
 gọi lần hai trả `E_ALREADY_GRADUATED` và **không chuyển thêm tiền** (bất biến I12).
 
+### 2.4 Quản trị nâng cấp — đặc tả cơ chế "immutable sau 90 ngày"
+
+Đây là mục từng **thiếu** trong YP-1.0. White paper §2.2③ và PRD §R11 tuyên bố
+program trở nên bất biến sau 90 ngày; YP-1.0 chỉ lặp lại tuyên bố đó mà không định
+nghĩa **ai gọi, gọi cái gì, kiểm ra sao**. Mục này bù khoảng trống đó.
+
+#### 2.4.1 Primitive: `BPFLoaderUpgradeablen`
+
+Trên Solana, quyền nâng cấp **không phải** một field trong program — nó là
+`upgrade_authority` của **ProgramData account** do loader sở hữu:
+
+```
+Program      <program_id>          → trỏ tới ProgramData
+ProgramData  <pda(program_id)>     → { upgrade_authority: Option<Pubkey>, slot, ... }
+```
+
+Bất biến **I13:** `upgrade_authority == None` ⇔ không ai nâng cấp được, kể cả founder.
+Đây là trạng thái **cuối**, không có đường quay lại (không có instruction nào set lại
+authority khi đã là `None`).
+
+#### 2.4.2 Ba chế độ, theo thời gian kể từ GA
+
+| Chế độ | Cửa sổ | `upgrade_authority` | Ai nâng cấp được |
+|---|---|---|---|
+| **G0 — Bootstrap** | trước GA | single key (deploy key) | 1 người |
+| **G1 — Multisig + timelock** | GA → GA+90 ngày | Squads v4 vault PDA (4/7) | 4/7 ký, sau 48h |
+| **G2 — Immutable** | sau GA+90 ngày | **`None`** | **không ai** |
+
+> **Điểm quan trọng về G0:** trong giai đoạn bootstrap *chưa có tiền của người khác*
+> (devnet + test). Chuyển sang G1 là **điều kiện tiên quyết của GA**, không phải việc
+> làm sau. Một launch thật khi authority còn là single key ⇒ vi phạm chính sách này.
+
+#### 2.4.3 Chuyển G1 → G2: `SetAuthority`
+
+```
+Instruction: BPFLoaderUpgradeablen::SetAuthority
+  account[0] = ProgramData PDA   (writable, owned by loader)
+  account[1] = current upgrade_authority (signer — Squads vault PDA, ký qua CPI)
+  account[2] = new authority = None
+```
+
+Đây là instruction **của loader, không phải của MetaPump** — không có code riêng để
+viết, và đó chính là lý do nó đáng tin: cam kết nằm ở tầng runtime của Solana,
+không nằm ở lời hứa trong tài liệu.
+
+#### 2.4.4 Điều kiện tiên quyết — kiểm tự động, không phải quy trình giấy
+
+Chuyển G1 → G2 **chỉ được thực hiện** khi cả bốn điều kiện đúng:
+
+| # | Điều kiện | Kiểm bằng |
+|---|---|---|
+| P1 | `now ≥ ga_at + 90 ngày` | on-chain: `Clock` |
+| P2 | Không còn launch nào ở `status ∈ {Open, Graduated}` có `refund_deadline > now` | off-chain query, **và** đối chiếu số launch on-chain |
+| P3 | Không còn milestone `Verified` chưa `paid` trong `metapump_escrow` | on-chain: quét `MilestoneAccount` |
+| P4 | Hash của program on-chain khớp hash đã audit | `solana program dump` + SHA-256 vs báo cáo audit |
+
+**P2 là điều kiện dễ vi phạm nhất.** Lý do tồn tại: nếu chuyển immutable khi còn
+launch trong refund window, một bug trong `request_refund` sẽ **không sửa được** và
+tiền của người mua bị kẹt vĩnh viễn.
+
+> ⚠️ **Giới hạn đã biết của P2:** điều kiện này kiểm **off-chain**. Không có cách nào
+> để loader Solana tự kiểm "không còn refund window nào đang mở" trước khi nhận
+> `SetAuthority`. Nghĩa là P2 là **kỷ luật vận hành có kiểm chứng**, không phải
+> ràng buộc toán học. Ai ký giao dịch `SetAuthority` có thể bỏ qua P2 — và không có
+> gì trên chain chặn được. Đây là điểm yếu **thật** và phải nằm trong báo cáo kiểm toán.
+> Giảm thiểu: (a) kịch bản DR D2 diễn tập đúng quy trình này trên devnet trước GA;
+> (b) P2 được tính bằng script trong CI, in ra số launch còn mở; (c) SetAuthority
+> là giao dịch **công khai** — bất kỳ ai cũng thấy trước khi/ngay khi nó xảy ra.
+
+#### 2.4.5 Tham số: bất biến **theo từng launch**, không cần upgrade
+
+Một điểm YP-1.0 chưa nói rõ, và nó làm giảm nhẹ áp lực lên §2.4.4:
+
+`virtual_sol`, `curve_supply`, `trade_fee_bps`, epoch caps **không phải** tham số toàn
+cục có thể sửa. Chúng được **ghi vào `LaunchAccount` lúc `register_launch`** và
+immutable từ đó (`status != Scheduled` ⇒ không field kinh tế nào đổi được).
+
+Hệ quả: đổi tham số cho launch **tương lai** cần upgrade program; nhưng launch **đã
+mở** giữ nguyên luật của nó trong mọi trường hợp. Người mua không phải tin vào
+"chúng tôi sẽ không đổi" — họ kiểm được trên account của chính launch đó.
+
+Tham số **duy nhất** thay đổi được sau khi deploy là các hằng số áp cho launch mới,
+và ngay cả khi đó cũng qua §2.4.2 G1 (4/7 + 48h) hoặc bị chặn hoàn toàn ở G2.
+
+#### 2.4.6 Cái KHÔNG đổi được, kể cả khi còn ở G1
+
+| Hạng mục | Vì sao không đổi được |
+|---|---|
+| `bond_mint` supply | Mint authority là PDA, đã revoke (I9) |
+| Token của holder | `permanent_delegate` chỉ dùng cho refund (ADR-0006) |
+| Tiền trong `curve_vault` / `escrow` | Không có đường rút ngoài 3 nhánh đã định |
+| Launch đã mở | Params ghi trong `LaunchAccount` (§2.4.5) |
+
+#### 2.4.7 Mâu thuẫn đã phát hiện: đổi `trade_fee_bps` không có instruction
+
+Khi đặc tả §2.4, phép đối chiếu chéo phát hiện một mâu thuẫn **chưa được giải quyết**:
+
+| Tài liệu | Nói gì |
+|---|---|
+| [`security.md §4`](../05-contracts/security.md) | "Đổi `trade_fee_bps` — Squads — 48h — **chỉ được giảm**" |
+| [`PRD`](../01-requirements/PRD-metapump.md) §R11 | Nới tham số = phải upgrade qua Squads 4/7 + 48h |
+| [`instructions.md`](../05-contracts/instructions.md) | **Không có** instruction nào tên `update_fee`, `set_fee`, `update_param` |
+
+Danh mục instruction thực tế là **19 lệnh** cố định: A1–A3 (registry), B1–B6 (curve),
+C1–C6 (escrow), D1–D4 (rewards). **Không lệnh nào sửa được phí của một launch đã mở.**
+
+**Ba cách đọc, phải chọn một trước audit:**
+
+| # | Cách đọc | Hệ quả |
+|---|---|---|
+| A | `security.md §4` **sai** — không có đường đổi phí; muốn đổi phải upgrade cả program | Đơn giản nhất, an toàn nhất. Sửa `security.md` |
+| B | Có instruction **chưa được đặc tả** (thiếu trong `instructions.md`) | Phải viết đặc tả + test + audit lại; thêm bề mặt tấn công |
+| C | Ý nói "phí của launch **mới**", không phải launch đang chạy | Khớp §2.4.5, nhưng câu chữ hiện tại gây hiểu sai |
+
+> **Khuyến nghị của YP:** chọn **(A)**. Không có lý do kinh tế nào cần đổi phí của một
+> launch đang chạy — launch đó đã cam kết 1% với người mua tại thời điểm `register_launch`.
+> Thêm một instruction sửa phí chỉ tạo thêm bề mặt tấn công và thêm một thứ phải audit.
+> Nếu chọn (A), `security.md §4` phải bỏ dòng đó và ghi rõ "phí là bất biến theo launch".
+>
+> **Cho tới khi chọn xong, câu "chỉ được giảm" trong `security.md` là một tuyên bố
+> chưa có cơ sở kỹ thuật** — đúng loại tuyên bố mà phần đầu tài liệu này nói không
+> được tồn tại. Đây là mục **chặn** việc giao YP cho kiểm toán viên.
+
 ---
+
 
 ## 3. Đường cong giá — đặc tả toán học
 
@@ -462,8 +587,9 @@ chỉ là mong muốn.
 | I10 | Mọi instruction chuyển tiền fail nếu `status` sai | state transition matrix |
 | I11 | Không panic: mọi input biên trả `Err` | Trident fuzz ≥ 10k runs |
 | I12 | `graduate` idempotent | gọi 2 lần → `E_ALREADY_GRADUATED` |
+| I13 | Sau GA+90 ngày `upgrade_authority == None`, không set lại được | `solana program show` → Authority: none |
 
-> **Đây là danh sách để review, không phải danh sách để tự hào.** Mười hai bất biến
+> **Đây là danh sách để review, không phải danh sách để tự hào.** Mười ba bất biến
 > là ít so với một hệ giữ tiền. Danh sách này sẽ tăng; mỗi lần kiểm toán thêm một
 > bất biến mới.
 
@@ -632,12 +758,20 @@ Mục này là lý do tài liệu này trung thực. **Không có mục này th�
 | "Play gate on-chain, không ở UI" | §4.1, `buy` kiểm `play_proof` | ✅ |
 | "Ragequit khi dev bỏ cuộc" | §6.3, `request_refund` + `E_M0_VERIFIED_NO_REFUND` | ✅ (điều kiện hẹp hơn WP mô tả) |
 | "Rating neo merkle mỗi giờ" | §7.2, `anchor_rating_root` | ✅ |
-| "Không ai nới được sau 90 ngày" | **Chưa đặc tả** — program immutable chưa có cơ chế trong YP | ⚠️ |
+| "Không ai nới được sau 90 ngày" | **§2.4** — `SetAuthority(None)` trên loader, 3 chế độ G0/G1/G2, P1–P4 | ✅ |
 | "Nền tảng không giữ token của version nào" | §12 không có allocation team trong bond | ✅ |
 
-> Dòng ⚠️ là một **phát hiện của chính tài liệu này**: White Paper §9.2 nói program
-> "immutable sau 90 ngày", nhưng chưa có mục nào trong đặc tả kỹ thuật định nghĩa
-> việc đó xảy ra thế nào (ai gọi, gọi cái gì, kiểm ra sao). Cần bổ sung trước audit.
+> **Đã đóng ở YP-1.1.** Bản YP-1.0 để dòng này ⚠️ vì White Paper §2.2③ và PRD §R11
+> tuyên bố program "immutable sau 90 ngày" nhưng đặc tả kỹ thuật chưa nói **ai gọi,
+> gọi cái gì, kiểm ra sao**. Nay đã đặc tả đầy đủ ở [§2.4](#24-quản-trị-nâng-cấp--đặc-tả-cơ-chế-immutable-sau-90-ngày):
+> `SetAuthority(None)` trên `BPFLoaderUpgradeablen`, ba chế độ G0/G1/G2, và bốn điều
+> kiện tiên quyết P1–P4.
+>
+> **Phát hiện phụ, quan trọng hơn cả dòng ⚠️ ban đầu:** hai tài liệu — `security.md §4`
+> và `PRD` — nói `trade_fee_bps` **đổi được** sau deploy ("Squads, 48h, chỉ được giảm").
+> Nhưng **không tồn tại instruction nào** làm việc đó trong 19 instruction của
+> [`instructions.md`](../05-contracts/instructions.md). Xem [§2.4.7](#247-mâu-thuẫn-đã-phát-hiện-đổi-trade_fee_bps-không-có-instruction).
+> Đây là loại lỗi mà chỉ việc đối chiếu chéo tài liệu với danh mục instruction mới bắt được.
 
 ---
 
@@ -645,7 +779,7 @@ Mục này là lý do tài liệu này trung thực. **Không có mục này th�
 
 1. [`05-contracts/overview.md`](../05-contracts/overview.md) — sơ đồ 4 program, 15 phút
 2. [`05-contracts/accounts.md`](../05-contracts/accounts.md) — lược đồ account đầy đủ
-3. [`05-contracts/instructions.md`](../05-contracts/instructions.md) — 18 instruction
+3. [`05-contracts/instructions.md`](../05-contracts/instructions.md) — 19 instruction
 4. [`05-contracts/security.md`](../05-contracts/security.md) — 7 lỗ hổng kinh tế + cách chặn
 5. [`sim/tokenomics_sim.py`](../../sim/tokenomics_sim.py) — mô phỏng, chạy lại được
 

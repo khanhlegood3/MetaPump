@@ -292,11 +292,48 @@ Gói bàn giao **không phải** hai tệp `.mjs` của ta — nó là gói ch�
 ở nơi khác:
 
 ```
-index.html      điểm vào duy nhất, đường dẫn TƯƠNG ĐỐI
-game.js         mã game đã ghép thành một tệp tự chứa (IIFE) + cầu nối SDK
-manifest.json   mô tả gói + sha256
-SHA256.txt      sha256 TỪNG tệp, định dạng sha256sum
+index.html          điểm vào duy nhất, đường dẫn TƯƠNG ĐỐI
+game.js             mã game đã ghép thành một tệp tự chứa (IIFE) + cầu nối SDK
+assets/             tài nguyên tĩnh (có README.txt để thư mục sống sót sau giải nén)
+manifest.json       mô tả gói + sha256
+SHA256.txt          sha256 TỪNG tệp, định dạng sha256sum
 ```
+
+> **`assets/` phải có mặt kể cả khi rỗng.** ZIP không lưu thư mục rỗng một cách
+> đáng tin qua mọi công cụ giải nén, nên ta đặt `assets/README.txt` bên trong.
+> Lý do không phải hình thức: studio mở gói không thấy `assets/` sẽ tưởng gói
+> thiếu, rồi tự tạo thư mục ở sai vị trí — hoặc tệ hơn, nhúng base64 vào `game.js`.
+> Test `export-poki-bundle.test.mjs` khẳng định `assets/` tồn tại sau giải nén.
+
+#### Xuất gói từ dòng lệnh — không cần đăng nhập portal
+
+Route `GET /api/games/:id/source` yêu cầu đăng nhập và cần server đang chạy.
+Studio ở máy khác, người review gói, và CI đều không có điều kiện đó. Dùng:
+
+```bash
+node scripts/export_poki_bundle.mjs                    # tất cả game → dist/poki/
+node scripts/export_poki_bundle.mjs --game neon_drift   # một game
+node scripts/export_poki_bundle.mjs --check             # kiểm, KHÔNG ghi tệp
+node scripts/export_poki_bundle.mjs --out /tmp/goi      # đổi thư mục ra
+```
+
+Công cụ kiểm **ba tầng trước khi ghi**, và **không ghi gì** nếu một tầng hỏng —
+ghi ra một gói hỏng còn tệ hơn không ghi, vì studio sẽ tưởng lỗi của mình:
+
+| Tầng | Kiểm gì | Bắt được lỗi gì |
+|---|---|---|
+| a. Cấu trúc | `validateBundleStructure()` | đường dẫn tuyệt đối, script inline, tham chiếu ngoài |
+| b. Cú pháp | `node --check game.js` | shebang lẫn, ghép module sai |
+| c. Chạy thử | 120 khung trong DOM giả | game im lặng, sai thứ tự SDK |
+
+Kiểm lại sau khi giải nén — lệnh y hệt studio sẽ chạy:
+
+```bash
+cd <thư mục đã giải nén> && sha256sum -c SHA256.txt
+```
+
+`dist/` nằm trong `.gitignore`: gói là **sản phẩm của mã nguồn**, không phải mã
+nguồn. Commit gói ZIP vào repo sẽ khiến người ta sửa ZIP thay vì sửa game.
 
 **Bốn quy tắc, mỗi quy tắc một test dương và một test âm:**
 

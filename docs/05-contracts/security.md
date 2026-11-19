@@ -73,11 +73,21 @@ Trên Solana không có mempool công khai nhưng có leader/ Jito. **Chặn:** 
 | Hành động | Ai | Delay | Có thể bị chặn bởi |
 |---|---|---|---|
 | Upgrade `curve` | Squads 4/7 | 48h timelock | Immutable sau 90 ngày |
-| Đổi `trade_fee_bps` | Squads | 48h | Chỉ được **giảm** |
+| Đổi `trade_fee_bps` | **Không ai** | — | **Bất biến theo launch** — xem ghi chú dưới |
 | Verify milestone | Verifier (Squads 4/7 hoặc hội đồng stake) | — | Evidence hash bắt buộc |
 | Takedown game | Moderator | 0 | Audit log + appeal |
 | Freeze play proof ví | Verifier | — | Chỉ 1 ví, không ảnh hưởng người khác |
 | Phát hành season mới | Verifier | — | Budget ≤ emission schedule |
+
+> **Sửa ở YP-1.1 (2026-11-18).** Bảng này trước ghi "Đổi `trade_fee_bps` — Squads — 48h —
+> chỉ được giảm". Đó là **tuyên bố không có cơ sở kỹ thuật**: trong 19 instruction của
+> [`instructions.md`](instructions.md) **không có** lệnh nào sửa phí. Tham số được ghi
+> vào `LaunchAccount` lúc `register_launch` và immutable từ `status != Scheduled`.
+> Chọn cách đọc (A) — phí của một launch **không đổi được**, muốn đổi cho launch
+> tương lai phải upgrade cả program qua Squads 4/7 + 48h timelock.
+> Phân tích đầy đủ ba cách đọc: [Yellow Paper §2.4.7](../11-whitepaper/yellowpaper-vi.md#247-mâu-thuẫn-đã-phát-hiện-đổi-trade_fee_bps-không-có-instruction).
+> *(Quyết định này cần PO xác nhận — nếu PO muốn có đường đổi phí thì phải thêm
+> instruction mới, viết đặc tả, và tính lại bề mặt audit.)*
 
 **Không ai có thể:** rút tiền từ `curve_vault`/`escrow` ngoài đường đã định; mint thêm bond; đổi tổng supply; tịch thu token người dùng (permanent delegate chỉ dùng cho refund, test chứng minh).
 
