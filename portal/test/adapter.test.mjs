@@ -256,3 +256,105 @@ describe('adapter Vercel — asset, CSP và khung xem PDF', () => {
     );
   });
 });
+
+/* ------------------------------------------------------------------------ *
+ * TEST MÔ PHỎNG ROUTER CỦA VERCEL
+ *
+ * Đây là loại test ĐÃ THIẾU, và vì thiếu nó tôi sai hai lần liên tiếp:
+ *
+ *   Lần 1: rewrite `/portal → /api/portal` không có `:path*`. Tôi tưởng Vercel
+ *          chuyển path thành `/api/portal`. SAI — Vercel giữ nguyên path gốc.
+ *   Lần 2: "sửa" bằng `destination: '/api/portal/:path*'`. Vercel coi đó là
+ *          ĐƯỜNG DẪN TỆP `/api/portal/assets/app.css`, không tìm thấy, trả
+ *          404 của chính Vercel (trang "This page doesn't exist", mã
+ *          `hkg1::qkpc`) — function KHÔNG hề chạy.
+ *
+ * Cả hai lần các test cũ đều xanh, vì chúng gọi thẳng function và bỏ qua
+ * `vercel.json` hoàn toàn. Test dưới đây đọc `vercel.json`, so khớp source
+ * như Vercel, rồi gọi function với `req.url` GỐC.
+ * ------------------------------------------------------------------------ */
+
+describe('mô phỏng router Vercel — vercel.json thật sự định tuyến đúng', () => {
+  const cfg = JSON.parse(fs.readFileSync(path.join(ROOT, 'vercel.json'), 'utf8'));
+  /** Chuyển source của Vercel thành RegExp, giữ nguyên `:path*` = "mọi thứ". */
+  // Đơn giản nhưng đúng: tách ở ':path*' rồi escape từng phần, ghép lại.
+  // (Đã hai lần tự bắn vào chân bằng cách viết regex để escape regex.)
+  const esc = (x) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const toRe = (src) => {
+    const parts = String(src).split(':path*');
+    return new RegExp('^' + parts.map(esc).join('.*') + '$');
+  };
+  const rules = (cfg.rewrites || []).map((r) => ({ source: r.source, dest: r.destination, re: toRe(r.source) }));
+
+  test('marker: regex chuyển đổi phải khớp đúng vài đường mẫu', () => {
+    const assets = rules.find((r) => r.source === '/assets/:path*');
+    assert.ok(assets, 'phải có rewrite /assets/:path*');
+    assert.ok(assets.re.test('/assets/app.css'), 'phải khớp /assets/app.css');
+    assert.ok(assets.re.test('/assets/games/neon-drift.mjs'), 'phải khớp đường con');
+  });
+
+  test('destination phải là đường dẫn PHẲNG — ":path*" ở destination làm Vercel đi tìm tệp', () => {
+    // Đây chính là lỗi lần 2. Vercel không "truyền tham số" qua destination;
+    // nó coi destination là đường dẫn đích. Có `:path*` ⇒ đi tìm tệp.
+    for (const r of rules) {
+      assert.doesNotMatch(
+        r.dest, /:path\*/,
+        `rewrite '${r.source}' có destination '${r.dest}' chứa ':path*' — Vercel sẽ đi tìm TỆP đó và trả 404 của chính nó`,
+      );
+      assert.match(r.dest, /^\/api\/portal$/, `rewrite '${r.source}' phải trỏ tới /api/portal`);
+    }
+  });
+
+  test('mọi đường public phải có rewrite — thiếu là 404 tĩnh của Vercel', () => {
+    for (const p of ['/portal', '/doc/x', '/assets/app.css', '/assets/app.js', '/assets/dossier.css', '/assets/dossier.js', '/assets/games/a.mjs', '/api/meta', '/auth/github', '/favicon.ico']) {
+      assert.ok(rules.some((r) => r.re.test(p)), `KHÔNG có rewrite nào khớp '${p}' ⇒ 404 tĩnh của Vercel`);
+    }
+  });
+
+  test('chạy thật qua router: asset, trang, API đều 200 với MIME đúng', async () => {
+    const http = await import('node:http');
+    const saved = { PORTAL_DB: process.env.PORTAL_DB, DATABASE_URL: process.env.DATABASE_URL };
+    process.env.PORTAL_DB = ':memory:';
+    delete process.env.DATABASE_URL;
+    try {
+      const { default: handler } = await import(`${ADAPTER}?router=1`);
+      const srv = http.createServer((req, res) => {
+        const pathname = req.url.split('?')[0];
+        const hit = rules.find((r) => r.re.test(pathname));
+        const chunks = [];
+        req.on('data', (c) => chunks.push(c));
+        req.on('end', async () => {
+          const raw = Buffer.concat(chunks);
+          if (raw.length) req.body = raw.toString();
+          // KHÔNG rewrite req.url — đúng như Vercel.
+          if (!hit) { res.statusCode = 404; res.setHeader('content-type', 'text/plain'); res.end('Vercel static 404'); return; }
+          await handler(req, res);
+        });
+      });
+      await new Promise((r) => srv.listen(0, '127.0.0.1', r));
+      const base = `http://127.0.0.1:${srv.address().port}`;
+      try {
+        for (const [p, type] of [
+          ['/assets/app.css', 'text/css'],
+          ['/assets/app.js', 'javascript'],
+          ['/assets/dossier.css', 'text/css'],
+          ['/assets/dossier.js', 'javascript'],
+          ['/assets/games/neon-drift.mjs', 'javascript'],
+          ['/portal', 'text/html'],
+          ['/doc/x', 'text/html'],
+        ]) {
+          const r = await fetch(`${base}${p}`);
+          assert.equal(r.status, 200, `${p} phải 200 (đang là 404 của Vercel nếu router sai)`);
+          assert.match(r.headers.get('content-type') || '', new RegExp(type), p);
+        }
+        const meta = await fetch(`${base}/api/meta`);
+        assert.equal(meta.status, 200);
+        assert.ok((await meta.json()).repo, '/api/meta phải trả JSON của portal');
+      } finally {
+        await new Promise((r) => srv.close(r));
+      }
+    } finally {
+      for (const [k, v] of Object.entries(saved)) { if (v === undefined) delete process.env[k]; else process.env[k] = v; }
+    }
+  });
+});

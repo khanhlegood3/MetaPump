@@ -270,6 +270,12 @@ và không bị tầng biên chèn header. Mỗi lỗi có một test trong
 | 30+ lỗi `Applying inline style violates … 'style-src 'self''` | Watermark là data-URL **sinh lúc chạy** từ mã phiên ⇒ không thể có hash tĩnh; `app.js` đặt thanh tiến độ bằng `.style` | `style-src 'self' 'unsafe-inline'`. **Script vẫn khoá `'self'`**; CSP không cho hash áp lên thuộc tính style nên chuyển hết sang class là refactor lớn mà lợi ích an ninh ~0 |
 | Khung xem PDF trắng, chỉ còn icon giấy | CSP `default-src 'self'` của **trang** bị áp lên chính tài liệu PDF trong `<iframe>`, chặn plugin của Chrome | Tệp PDF trả CSP **riêng**: `default-src 'none'; object-src 'self'; plugin-types application/pdf`. Vẫn giữ `X-Frame-Options: SAMEORIGIN` |
 | `/portal` 404 dù function sống | Rewrite `/portal → /api/portal` **không** chuyển path; function nhận `req.url='/portal'` | Adapter bỏ tiền tố `/api/portal`; thêm route `GET /portal` (không redirect) |
+| Asset vẫn 404, lần này là trang 404 **của Vercel** (mã `hkg1::…`) | "Sửa" bằng `destination: '/api/portal/:path*'`. Vercel coi destination là **đường dẫn tệp** ⇒ đi tìm `/api/portal/assets/app.css`, không có, trả 404 của chính nó. Function không hề chạy | Destination phải **phẳng**: `/api/portal`. Vercel gọi function và **giữ nguyên `req.url` gốc** |
+
+**Quy tắc đã rút ra (đừng quên):** trong `vercel.json`, `:path*` chỉ dùng ở
+`source` để khớp nhiều đường; `destination` phải là một đường dẫn cố định.
+Vercel **không** chuyển tham số qua destination — nó giữ nguyên path gốc.
+Có test `mô phỏng router Vercel` đọc thẳng `vercel.json` để giữ quy tắc này.
 
 Bài học chung: **một rewrite không có `:path*` là một rewrite chỉ đúng cho đúng
 một đường dẫn.** Đã có test đọc thẳng `vercel.json` để bắt lỗi này.
