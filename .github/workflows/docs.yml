@@ -41,6 +41,12 @@ jobs:
       - name: Yellow Paper math
         run: python3 scripts/check_yellowpaper_math.py
 
+      # "Immutable sau 90 ngày" từng là tuyên bố không có đặc tả kỹ thuật.
+      # Script này khoá §2.4 (G0/G1/G2, SetAuthority, I13, P1–P4) và đối chiếu
+      # chéo security.md ↔ instructions.md để bắt mâu thuẫn kiểu trade_fee_bps.
+      - name: Governance spec consistency
+        run: python3 scripts/check_governance.py
+
       - name: BDD scenarios have IDs and are referenced by tests
         run: python3 scripts/check_bdd.py
 
