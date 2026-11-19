@@ -67,15 +67,27 @@ jobs:
           console.log('✅ PDF ' + pages + ' trang · ' + Math.round(b.length/1024) + ' KB');
           "
 
+      - name: Cài fontTools (để bước kiểm font không thể SKIP)
+        run: pip install --quiet fonttools
+
+      - name: fontTools phải thật sự có mặt
+        # Cùng lý do với jsdom: nếu thiếu mà bước dưới SKIP thì job xanh nhưng
+        # không kiểm gì. Khẳng định trước để nhánh bỏ qua không thể xảy ra.
+        run: python3 -c "import fontTools; print('fontTools:', fontTools.version)"
+
       - name: Font tiếng Việt phải có đủ glyph (bẫy đã từng xảy ra)
+        env: { FONT_REQUIRE: '1' }
         run: |
           # DejaVuSansMono gốc thiếu 25 glyph tiếng Việt ⇒ chữ "giảm sút" hiện ra
           # thành "gi□m sút". Kiểm thẳng vào cmap của font đã commit.
           python3 - <<'PY'
-          import sys
+          import os, sys
           try:
               from fontTools.ttLib import TTFont
           except ImportError:
+              if os.environ.get('FONT_REQUIRE') == '1':
+                  print('❌ Thiếu fontTools nhưng FONT_REQUIRE=1 — không được bỏ qua.')
+                  sys.exit(1)
               print('⚠️  SKIP — thiếu fontTools'); sys.exit(0)
           f = TTFont('portal/content/fonts/DejaVuSansMono-Vietnamese.ttf')
           cmap = set()
