@@ -5,7 +5,7 @@ on:
   pull_request:
     paths: ['portal/**', 'docs/portal/**', 'docs/08-adr/ADR-0019*', 'scripts/check_portal_*.py', 'scripts/check_portal_ui.mjs', 'scripts/check_dossier_ui.mjs',
              'scripts/build_whitepaper_pdf.py', 'scripts/build_mono_font.py',
-             'portal/content/**', '.github/workflows/portal.yml']
+             'portal/content/**', 'api/**', 'package.json', 'vercel.json', '.github/workflows/portal.yml']
   push:
     branches: [main]
 
@@ -22,10 +22,39 @@ jobs:
       - uses: actions/setup-python@v5
         with: { python-version: '3.11' }
 
-      - name: Node có node:sqlite?
+      - name: Node có node:sqlite? (chỉ cần cho dev local)
         run: |
           node -e "require('node:sqlite'); console.log('node:sqlite OK')" \
             || { echo "❌ Cần Node >= 22.5 (node:sqlite)"; exit 1; }
+
+      - name: Cài dependency (pg cho production, pglite cho test)
+        run: npm install --no-audit --no-fund
+
+      - name: Test chạy trên POSTGRES thật, không phải SQLite
+        # Bất biến quan trọng: production là Postgres. Nếu bộ test quay lại
+        # SQLite (ai đó đổi `newDb()` thành `openPortal()`), nó sẽ không còn
+        # kiểm tra đúng thứ sẽ hỏng trên production. Khẳng định PGlite có mặt.
+        run: |
+          node -e "import('@electric-sql/pglite').then(() => console.log('PGlite OK'))" \
+            || { echo "❌ Thiếu @electric-sql/pglite — test sẽ không chạy trên Postgres"; exit 1; }
+          grep -q 'PgliteDatabase' portal/lib/sql.mjs || { echo "❌ thiếu backend PGlite"; exit 1; }
+
+      - name: Vercel KHÔNG được rơi về SQLite khi thiếu DATABASE_URL
+        run: |
+          # Đây là lỗi sẽ làm mất toàn bộ dữ liệu trong im lặng: Vercel + SQLite
+          # trong /tmp = dữ liệu sống vài phút. Hàm mở DB phải ném lỗi.
+          node -e "
+          import('./portal/lib/sql.mjs').then(async (m) => {
+            try {
+              await m.openDatabase({ env: { VERCEL: '1' } });
+              console.error('❌ openDatabase không ném lỗi trên Vercel thiếu DATABASE_URL');
+              process.exit(1);
+            } catch (e) {
+              if (!/DATABASE_URL/.test(e.message)) { console.error('❌ thông điệp lỗi không rõ:', e.message); process.exit(1); }
+              console.log('✅ ném lỗi đúng:', e.message.slice(0, 60) + '…');
+            }
+          });
+          "
 
       - name: Syntax toàn bộ mã portal
         run: |

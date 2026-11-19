@@ -115,9 +115,9 @@ CREATE TABLE IF NOT EXISTS dossier_audit (
 
 const now = () => new Date().toISOString();
 
-export function attachDossier(portal, { env = process.env } = {}) {
+export async function attachDossier(portal, { env = process.env } = {}) {
   const db = portal.db;
-  db.exec(DDL);
+  await db.exec(DDL);
 
   const codes = passcodeFromEnv(env);
 
@@ -131,11 +131,12 @@ export function attachDossier(portal, { env = process.env } = {}) {
      * Đây là cùng nguyên tắc với demo: mất link thì tạo link mới, không
      * "xem lại link cũ".
      */
-    createLink({ docId = DOCUMENTS[0].doc_id, label = 'nhà đầu tư', passcode = codes.value, maxViews = null, expiresAt = null } = {}) {
+    async createLink({ docId = DOCUMENTS[0].doc_id, label = 'nhà đầu tư', passcode = codes.value, maxViews = null, expiresAt = null, token: fixedToken = null } = {}) {
       if (!DOCUMENTS.some((d) => d.doc_id === docId)) throw new Error(`doc_id không tồn tại: ${docId}`);
-      const token = crypto.randomBytes(18).toString('base64url');
+      // Token cố định chỉ dùng cho seed (PORTAL_DOSSIER_TOKEN). Random là mặc định.
+      const token = fixedToken || crypto.randomBytes(18).toString('base64url');
       const linkId = `lnk_${crypto.randomBytes(6).toString('hex')}`;
-      db.prepare(
+      await db.run(
         `INSERT INTO dossier_links (link_id, doc_id, token_hash, label, passcode_hash, mode,
            allowlist_only, watermark_enabled, download_allowed, max_views, view_count, expires_at, created_at)
          VALUES (?,?,?,?,?,?,?,?,?,?,0,?,?)`
@@ -146,25 +147,25 @@ export function attachDossier(portal, { env = process.env } = {}) {
         // với lý do `email_required` — đúng lỗi đã gặp. Dossier chỉ chặn bằng mã,
         // nên dùng `public`: policy kiểm passcode TRƯỚC khi xét mode, nên
         // `public` + passcode = "ai có mã cũng vào, không mã thì không".
-      ).run(linkId, docId, sha256(token), label, hashPasscode(passcode), 'public',
+      , linkId, docId, sha256(token), label, hashPasscode(passcode), 'public',
         0, 1, 0, maxViews, expiresAt, now());
-      api.audit('link.created', { linkId, detail: label });
-      return { ...api.getLinkRow(linkId), token };
+      await api.audit('link.created', { linkId, detail: label });
+      return { ...await api.getLinkRow(linkId), token };
     },
 
-    getLinkRow(linkId) {
-      return db.prepare('SELECT * FROM dossier_links WHERE link_id = ?').get(linkId) || null;
+    async getLinkRow(linkId) {
+      return db.get('SELECT * FROM dossier_links WHERE link_id = ?', linkId);
     },
 
-    findByToken(token) {
+    async findByToken(token) {
       if (!token) return null;
-      return db.prepare('SELECT * FROM dossier_links WHERE token_hash = ?').get(sha256(String(token))) || null;
+      return db.get('SELECT * FROM dossier_links WHERE token_hash = ?', sha256(String(token)));
     },
 
     /** Xoá mềm: thu hồi được, và giữ dấu vết cho audit. */
-    revoke(linkId) {
-      db.prepare('UPDATE dossier_links SET revoked_at = ? WHERE link_id = ?').run(now(), linkId);
-      api.audit('link.revoked', { linkId });
+    async revoke(linkId) {
+      await db.run('UPDATE dossier_links SET revoked_at = ? WHERE link_id = ?', now(), linkId);
+      await api.audit('link.revoked', { linkId });
       return api.getLinkRow(linkId);
     },
 
@@ -186,41 +187,41 @@ export function attachDossier(portal, { env = process.env } = {}) {
     },
 
     /** Mở một phiên xem: sinh mã watermark riêng cho lượt này. */
-    openView({ link, document, ip = '', ua = '' }) {
+    async openView({ link, document, ip = '', ua = '' }) {
       const watermarkId = `WM-${crypto.randomBytes(2).toString('hex').toUpperCase()}-${crypto.randomBytes(2).toString('hex').toUpperCase()}`;
       const viewToken = crypto.randomBytes(24).toString('base64url');
       const viewId = `v_${crypto.randomBytes(6).toString('hex')}`;
-      db.prepare(
+      await db.run(
         `INSERT INTO dossier_views (view_id, link_id, doc_id, watermark_id, token_hash, ip_hash, ua_hash, started_at, last_seen_at)
          VALUES (?,?,?,?,?,?,?,?,?)`
-      ).run(viewId, link.link_id, document.doc_id, watermarkId, sha256(viewToken),
+      , viewId, link.link_id, document.doc_id, watermarkId, sha256(viewToken),
         sha256(`ip:${ip}`).slice(0, 32), sha256(String(ua)).slice(0, 32), now(), now());
-      db.prepare('UPDATE dossier_links SET view_count = view_count + 1 WHERE link_id = ?').run(link.link_id);
-      api.audit('view.opened', { linkId: link.link_id, viewId, detail: watermarkId });
+      await db.run('UPDATE dossier_links SET view_count = view_count + 1 WHERE link_id = ?', link.link_id);
+      await api.audit('view.opened', { linkId: link.link_id, viewId, detail: watermarkId });
       return { viewId, viewToken, watermarkId };
     },
 
-    findByViewToken(token) {
+    async findByViewToken(token) {
       if (!token) return null;
-      return db.prepare('SELECT * FROM dossier_views WHERE token_hash = ?').get(sha256(String(token))) || null;
+      return db.get('SELECT * FROM dossier_views WHERE token_hash = ?', sha256(String(token)));
     },
 
-    heartbeat({ viewId, seconds = 0 }) {
-      db.prepare('UPDATE dossier_views SET seconds_read = seconds_read + ?, last_seen_at = ? WHERE view_id = ?')
-        .run(Math.max(0, Math.min(Number(seconds) || 0, 300)), now(), viewId);
+    async heartbeat({ viewId, seconds = 0 }) {
+      await db.run('UPDATE dossier_views SET seconds_read = seconds_read + ?, last_seen_at = ? WHERE view_id = ?',
+        Math.max(0, Math.min(Number(seconds) || 0, 300)), now(), viewId);
       return { ok: true };
     },
 
-    closeView(viewId) {
-      db.prepare('UPDATE dossier_views SET ended_at = ? WHERE view_id = ?').run(now(), viewId);
-      api.audit('view.closed', { viewId });
+    async closeView(viewId) {
+      await db.run('UPDATE dossier_views SET ended_at = ? WHERE view_id = ?', now(), viewId);
+      await api.audit('view.closed', { viewId });
     },
 
     /** Tra ngược: mã watermark trên ảnh chụp bị rò ⇒ ai đã mở, khi nào. */
-    traceWatermark(watermarkId) {
-      const v = db.prepare('SELECT * FROM dossier_views WHERE watermark_id = ?').get(watermarkId);
+    async traceWatermark(watermarkId) {
+      const v = await db.get('SELECT * FROM dossier_views WHERE watermark_id = ?', watermarkId);
       if (!v) return null;
-      const link = api.getLinkRow(v.link_id);
+      const link = await api.getLinkRow(v.link_id);
       return {
         watermark_id: v.watermark_id,
         link_label: link?.label || null,
@@ -231,21 +232,21 @@ export function attachDossier(portal, { env = process.env } = {}) {
       };
     },
 
-    views(linkId) {
-      return db.prepare('SELECT * FROM dossier_views WHERE link_id = ? ORDER BY started_at DESC').all(linkId);
+    async views(linkId) {
+      return db.all('SELECT * FROM dossier_views WHERE link_id = ? ORDER BY started_at DESC', linkId);
     },
 
-    links() {
-      return db.prepare('SELECT * FROM dossier_links ORDER BY created_at DESC').all();
+    async links() {
+      return db.all('SELECT * FROM dossier_links ORDER BY created_at DESC');
     },
 
-    audit(action, { linkId = null, viewId = null, ipHash = null, detail = '' } = {}) {
-      db.prepare('INSERT INTO dossier_audit (at, action, link_id, view_id, ip_hash, detail) VALUES (?,?,?,?,?,?)')
-        .run(now(), action, linkId, viewId, ipHash, detail);
+    async audit(action, { linkId = null, viewId = null, ipHash = null, detail = '' } = {}) {
+      await db.run('INSERT INTO dossier_audit (at, action, link_id, view_id, ip_hash, detail) VALUES (?,?,?,?,?,?)',
+        now(), action, linkId, viewId, ipHash, detail);
     },
 
-    auditLog(limit = 60) {
-      return db.prepare('SELECT * FROM dossier_audit ORDER BY audit_id DESC LIMIT ?').all(limit);
+    async auditLog(limit = 60) {
+      return db.all('SELECT * FROM dossier_audit ORDER BY audit_id DESC LIMIT ?', limit);
     },
 
     /** Đường dẫn file thật. Kiểm tồn tại để lỗi rõ ràng, không trả 0 byte. */
@@ -283,8 +284,33 @@ export function countPdfPages(buf) {
   return m ? m.length : 0;
 }
 
-/** Sinh link seed (chỉ dùng khi PORTAL_DOSSIER_SEED=1). */
-export function seedDossierLink(dossier) {
-  if (dossier.links().length) return null;
-  return dossier.createLink({ label: 'nhà đầu tư — link chính' });
+/**
+ * Sinh link seed (chỉ dùng khi PORTAL_DOSSIER_SEED=1).
+ *
+ * MẶC ĐỊNH KHÔNG LÀM GÌ. Vì sao:
+ *
+ * Trên serverless, function khởi động lại liên tục và không có cách nào đọc
+ * token đã sinh (DB chỉ lưu hash). Một link sinh ngẫu nhiên lúc cold start là
+ * link mà KHÔNG AI BIẾT — không gửi cho nhà đầu tư được.
+ *
+ * Muốn có link cố định, đặt `PORTAL_DOSSIER_TOKEN` (chuỗi ≥ 24 ký tự) trong
+ * Environment Variables. Hàm này sẽ tạo link từ ĐÚNG token đó, idempotent:
+ * chạy lại bao nhiêu lần cũng chỉ có một link. Token vẫn không nằm trong DB.
+ */
+export async function seedDossierLink(dossier, { env = process.env } = {}) {
+  if ((await dossier.links()).length) return null;
+
+  const fixed = env.PORTAL_DOSSIER_TOKEN;
+  if (!fixed) {
+    console.warn(
+      '[dossier] PORTAL_DOSSIER_SEED=1 nhưng thiếu PORTAL_DOSSIER_TOKEN ⇒ không tạo link. '
+      + 'Serverless không đọc lại được token ngẫu nhiên, nên link sinh ngẫu nhiên là link vô dụng.',
+    );
+    return null;
+  }
+  if (fixed.length < 24) {
+    console.warn('[dossier] PORTAL_DOSSIER_TOKEN quá ngắn (<24 ký tự) ⇒ từ chối tạo link.');
+    return null;
+  }
+  return dossier.createLink({ label: 'nhà đầu tư — link chính', token: fixed });
 }

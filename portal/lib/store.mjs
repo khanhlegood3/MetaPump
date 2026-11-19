@@ -9,10 +9,9 @@
  *   • `signoffs` chỉ ghi khi `can({action:'gate.sign'})` trả ok — không bypass
  *   • `issue_events` là log quan sát được cho business user (không phải audit bảo mật)
  */
-import { DatabaseSync } from 'node:sqlite';
 import crypto from 'node:crypto';
-import fs from 'node:fs';
-import path from 'node:path';
+
+import { SqliteDatabase } from './sql.mjs';
 
 const DDL = `
 CREATE TABLE IF NOT EXISTS members (
@@ -104,18 +103,22 @@ CREATE TABLE IF NOT EXISTS sessions (
 const now = () => new Date().toISOString();
 const sha = (s) => crypto.createHash('sha256').update(String(s)).digest('hex');
 
-export function openPortal({ dbPath = ':memory:' } = {}) {
-  if (dbPath !== ':memory:') fs.mkdirSync(path.dirname(dbPath), { recursive: true });
-  const db = new DatabaseSync(dbPath);
-  db.exec('PRAGMA foreign_keys = ON;');
-  db.exec(DDL);
+/**
+ * Mở portal trên một backend bất kỳ (SQLite hoặc Postgres).
+ *
+ * `db` là đối tượng có `all/get/run/exec` bất đồng bộ — xem `lib/sql.mjs`.
+ * Tham số `database` cho phép test bơm PGlite vào mà không cần Postgres thật.
+ */
+export async function openPortal({ database } = {}) {
+  const db = database || await SqliteDatabase.create({ dbPath: ':memory:' });
+  await db.exec(DDL);
   return new Portal(db);
 }
 
 export class Portal {
   constructor(db) { this.db = db; }
 
-  close() { this.db.close(); }
+  async close() { await this.db.close(); }
 
   /* ------------------------------------------------------------- members */
 
@@ -127,61 +130,60 @@ export class Portal {
    * vào mà không ai biết (trả về null thay vì ném). Chỉ bỏ qua đúng một loại
    * xung đột — trùng khoá — thì lỗi dữ liệu thật mới nổi lên.
    */
-  addMember({ name, email = null, role, kind, agentName = null }) {
+  async addMember({ name, email = null, role, kind, agentName = null }) {
     const id = `mem_${sha(name + role + kind).slice(0, 10)}`;
-    this.db.prepare(
+    await this.db.run(
       `INSERT INTO members (member_id, name, email, role, kind, agent_name, created_at)
        VALUES (?,?,?,?,?,?,?)
        ON CONFLICT(member_id) DO NOTHING`
-    ).run(id, name, email, role, kind, agentName, now());
+    , id, name, email, role, kind, agentName, now());
     return this.getMember(id);
   }
 
-  getMember(id) {
-    const r = this.db.prepare('SELECT * FROM members WHERE member_id = ?').get(id);
+  async getMember(id) {
+    const r = await this.db.get('SELECT * FROM members WHERE member_id = ?', id);
     return r ? toActor(r) : null;
   }
 
-  members() {
-    return this.db.prepare('SELECT * FROM members ORDER BY role, name').all().map(toActor);
+  async members() {
+    return (await this.db.all('SELECT * FROM members ORDER BY role, name')).map(toActor);
   }
 
   /* -------------------------------------------------------------- issues */
 
-  nextKey(prefix = 'MP') {
-    const rows = this.db.prepare(
-      "SELECT issue_key FROM issues WHERE issue_key LIKE ? ORDER BY length(issue_key) DESC, issue_key DESC LIMIT 1"
-    ).all(`${prefix}-%`);
+  async nextKey(prefix = 'MP') {
+    const rows = await this.db.all(
+      "SELECT issue_key FROM issues WHERE issue_key LIKE ? ORDER BY length(issue_key) DESC, issue_key DESC LIMIT 1",
+      `${prefix}-%`);
     const last = rows[0]?.issue_key;
     const n = last ? Number(String(last).split('-')[1]) : 0;
     return `${prefix}-${String(n + 1).padStart(4, '0')}`;
   }
 
-  createIssue(data) {
-    const key = data.key || this.nextKey(data.prefix);
+  async createIssue(data) {
+    const key = data.key || await this.nextKey(data.prefix);
     const ts = now();
-    this.db.prepare(
+    await this.db.run(
       `INSERT INTO issues (issue_key, type, title, body, acceptance, status, module, gate, area, labels,
         author_id, author_kind, assignee_id, points, ai_confidence, prompt_ref, created_at, updated_at)
        VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`
-    ).run(
-      key, data.type, data.title, data.body || '', data.acceptance || '',
+    , key, data.type, data.title, data.body || '', data.acceptance || '',
       data.status || 'backlog', data.module || null, data.gate || null, data.area || null,
       JSON.stringify(data.labels || []), data.author_id, data.author_kind,
       data.assignee_id || null, data.points ?? null, data.ai_confidence || null,
       data.prompt_ref || null, ts, ts,
     );
-    this.addEvent({ issueKey: key, actorId: data.author_id, actorKind: data.author_kind, action: 'issue.created', toStatus: data.status || 'backlog' });
+    await this.addEvent({ issueKey: key, actorId: data.author_id, actorKind: data.author_kind, action: 'issue.created', toStatus: data.status || 'backlog' });
     return this.getIssue(key);
   }
 
-  getIssue(key) {
-    const r = this.db.prepare('SELECT * FROM issues WHERE issue_key = ?').get(key);
+  async getIssue(key) {
+    const r = await this.db.get('SELECT * FROM issues WHERE issue_key = ?', key);
     if (!r) return null;
     return shapeIssue(r);
   }
 
-  listIssues({ status, gate, module, assignee, authorKind, type } = {}) {
+  async listIssues({ status, gate, module, assignee, authorKind, type } = {}) {
     const w = []; const a = [];
     if (status) { w.push('status = ?'); a.push(status); }
     if (gate) { w.push('gate = ?'); a.push(gate); }
@@ -190,10 +192,10 @@ export class Portal {
     if (authorKind) { w.push('author_kind = ?'); a.push(authorKind); }
     if (type) { w.push('type = ?'); a.push(type); }
     const sql = `SELECT * FROM issues ${w.length ? 'WHERE ' + w.join(' AND ') : ''} ORDER BY created_at DESC`;
-    return this.db.prepare(sql).all(...a).map(shapeIssue);
+    return (await this.db.all(sql, ...a)).map(shapeIssue);
   }
 
-  updateIssue(key, patch) {
+  async updateIssue(key, patch) {
     const allowed = ['status', 'assignee_id', 'branch', 'pr_url', 'pr_number', 'checks_green', 'reviewed_by', 'title', 'body', 'acceptance', 'labels', 'points'];
     const sets = []; const args = [];
     for (const [k, v] of Object.entries(patch)) {
@@ -203,64 +205,64 @@ export class Portal {
     }
     if (!sets.length) return this.getIssue(key);
     sets.push('updated_at = ?'); args.push(now(), key);
-    this.db.prepare(`UPDATE issues SET ${sets.join(', ')} WHERE issue_key = ?`).run(...args);
+    await this.db.run(`UPDATE issues SET ${sets.join(', ')} WHERE issue_key = ?`, ...args);
     return this.getIssue(key);
   }
 
-  addEvent({ issueKey, actorId, actorKind, action, fromStatus = null, toStatus = null, detail = '' }) {
-    this.db.prepare(
+  async addEvent({ issueKey, actorId, actorKind, action, fromStatus = null, toStatus = null, detail = '' }) {
+    await this.db.run(
       `INSERT INTO issue_events (issue_key, actor_id, actor_kind, action, from_status, to_status, detail, created_at)
        VALUES (?,?,?,?,?,?,?,?)`
-    ).run(issueKey, actorId, actorKind, action, fromStatus, toStatus, detail, now());
+    , issueKey, actorId, actorKind, action, fromStatus, toStatus, detail, now());
   }
 
-  events(issueKey) {
-    return this.db.prepare('SELECT * FROM issue_events WHERE issue_key = ? ORDER BY event_id').all(issueKey);
+  async events(issueKey) {
+    return this.db.all('SELECT * FROM issue_events WHERE issue_key = ? ORDER BY event_id', issueKey);
   }
 
-  recentEvents(limit = 30) {
-    return this.db.prepare(
+  async recentEvents(limit = 30) {
+    return this.db.all(
       `SELECT e.*, i.title FROM issue_events e JOIN issues i ON i.issue_key = e.issue_key
        ORDER BY e.event_id DESC LIMIT ?`
-    ).all(limit);
+    , limit);
   }
 
   /* ------------------------------------------------------------ branches */
 
-  addBranch({ issueKey, name, actorId, actorKind, mode, sha: commitSha = null, url = null }) {
+  async addBranch({ issueKey, name, actorId, actorKind, mode, sha: commitSha = null, url = null }) {
     // Cùng lý do như addMember: chỉ bỏ qua trùng tên nhánh, không bỏ qua lỗi FK.
-    this.db.prepare(
+    await this.db.run(
       `INSERT INTO branches (issue_key, name, actor_id, actor_kind, mode, sha, url, created_at)
        VALUES (?,?,?,?,?,?,?,?)
        ON CONFLICT(name) DO NOTHING`
-    ).run(issueKey, name, actorId, actorKind, mode, commitSha, url, now());
-    this.updateIssue(issueKey, { branch: name });
-    const b = this.db.prepare('SELECT * FROM branches WHERE name = ?').get(name);
+    , issueKey, name, actorId, actorKind, mode, commitSha, url, now());
+    await this.updateIssue(issueKey, { branch: name });
+    const b = await this.db.get('SELECT * FROM branches WHERE name = ?', name);
     return b || null;
   }
 
-  branches(issueKey) {
-    return this.db.prepare('SELECT * FROM branches WHERE issue_key = ? ORDER BY branch_id').all(issueKey);
+  async branches(issueKey) {
+    return this.db.all('SELECT * FROM branches WHERE issue_key = ? ORDER BY branch_id', issueKey);
   }
 
   /* --------------------------------------------------------------- gates */
 
-  gateItem(gateId, itemId) {
-    return this.db.prepare('SELECT * FROM gate_items WHERE gate_id = ? AND item_id = ?').get(gateId, itemId) || null;
+  async gateItem(gateId, itemId) {
+    return this.db.get('SELECT * FROM gate_items WHERE gate_id = ? AND item_id = ?', gateId, itemId);
   }
 
-  gateResults(gateId) {
-    return this.db.prepare('SELECT * FROM gate_items WHERE gate_id = ?').all(gateId)
+  async gateResults(gateId) {
+    return (await this.db.all('SELECT * FROM gate_items WHERE gate_id = ?', gateId))
       .map((r) => ({ id: r.item_id, pass: r.pass === null ? null : !!r.pass, evidence: r.evidence, at: r.checked_at, by: r.checked_by }));
   }
 
-  setGateItem({ gateId, itemId, pass, evidence = '', by }) {
-    this.db.prepare(
+  async setGateItem({ gateId, itemId, pass, evidence = '', by }) {
+    await this.db.run(
       `INSERT INTO gate_items (gate_id, item_id, pass, evidence, checked_by, checked_at)
        VALUES (?,?,?,?,?,?)
        ON CONFLICT(gate_id, item_id) DO UPDATE SET pass = excluded.pass, evidence = excluded.evidence,
          checked_by = excluded.checked_by, checked_at = excluded.checked_at`
-    ).run(gateId, itemId, pass === null ? null : (pass ? 1 : 0), evidence, by, now());
+    , gateId, itemId, pass === null ? null : (pass ? 1 : 0), evidence, by, now());
     return this.gateItem(gateId, itemId);
   }
 
@@ -272,41 +274,41 @@ export class Portal {
    * KÝ — một cổng đã ký hiện trên giao diện là chưa ký. Đây đúng là lỗi đã xảy
    * ra và được test bắt.
    */
-  signoff(gateId) {
-    const r = this.db.prepare('SELECT * FROM signoffs WHERE gate_id = ?').get(gateId);
+  async signoff(gateId) {
+    const r = await this.db.get('SELECT * FROM signoffs WHERE gate_id = ?', gateId);
     return r ? toSignoff(r) : null;
   }
 
-  signoffs() {
-    return this.db.prepare('SELECT * FROM signoffs ORDER BY created_at DESC').all();
+  async signoffs() {
+    return this.db.all('SELECT * FROM signoffs ORDER BY created_at DESC');
   }
 
   /** Toàn bộ bản ghi ký, dạng chuẩn hoá — dùng cho dashboard. */
-  signoffsShaped() {
-    return this.signoffs().map(toSignoff);
+  async signoffsShaped() {
+    return (await this.signoffs()).map(toSignoff);
   }
 
-  addSignoff({ gateId, actorId, actorKind, note = '', commitRef = null }) {
-    this.db.prepare(
+  async addSignoff({ gateId, actorId, actorKind, note = '', commitRef = null }) {
+    await this.db.run(
       `INSERT INTO signoffs (gate_id, actor_id, actor_kind, note, commit_ref, created_at)
        VALUES (?,?,?,?,?,?)`
-    ).run(gateId, actorId, actorKind, note, commitRef, now());
+    , gateId, actorId, actorKind, note, commitRef, now());
     return this.signoff(gateId);
   }
 
   /* ------------------------------------------------------------ sessions */
 
-  createSession(memberId, ttlHours = 12) {
+  async createSession(memberId, ttlHours = 12) {
     const token = crypto.randomBytes(24).toString('base64url');
     const exp = new Date(Date.now() + ttlHours * 3600_000).toISOString();
-    this.db.prepare('INSERT INTO sessions (token_hash, member_id, created_at, expires_at) VALUES (?,?,?,?)')
-      .run(sha(token), memberId, now(), exp);
+    await this.db.run('INSERT INTO sessions (token_hash, member_id, created_at, expires_at) VALUES (?,?,?,?)',
+      sha(token), memberId, now(), exp);
     return { token, expires_at: exp };
   }
 
-  sessionActor(token) {
+  async sessionActor(token) {
     if (!token) return null;
-    const row = this.db.prepare('SELECT * FROM sessions WHERE token_hash = ?').get(sha(token));
+    const row = await this.db.get('SELECT * FROM sessions WHERE token_hash = ?', sha(token));
     if (!row) return null;
     if (new Date(row.expires_at) <= new Date()) return null;
     return this.getMember(row.member_id);

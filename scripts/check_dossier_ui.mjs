@@ -47,6 +47,9 @@ const srv = spawn(process.execPath, ['portal/server.mjs'], {
     PORTAL_DB: path.join(dbDir, 'p.db'),
     PORTAL_DOSSIER_SEED: '1',
     PORTAL_DOSSIER_PASSCODE: 'khanhle',
+    // Token CỐ ĐỊNH: serverless không đọc lại được token ngẫu nhiên, nên chế
+    // độ seed bắt buộc phải có token biết trước.
+    PORTAL_DOSSIER_TOKEN: 'kiem-tra-ui-link-co-dinh-24-ky-tu',
   },
   stdio: ['ignore', 'pipe', 'pipe'],
 });
@@ -62,14 +65,9 @@ for (let i = 0; i < 80; i++) {
   await new Promise((r) => setTimeout(r, 150));
 }
 
-// Lấy token từ log khởi động (server in ra một lần đúng như thật).
+// Token biết trước — không phụ thuộc log (trên serverless cũng không có log để đọc).
 await new Promise((r) => setTimeout(r, 400));
-const tokenMatch = log.join('').match(/\/doc\/([A-Za-z0-9_-]+)/);
-if (!tokenMatch) {
-  console.error('❌ Server không in link dossier. Log:\n' + log.join(''));
-  process.exit(1);
-}
-const token = tokenMatch[1];
+const token = 'kiem-tra-ui-link-co-dinh-24-ky-tu';
 
 /* --------------------------------------------------------------- jsdom */
 
@@ -164,8 +162,30 @@ assert(src.includes('toolbar=0'), 'iframe ẩn thanh công cụ PDF (giảm nút
 assert(!$('iframe')?.getAttribute('sandbox')?.includes('allow-downloads'), 'sandbox KHÔNG cho tải xuống');
 
 assert(!!$('.wm'), 'có lớp watermark phủ lên tài liệu');
-const wmBg = $('.wm')?.style.backgroundImage || '';
-assert(wmBg.includes('data:image/svg') || wmBg.includes('url'), 'watermark là ảnh SVG sinh tại chỗ');
+
+// VÌ SAO KHÔNG KIỂM `style.backgroundImage` Ở ĐÂY:
+// jsdom (cssstyle) từ chối đặt `background-image` khi URL dài và có xuống dòng
+// (data:image/svg+xml của ta ~370 ký tự, nhiều dòng) ⇒ style rỗng dù trình duyệt
+// thật vẫn vẽ được. Kiểm style ở đây sẽ là kiểm jsdom, không kiểm trang.
+// Thay vào đó: dựng lại đúng hàm watermarkSvg và kiểm nó sinh SVG hợp lệ,
+// chứa mã phiên — thứ thật sự khiến ảnh chụp truy được nguồn.
+const wmText = (w.document.body.textContent || '').match(/WM-[0-9A-F]{4}-[0-9A-F]{4}/)?.[0];
+assert(!!wmText, 'có mã phiên WM-XXXX-XXXX trên trang', String(wmText));
+
+const svgSrc = (await nodeFetch(`${base}/assets/dossier.js`).then((r) => r.text()))
+  .match(/function watermarkSvg[\s\S]*?\n\}/)[0];
+const ns = {};
+new Function('exports', svgSrc + '; exports.fn = watermarkSvg;')(ns);
+const dataUrl = ns.fn('nhà đầu tư · 2026-11-19 · ' + wmText);
+const svg = decodeURIComponent(dataUrl.replace('data:image/svg+xml;utf8,', ''));
+assert(dataUrl.startsWith('data:image/svg+xml'), 'watermark là SVG nhúng (không phải ảnh ngoài)', dataUrl.slice(0, 30));
+assert(svg.includes(wmText), 'SVG watermark chứa đúng mã phiên của lượt xem này');
+assert(svg.includes('<svg') && svg.includes('</svg>'), 'SVG đóng mở đúng');
+assert(svg.includes('rotate(-26)'), 'SVG lặp chéo, không chỉ một nhãn góc');
+
+// Chống XSS qua watermark: chuỗi có < > phải bị escape.
+const evil = decodeURIComponent(ns.fn('<script>alert(1)</script>').replace('data:image/svg+xml;utf8,', ''));
+assert(!evil.includes('<script>'), 'watermark escape ký tự nguy hiểm');
 assert((w.document.body.textContent || '').includes('WM-'), 'hiện mã phiên (WM-…) trên thanh trên');
 
 // --- file thật qua view-token

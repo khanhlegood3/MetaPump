@@ -1,26 +1,30 @@
 /**
- * Test tích hợp HTTP thật: server thật, SQLite thật, không mock.
+ * Test tích hợp HTTP thật: server thật, **Postgres thật** (PGlite), không mock.
  * Kiểm cả đường thành công lẫn mọi đường bị từ chối.
+ *
+ * Đổi từ SQLite sang Postgres vì production chạy Postgres trên Vercel; test
+ * trên engine khác production là test không kiểm tra đúng thứ sẽ hỏng.
  */
 import { test, describe, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 
 import { createPortalServer } from '../server.mjs';
+import { newDb } from './_pg.mjs';
 
 let app;
 let base;
 let members;
 
 before(async () => {
-  app = createPortalServer({ dbPath: ':memory:', env: {} });
+  app = await createPortalServer({ database: await newDb(), env: {} });
   await new Promise((r) => app.server.listen(0, '127.0.0.1', r));
   base = `http://127.0.0.1:${app.server.address().port}`;
   members = (await call('/api/members')).body.items;
 });
 
-after(() => {
+after(async () => {
   app.server.close();
-  app.portal.close();
+  await app.portal.close();
 });
 
 async function call(path, { method = 'GET', body, cookie } = {}) {
@@ -227,7 +231,7 @@ describe('tạo nhánh', () => {
     const b = await call('/api/issues/MP-1001/branch', { method: 'POST', cookie: dev.cookie, body: {} });
     assert.equal(a.status, 201);
     assert.equal(b.status, 201);
-    const branches = app.portal.branches('MP-1001');
+    const branches = await app.portal.branches('MP-1001');
     assert.equal(new Set(branches.map((x) => x.name)).size, branches.length);
   });
 
@@ -381,7 +385,7 @@ describe('cổng chất lượng', () => {
     const r = await call('/api/gates/P06/sign', { method: 'POST', cookie: po.cookie, body: {} });
     assert.ok([403, 409, 500].includes(r.status));
     // không được có 2 bản ghi ký
-    assert.equal(app.portal.signoffs().filter((s) => s.gate_id === 'P06').length, 1);
+    assert.equal((await app.portal.signoffs()).filter((s) => s.gate_id === 'P06').length, 1);
   });
 
   test('business không đánh dấu được mục checklist', async () => {

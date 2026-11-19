@@ -228,6 +228,46 @@ Ghi rõ để không ai tưởng portal đã production-ready:
 
 ---
 
+## 8a. Triển khai production (Vercel + Postgres)
+
+Portal KHÔNG chạy được trên Vercel với SQLite: Vercel không có ổ đĩa bền (chỉ `/tmp`
+của từng instance, mất khi function nguội). Vì vậy tầng lưu trữ đã đổi sang Postgres.
+
+| Hạng mục | Cách làm |
+|---|---|
+| Backend | `portal/lib/sql.mjs` — một giao diện, hai backend: Postgres (`pg`) cho production, SQLite cho dev local |
+| Test | Chạy trên **Postgres 18 thật** (PGlite/WASM), không phải SQLite. Test trên engine khác production là test không kiểm tra đúng thứ sẽ hỏng |
+| Serverless | `api/portal.mjs` — dùng `server.emit('request', …)`, không `listen`; toàn bộ route/CSP/xác thực dùng lại nguyên vẹn |
+| Thiếu `DATABASE_URL` trên Vercel | **Ném lỗi ngay khi khởi động.** Rơi âm thầm về SQLite trong `/tmp` nghĩa là hệ thống trông như chạy được nhưng mất dữ liệu sau vài phút |
+| Vercel project | Monorepo: `outputDirectory: prototype` giữ nguyên 6 game ở `/`; portal ở `/portal`; `/doc/*`, `/api/*`, `/auth/*`, `/assets/dossier.*` → function |
+
+### Biến môi trường production
+
+| Biến | Bắt buộc | Ý nghĩa |
+|---|---|---|
+| `DATABASE_URL` | ✅ | Chuỗi kết nối Postgres (Supabase pooler, cổng 6543) |
+| `PORTAL_DOSSIER_PASSCODE` | ✅ | Mã truy cập tài liệu (`khanhle`) |
+| `PORTAL_DOSSIER_SEED` | — | `1` để tạo link tài liệu khi DB còn trống |
+| `PORTAL_DOSSIER_TOKEN` | cùng `SEED` | Token **cố định** của link nhà đầu tư |
+| `GITHUB_OAUTH_CLIENT_ID` / `_SECRET` / `PORTAL_OAUTH_ORG` | — | Bật đăng nhập GitHub (xem §8c) |
+
+### Vì sao cần `PORTAL_DOSSIER_TOKEN`
+
+Trên serverless, function khởi động lại liên tục và DB chỉ lưu `sha256(token)` —
+**không có cách nào đọc lại token đã sinh**. Một link sinh ngẫu nhiên lúc cold start
+là link không ai biết, nên cũng không gửi cho nhà đầu tư được. Đặt token cố định
+trong env thì link **ổn định qua mọi lần deploy**, và token vẫn không nằm trong DB.
+
+### Giới hạn còn lại (nói rõ, không giấu)
+
+| Giới hạn | Hệ quả |
+|---|---|
+| Rate-limit cổng passcode nằm trong bộ nhớ tiến trình | Mỗi instance serverless đếm riêng ⇒ giới hạn 8 lần/10 phút không đúng toàn cục. Muốn chặt: chuyển bộ đếm vào bảng Postgres |
+| `state` OAuth trong bộ nhớ tiến trình | Callback có thể rơi vào instance khác ⇒ đăng nhập hỏng. Production nhiều instance phải dùng Redis hoặc bảng DB |
+| Không có transaction bao quanh tạo issue + ghi event | Hai bước có thể lệch nhau nếu một bước lỗi |
+
+---
+
 ## 8b. Tài liệu gửi nhà đầu tư (dossier)
 
 White paper bản gửi nhà đầu tư nằm sau một cổng giống DocSend, và **chỉ xuất hiện

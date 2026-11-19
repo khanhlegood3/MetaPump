@@ -40,6 +40,7 @@ function asGithubError(err) {
 import { GATES, gateStatus, programmeStatus, gateById } from './lib/gates.mjs';
 import { openPortal } from './lib/store.mjs';
 import { seed } from './lib/seed.mjs';
+import { openDatabase } from './lib/sql.mjs';
 import { attachDossier, DOCUMENTS, seedDossierLink, DEFAULT_PASSCODE } from './lib/dossier.mjs';
 import {
   oauthConfig, authorizeUrl, exchangeCode, fetchViewer, checkOrgMembership,
@@ -86,13 +87,19 @@ async function readJson(req) {
 
 /* ------------------------------------------------------------------ server */
 
-export function createPortalServer({ dbPath = ':memory:', doSeed = true, env = process.env, fetchImpl = fetch } = {}) {
-  const portal = openPortal({ dbPath });
+export async function createPortalServer({
+  dbPath = ':memory:', database = null, doSeed = true, env = process.env, fetchImpl = fetch,
+} = {}) {
+  // Backend: `database` bơm sẵn (test Postgres), hoặc mở theo env.
+  // Trên Vercel chỉ có Postgres — openDatabase() ném lỗi nếu thiếu DATABASE_URL,
+  // thay vì lặng lẽ dùng SQLite trong /tmp rồi mất dữ liệu.
+  const db = database || await openDatabase({ env: { ...env, PORTAL_DB: env.PORTAL_DB || dbPath } });
+  const portal = await openPortal({ database: db });
   const github = makeGithub({ env, fetchImpl });
 
-  if (doSeed && portal.db.prepare('SELECT count(*) AS n FROM members').get().n === 0) seed(portal);
+  if (doSeed && (await portal.db.get('SELECT count(*) AS n FROM members')).n === 0) await seed(portal);
 
-  const dossier = attachDossier(portal, { env });
+  const dossier = await attachDossier(portal, { env });
 
   // Rate limit cho cổng passcode: chống dò mã. Bộ đếm nằm TRONG createPortalServer
   // (không ở phạm vi module) — đúng bài học từ demo: đặt ngoài thì các instance
@@ -120,9 +127,9 @@ export function createPortalServer({ dbPath = ':memory:', doSeed = true, env = p
   };
 
   /** Lấy actor từ session cookie hoặc header `x-session` (demo). */
-  const actorOf = (req) => {
+  const actorOf = async (req) => {
     const token = cookie(req, 'mp_session') || req.headers['x-session'];
-    return portal.sessionActor(token);
+    return await portal.sessionActor(token);
   };
 
   /** Bọc handler cần đăng nhập. */
@@ -222,11 +229,13 @@ export function createPortalServer({ dbPath = ':memory:', doSeed = true, env = p
 
     // Vai trò LUÔN là thấp nhất khi đăng nhập lần đầu. Không tự cấp po.
     const role = roleOnFirstLogin();
-    const member = portal.addMember({ name: viewer.name, role, kind: 'human' });
-    portal.db.prepare('UPDATE members SET email = ? WHERE member_id = ?')
-      .run(`github:${viewer.login}`, member.id);
+    const member = await portal.addMember({ name: viewer.name, role, kind: 'human' });
+    // Gắn danh tính GitHub vào hồ sơ để lần sau tra được. Dùng `db.run` của
+    // tầng SQL (không phải `db.prepare`) — tầng này bất đồng bộ cho cả hai backend.
+    await portal.db.run('UPDATE members SET email = ? WHERE member_id = ?',
+      `github:${viewer.login}`, member.id);
 
-    const session = portal.createSession(member.id);
+    const session = await portal.createSession(member.id);
     res.writeHead(302, {
       location: '/?login=ok',
       'set-cookie': [
@@ -247,7 +256,7 @@ export function createPortalServer({ dbPath = ':memory:', doSeed = true, env = p
   }));
 
   /* ------------------------------- auth (demo) ------------------------------- */
-  route('GET', '/api/members', ({ res }) => json(res, 200, { items: portal.members() }));
+  route('GET', '/api/members', async ({ res }) => json(res, 200, { items: await portal.members() }));
 
   route('POST', '/api/login', async ({ req, res }) => {
     // Chọn-thành-viên là đường DEMO. Khi OAuth đã bật, đường này phải tắt —
@@ -258,9 +267,9 @@ export function createPortalServer({ dbPath = ':memory:', doSeed = true, env = p
         'Đăng nhập demo đã tắt. Dùng "Đăng nhập bằng GitHub" ở góc phải.');
     }
     const b = await readJson(req);
-    const m = portal.getMember(String(b.member_id || ''));
+    const m = await portal.getMember(String(b.member_id || ''));
     if (!m) throw new HttpError(404, 'not_found', 'Không có thành viên này.');
-    const s = portal.createSession(m.id);
+    const s = await portal.createSession(m.id);
     res.setHeader('set-cookie', `mp_session=${s.token}; HttpOnly; SameSite=Lax; Path=/; Max-Age=43200`);
     json(res, 200, { actor: m, expires_at: s.expires_at, actions: actionsFor(m.role) });
   });
@@ -276,10 +285,10 @@ export function createPortalServer({ dbPath = ':memory:', doSeed = true, env = p
   });
 
   /* ------------------------------- issues ------------------------------- */
-  route('GET', '/api/issues', ({ res, url }) => {
+  route('GET', '/api/issues', async ({ res, url }) => {
     const q = url.searchParams;
     json(res, 200, {
-      items: portal.listIssues({
+      items: await portal.listIssues({
         status: q.get('status') || undefined,
         gate: q.get('gate') || undefined,
         module: q.get('module') || undefined,
@@ -290,10 +299,10 @@ export function createPortalServer({ dbPath = ':memory:', doSeed = true, env = p
     });
   });
 
-  route('GET', '/api/issues/:key', ({ res, params }) => {
-    const issue = portal.getIssue(params.key);
+  route('GET', '/api/issues/:key', async ({ res, params }) => {
+    const issue = await portal.getIssue(params.key);
     if (!issue) throw new HttpError(404, 'not_found', 'Không có issue này.');
-    json(res, 200, { issue, events: portal.events(params.key), branches: portal.branches(params.key) });
+    json(res, 200, { issue, events: await portal.events(params.key), branches: await portal.branches(params.key) });
   });
 
   route('POST', '/api/issues', auth(async (ctx) => {
@@ -309,7 +318,7 @@ export function createPortalServer({ dbPath = ':memory:', doSeed = true, env = p
     if (!b.title || String(b.title).trim().length < 8) throw new HttpError(400, 'title_too_short', 'Tiêu đề cần ≥ 8 ký tự.');
     if (b.gate && !gateById(b.gate)) throw new HttpError(400, 'bad_gate', 'Gate phải là P01..P06.');
 
-    const issue = portal.createIssue({
+    const issue = await portal.createIssue({
       type: issueType,
       title: String(b.title).trim(),
       body: String(b.body || ''),
@@ -330,7 +339,7 @@ export function createPortalServer({ dbPath = ':memory:', doSeed = true, env = p
 
   route('POST', '/api/issues/:key/transition', auth(async (ctx) => {
     const b = await readJson(ctx.req);
-    const issue = portal.getIssue(ctx.params.key);
+    const issue = await portal.getIssue(ctx.params.key);
     if (!issue) throw new HttpError(404, 'not_found', 'Không có issue này.');
     const to = String(b.to || '');
     const allowed = ['backlog', 'in_progress', 'in_review', 'done', 'blocked'];
@@ -341,17 +350,17 @@ export function createPortalServer({ dbPath = ':memory:', doSeed = true, env = p
     }
     if (!allowed.includes(to)) throw new HttpError(400, 'bad_status', `Trạng thái không hợp lệ: ${to}`);
 
-    portal.updateIssue(issue.issue_key, { status: to });
-    portal.addEvent({
+    await portal.updateIssue(issue.issue_key, { status: to });
+    await portal.addEvent({
       issueKey: issue.issue_key, actorId: ctx.actor.id, actorKind: ctx.actor.kind,
       action: 'status.changed', fromStatus: issue.status, toStatus: to, detail: String(b.note || ''),
     });
-    json(ctx.res, 200, portal.getIssue(issue.issue_key));
+    json(ctx.res, 200, await portal.getIssue(issue.issue_key));
   }));
 
   /** Gói bàn giao: nhánh + commit + PR body + lệnh gh. Không gọi mạng. */
   route('GET', '/api/issues/:key/handoff', auth(async (ctx) => {
-    const issue = portal.getIssue(ctx.params.key);
+    const issue = await portal.getIssue(ctx.params.key);
     if (!issue) throw new HttpError(404, 'not_found', 'Không có issue này.');
     const actorKind = ctx.actor.kind;
     const problems = validateHandoff(issue, ctx.actor);
@@ -370,7 +379,7 @@ export function createPortalServer({ dbPath = ':memory:', doSeed = true, env = p
 
   /** Tạo nhánh — THẬT nếu có GITHUB_TOKEN, mô phỏng nếu không. */
   route('POST', '/api/issues/:key/branch', auth(async (ctx) => {
-    const issue = portal.getIssue(ctx.params.key);
+    const issue = await portal.getIssue(ctx.params.key);
     if (!issue) throw new HttpError(404, 'not_found', 'Không có issue này.');
 
     const name = branchName(issue, ctx.actor.kind);
@@ -391,11 +400,11 @@ export function createPortalServer({ dbPath = ':memory:', doSeed = true, env = p
     } catch (err) {
       throw asGithubError(err);
     }
-    const row = portal.addBranch({
+    const row = await portal.addBranch({
       issueKey: issue.issue_key, name, actorId: ctx.actor.id, actorKind: ctx.actor.kind,
       mode: created.mode, sha: created.sha, url: created.url,
     });
-    portal.addEvent({
+    await portal.addEvent({
       issueKey: issue.issue_key, actorId: ctx.actor.id, actorKind: ctx.actor.kind,
       action: `branch.created.${created.mode}`, detail: name,
     });
@@ -404,7 +413,7 @@ export function createPortalServer({ dbPath = ':memory:', doSeed = true, env = p
 
   /** Mở PR — cố ý TÁCH khỏi merge. */
   route('POST', '/api/issues/:key/pr', auth(async (ctx) => {
-    const issue = portal.getIssue(ctx.params.key);
+    const issue = await portal.getIssue(ctx.params.key);
     if (!issue) throw new HttpError(404, 'not_found', 'Không có issue này.');
 
     const branch = issue.branch || branchName(issue, ctx.actor.kind);
@@ -426,12 +435,12 @@ export function createPortalServer({ dbPath = ':memory:', doSeed = true, env = p
       throw asGithubError(err);
     }
 
-    portal.updateIssue(issue.issue_key, { pr_number: pr.number, pr_url: pr.url });
-    portal.addEvent({
+    await portal.updateIssue(issue.issue_key, { pr_number: pr.number, pr_url: pr.url });
+    await portal.addEvent({
       issueKey: issue.issue_key, actorId: ctx.actor.id, actorKind: ctx.actor.kind,
       action: `pr.opened.${pr.mode}`, detail: `#${pr.number}`, toStatus: 'in_review',
     });
-    portal.updateIssue(issue.issue_key, { status: 'in_review' });
+    await portal.updateIssue(issue.issue_key, { status: 'in_review' });
     json(ctx.res, 201, pr);
   }));
 
@@ -442,7 +451,7 @@ export function createPortalServer({ dbPath = ':memory:', doSeed = true, env = p
    * Portal chỉ nói "đủ điều kiện merge chưa", người merge trên GitHub.
    */
   route('POST', '/api/issues/:key/merge', auth(async (ctx) => {
-    const issue = portal.getIssue(ctx.params.key);
+    const issue = await portal.getIssue(ctx.params.key);
     if (!issue) throw new HttpError(404, 'not_found', 'Không có issue này.');
     const v = can({
       actor: ctx.actor, action: 'pr.merge',
@@ -460,29 +469,29 @@ export function createPortalServer({ dbPath = ':memory:', doSeed = true, env = p
   }));
 
   route('POST', '/api/issues/:key/review', auth(async (ctx) => {
-    const issue = portal.getIssue(ctx.params.key);
+    const issue = await portal.getIssue(ctx.params.key);
     if (!issue) throw new HttpError(404, 'not_found', 'Không có issue này.');
     const v = can({ actor: ctx.actor, action: 'pr.review', subject: { author_id: issue.author_id } });
     if (!v.ok) throw new HttpError(403, `denied:${v.reason}`, EXPLAIN[v.reason] || v.message);
-    portal.updateIssue(issue.issue_key, { reviewed_by: ctx.actor.id });
-    portal.addEvent({ issueKey: issue.issue_key, actorId: ctx.actor.id, actorKind: ctx.actor.kind, action: 'pr.reviewed' });
-    json(ctx.res, 200, portal.getIssue(issue.issue_key));
+    await portal.updateIssue(issue.issue_key, { reviewed_by: ctx.actor.id });
+    await portal.addEvent({ issueKey: issue.issue_key, actorId: ctx.actor.id, actorKind: ctx.actor.kind, action: 'pr.reviewed' });
+    json(ctx.res, 200, await portal.getIssue(issue.issue_key));
   }));
 
   /* -------------------------------- gates -------------------------------- */
-  route('GET', '/api/gates', ({ res }) => {
+  route('GET', '/api/gates', async ({ res }) => {
     const all = {};
-    // `portal.signoff()` đã trả dạng {signedBy, signedAt} mà gateStatus cần.
+    // `await portal.signoff()` đã trả dạng {signedBy, signedAt} mà gateStatus cần.
     for (const g of GATES) {
-      all[g.id] = { results: portal.gateResults(g.id), signoff: portal.signoff(g.id) };
+      all[g.id] = { results: await portal.gateResults(g.id), signoff: await portal.signoff(g.id) };
     }
     json(res, 200, programmeStatus(all));
   });
 
-  route('GET', '/api/gates/:id', ({ res, params }) => {
+  route('GET', '/api/gates/:id', async ({ res, params }) => {
     const g = gateById(params.id);
     if (!g) throw new HttpError(404, 'not_found', 'Không có gate này.');
-    json(res, 200, gateStatus(g.id, portal.gateResults(g.id), portal.signoff(g.id)));
+    json(res, 200, gateStatus(g.id, await portal.gateResults(g.id), await portal.signoff(g.id)));
   });
 
   route('POST', '/api/gates/:id/items/:itemId', requirePerm('gate.read', async (ctx) => {
@@ -494,18 +503,18 @@ export function createPortalServer({ dbPath = ':memory:', doSeed = true, env = p
     if (ctx.actor.role !== 'po' && ctx.actor.role !== 'maintainer') {
       throw new HttpError(403, 'denied:role_denied', 'Chỉ PO và maintainer được đánh dấu mục checklist.');
     }
-    portal.setGateItem({
+    await portal.setGateItem({
       gateId: g.id, itemId: item.id,
       pass: b.pass === null ? null : !!b.pass,
       evidence: String(b.evidence || ''), by: ctx.actor.id,
     });
-    json(ctx.res, 200, gateStatus(g.id, portal.gateResults(g.id), portal.signoff(g.id)));
+    json(ctx.res, 200, gateStatus(g.id, await portal.gateResults(g.id), await portal.signoff(g.id)));
   }));
 
   route('POST', '/api/gates/:id/sign', auth(async (ctx) => {
     const g = gateById(ctx.params.id);
     if (!g) throw new HttpError(404, 'not_found', 'Không có gate này.');
-    const st = gateStatus(g.id, portal.gateResults(g.id), portal.signoff(g.id));
+    const st = gateStatus(g.id, await portal.gateResults(g.id), await portal.signoff(g.id));
     const b = await readJson(ctx.req);
     const v = can({
       actor: ctx.actor, action: 'gate.sign',
@@ -515,15 +524,15 @@ export function createPortalServer({ dbPath = ':memory:', doSeed = true, env = p
       },
     });
     if (!v.ok) throw new HttpError(403, `denied:${v.reason}`, EXPLAIN[v.reason] || v.message);
-    const s = portal.addSignoff({
+    const s = await portal.addSignoff({
       gateId: g.id, actorId: ctx.actor.id, actorKind: ctx.actor.kind,
       note: String(b.note || ''), commitRef: b.commit_ref || null,
     });
-    portal.addEvent({
+    await portal.addEvent({
       issueKey: 'MP-1103', actorId: ctx.actor.id, actorKind: ctx.actor.kind,
       action: `gate.signed.${g.id}`, detail: String(b.commit_ref || ''),
     });
-    json(ctx.res, 201, { signoff: s, gate: gateStatus(g.id, portal.gateResults(g.id), s) });
+    json(ctx.res, 201, { signoff: s, gate: gateStatus(g.id, await portal.gateResults(g.id), s) });
   }));
 
   /* ------------------------------- dossier ------------------------------- */
@@ -534,13 +543,13 @@ export function createPortalServer({ dbPath = ':memory:', doSeed = true, env = p
   route('GET', '/assets/dossier.css', (ctx) => serve(ctx, "dossier.css"));
 
   /** Thông tin cổng: cho biết cần gì, KHÔNG tiết lộ nội dung. */
-  route('GET', '/api/doc/:token', ({ res, params }) => {
-    const link = dossier.findByToken(params.token);
+  route('GET', '/api/doc/:token', async ({ res, params }) => {
+    const link = await dossier.findByToken(params.token);
     if (!link) throw new HttpError(404, 'not_found', 'Link không tồn tại hoặc đã bị thu hồi.');
     const doc = DOCUMENTS.find((d) => d.doc_id === link.doc_id);
     if (!doc) throw new HttpError(404, 'not_found', 'Không tìm thấy tài liệu.');
 
-    const gate = dossier.evaluate(link, doc, undefined);
+    const gate = await dossier.evaluate(link, doc, undefined);
     const body = {
       requires: gate.ok ? [] : [gate.reason],
       mode: link.mode,
@@ -558,7 +567,7 @@ export function createPortalServer({ dbPath = ':memory:', doSeed = true, env = p
 
   /** Nhập mã. Sai thì 403, quá nhiều lần thì 429. */
   route('POST', '/api/doc/:token/open', async ({ req, res, params }) => {
-    const link = dossier.findByToken(params.token);
+    const link = await dossier.findByToken(params.token);
     if (!link) throw new HttpError(404, 'not_found', 'Link không tồn tại hoặc đã bị thu hồi.');
     const doc = DOCUMENTS.find((d) => d.doc_id === link.doc_id);
     if (!doc) throw new HttpError(404, 'not_found', 'Không tìm thấy tài liệu.');
@@ -567,19 +576,19 @@ export function createPortalServer({ dbPath = ':memory:', doSeed = true, env = p
     throttle(`${sha256hex(ip)}|${link.link_id}`);
 
     const b = await readJson(req);
-    const gate = dossier.evaluate(link, doc, String(b.passcode || ''));
+    const gate = await dossier.evaluate(link, doc, String(b.passcode || ''));
     if (!gate.ok) {
-      dossier.audit('gate.denied', { linkId: link.link_id, ipHash: sha256hex(ip).slice(0, 32), detail: gate.reason });
+      await dossier.audit('gate.denied', { linkId: link.link_id, ipHash: sha256hex(ip).slice(0, 32), detail: gate.reason });
       throw new HttpError(403, gate.reason, 'Mã truy cập không đúng.');
     }
 
-    const meta = dossier.fileMeta(doc);
-    const view = dossier.openView({ link, document: doc, ip, ua: req.headers['user-agent'] || '' });
+    const meta = await dossier.fileMeta(doc);
+    const view = await dossier.openView({ link, document: doc, ip, ua: req.headers['user-agent'] || '' });
     json(res, 200, {
       ok: true,
       view_token: view.viewToken,
       watermark_id: view.watermarkId,
-      watermark_text: dossier.watermarkText({ watermarkId: view.watermarkId, mode: link.mode }),
+      watermark_text: await dossier.watermarkText({ watermarkId: view.watermarkId, mode: link.mode }),
       page_count: meta.page_count,
       filename: doc.filename,
       title: doc.title,
@@ -595,13 +604,13 @@ export function createPortalServer({ dbPath = ':memory:', doSeed = true, env = p
   });
 
   /** File thật — chỉ phục vụ khi có view token hợp lệ. Không cho cache, không cho nhúng ngoài. */
-  route('GET', '/api/doc/file/:vtoken', ({ res, params }) => {
-    const view = dossier.findByViewToken(params.vtoken);
+  route('GET', '/api/doc/file/:vtoken', async ({ res, params }) => {
+    const view = await dossier.findByViewToken(params.vtoken);
     if (!view) throw new HttpError(404, 'not_found', 'Phiên xem không hợp lệ.');
     if (view.ended_at) throw new HttpError(410, 'view_ended', 'Phiên xem đã kết thúc.');
     const doc = DOCUMENTS.find((d) => d.doc_id === view.doc_id);
     if (!doc) throw new HttpError(404, 'not_found', 'Không tìm thấy tài liệu.');
-    const buf = fs.readFileSync(dossier.filePath(doc));
+    const buf = fs.readFileSync(await dossier.filePath(doc));
     res.writeHead(200, {
       'content-type': doc.mime,
       'content-length': buf.length,
@@ -614,24 +623,25 @@ export function createPortalServer({ dbPath = ':memory:', doSeed = true, env = p
   });
 
   route('POST', '/api/doc/file/:vtoken/heartbeat', async ({ req, res, params }) => {
-    const view = dossier.findByViewToken(params.vtoken);
+    const view = await dossier.findByViewToken(params.vtoken);
     if (!view) throw new HttpError(404, 'not_found', 'Phiên xem không hợp lệ.');
     const b = await readJson(req);
-    json(res, 200, dossier.heartbeat({ viewId: view.view_id, seconds: b.seconds }));
+    json(res, 200, await dossier.heartbeat({ viewId: view.view_id, seconds: b.seconds }));
   });
 
-  route('POST', '/api/doc/file/:vtoken/close', ({ res, params }) => {
-    const view = dossier.findByViewToken(params.vtoken);
+  route('POST', '/api/doc/file/:vtoken/close', async ({ res, params }) => {
+    const view = await dossier.findByViewToken(params.vtoken);
     if (!view) throw new HttpError(404, 'not_found', 'Phiên xem không hợp lệ.');
-    dossier.closeView(view.view_id);
+    await dossier.closeView(view.view_id);
     json(res, 200, { ok: true });
   });
 
   /** Quản lý link — chỉ PO. Không trả token thô ở đây: token chỉ hiện một lần lúc tạo. */
   route('GET', '/api/dossier/links', requirePerm('audit.read', async (ctx) => {
-    json(ctx.res, 200, {
-      documents: DOCUMENTS,
-      links: dossier.links().map((l) => ({
+    const rows = await dossier.links();
+    const links = [];
+    for (const l of rows) {
+      links.push({
         link_id: l.link_id,
         label: l.label,
         mode: l.mode,
@@ -639,9 +649,13 @@ export function createPortalServer({ dbPath = ':memory:', doSeed = true, env = p
         max_views: l.max_views,
         revoked_at: l.revoked_at,
         created_at: l.created_at,
-        views: dossier.views(l.link_id).length,
-      })),
-      audit: dossier.auditLog(30),
+        views: (await dossier.views(l.link_id)).length,
+      });
+    }
+    json(ctx.res, 200, {
+      documents: DOCUMENTS,
+      links,
+      audit: await dossier.auditLog(30),
       passcode_source: dossier.passcodeSource,
     });
   }));
@@ -649,7 +663,7 @@ export function createPortalServer({ dbPath = ':memory:', doSeed = true, env = p
   /** Tạo link mới. Token trả về ĐÚNG MỘT LẦN. */
   route('POST', '/api/dossier/links', requirePerm('member.grant_role', async (ctx) => {
     const b = await readJson(ctx.req);
-    const link = dossier.createLink({ label: String(b.label || 'nhà đầu tư') });
+    const link = await dossier.createLink({ label: String(b.label || 'nhà đầu tư') });
     json(ctx.res, 201, {
       link_id: link.link_id,
       url: `/doc/${link.token}`,
@@ -659,19 +673,19 @@ export function createPortalServer({ dbPath = ':memory:', doSeed = true, env = p
   }));
 
   route('POST', '/api/dossier/links/:id/revoke', requirePerm('member.grant_role', async (ctx) => {
-    dossier.revoke(ctx.params.id);
-    json(ctx.res, 200, { ok: true, link: dossier.getLinkRow(ctx.params.id) });
+    await dossier.revoke(ctx.params.id);
+    json(ctx.res, 200, { ok: true, link: await dossier.getLinkRow(ctx.params.id) });
   }));
 
   /** Tra ngược mã watermark: trên ảnh chụp bị rò, mã này chỉ ra lượt xem nào. */
   route('GET', '/api/dossier/trace/:wm', requirePerm('audit.read', async (ctx) => {
-    const r = dossier.traceWatermark(ctx.params.wm);
+    const r = await dossier.traceWatermark(ctx.params.wm);
     if (!r) throw new HttpError(404, 'not_found', 'Không có lượt xem nào mang mã này.');
     json(ctx.res, 200, r);
   }));
 
   /* ------------------------------- activity ------------------------------- */
-  route('GET', '/api/activity', ({ res }) => json(res, 200, { items: portal.recentEvents(40) }));
+  route('GET', '/api/activity', async ({ res }) => json(res, 200, { items: await portal.recentEvents(40) }));
 
   /** "Tôi được làm gì" — để UI ẩn/hiện nút, không phải để quyết định quyền. */
   route('GET', '/api/permissions', ({ res, actor }) => {
@@ -697,7 +711,7 @@ export function createPortalServer({ dbPath = ':memory:', doSeed = true, env = p
     res.setHeader('referrer-policy', 'no-referrer');
     res.setHeader('x-content-type-options', 'nosniff');
 
-    const actor = actorOf(req);
+    const actor = await actorOf(req);
     for (const r of routes) {
       if (r.method !== req.method) continue;
       const m = r.re.exec(pathname);
@@ -717,7 +731,7 @@ export function createPortalServer({ dbPath = ':memory:', doSeed = true, env = p
     json(res, 404, { error: 'not_found', message: 'Không có route này' });
   });
 
-  return { server, portal, github, dossier };
+  return { server, portal, github, dossier, db };
 }
 
 /* -------------------------------------------------------------- helpers */
@@ -779,13 +793,16 @@ const isMain = process.argv[1] && path.resolve(process.argv[1]) === path.resolve
 if (isMain) {
   const port = Number(process.env.PORT || 8890);
   const dbPath = process.env.PORTAL_DB || path.join(HERE, 'data', 'portal.db');
-  if (process.env.PORTAL_FRESH === '1') {
+  if (process.env.PORTAL_FRESH === '1' && !process.env.DATABASE_URL) {
     for (const f of [dbPath, `${dbPath}-wal`, `${dbPath}-shm`]) fs.rmSync(f, { force: true });
   }
-  const { server, github, dossier } = createPortalServer({ dbPath });
+  // `createPortalServer` nay bất đồng bộ: mở Postgres (nếu có DATABASE_URL)
+  // trước khi dựng route. Trên Vercel không có DATABASE_URL ⇒ ném lỗi ngay,
+  // thay vì lặng lẽ dùng SQLite trong /tmp rồi mất dữ liệu.
+  const { server, github, dossier } = await createPortalServer({ dbPath });
 
   if (process.env.PORTAL_DOSSIER_SEED === '1') {
-    const seeded = seedDossierLink(dossier);
+    const seeded = await seedDossierLink(dossier);
     if (seeded) {
       console.log('');
       console.log('  Link tài liệu (in MỘT LẦN — DB chỉ lưu hash):');
