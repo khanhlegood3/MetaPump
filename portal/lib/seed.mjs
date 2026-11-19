@@ -6,7 +6,8 @@
  * Nếu bạn thấy số ở đây lệch với tài liệu, sửa seed — đừng sửa tài liệu cho khớp.
  */
 export function seed(portal) {
-  const po = portal.addMember({ name: 'Lexuankhanh1612', email: 'lexuankhanh1612@gmail.com', role: 'po', kind: 'human' });
+  // Email dùng domain ví dụ — cùng luật với demo/docsend: không email thật trong fixture.
+  const po = portal.addMember({ name: 'Lexuankhanh1612', email: 'owner@example.org', role: 'po', kind: 'human' });
   const arch = portal.addMember({ name: 'Principal Architect', role: 'maintainer', kind: 'human' });
   const dev1 = portal.addMember({ name: 'Dev Hà Nội', role: 'dev', kind: 'human' });
   const ba = portal.addMember({ name: 'Business Analyst', role: 'business', kind: 'human' });
