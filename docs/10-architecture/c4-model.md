@@ -4,7 +4,7 @@
 > Bốn tầng: **Context (L1) → Container (L2) → Component (L3) → Code (L4)**.
 > Mỗi sơ đồ có **bảng thành phần** giải thích *trách nhiệm* và *quyết định* — sơ đồ một mình không đủ.
 >
-> Nguồn đồng bộ: [`schema.sql`](../04-data/schema.sql) (39 bảng) · [`openapi.yaml`](../03-api/openapi.yaml) (78 operation)
+> Nguồn đồng bộ: [`schema.sql`](../04-data/schema.sql) (45 bảng) · [`openapi.yaml`](../03-api/openapi.yaml) (99 operation)
 > · [`ADR-0001…0017`](../08-adr/) · [`deployment.md`](deployment.md) (C4 tầng deploy)
 >
 > **Trạng thái:** 🟡 AI-COMPLETE — chờ ký [P05](../gates/P05-signoff.md)
@@ -153,7 +153,7 @@ Ta không vẽ lại chúng bằng hình — ta **trích dẫn** và để CI ki
 | 2 | **Studio Console** | Next.js route group `/(studio)` | Publish, version, analytics, escrow, payout | — | CDN | — |
 | 3 | **Trust Console** | Next.js route group `/(trust)` | Moderation queue, evidence, audit trail | — | CDN | — |
 | 4 | **Play Runtime** | iframe + `@metapump/sdk` | Chạy game trong sandbox, bridge telemetry | Ephemeral | CDN | — |
-| 5 | **API** | NestJS 10 + Prisma, Node 22 | Contract trong `openapi.yaml`, 78 operation | Stateless | HPA 3–20 | [0012](../08-adr/ADR-0012-modular-monolith.md) |
+| 5 | **API** | NestJS 10 + Prisma, Node 22 | Contract trong `openapi.yaml`, 99 operation | Stateless | HPA 3–20 | [0012](../08-adr/ADR-0012-modular-monolith.md) |
 | 6 | **Ingest Edge** | Node worker, tách deployment | Nhận telemetry đã ký, dedupe, clamp size | Stateless | 2–8 | — |
 | 7 | **Event Bus** | **Valkey Streams** (không phải Redis 8) | Fan-out telemetry → risk engine | Persist AOF | Cluster | [0008](../08-adr/ADR-0008-redis-streams.md), [0016](../08-adr/ADR-0016-license-compliance.md) |
 | 8 | **Risk Engine** | Python FastAPI worker | PoPW, anomaly, sybil cluster | Stateless + cache | 2–6 | — |
@@ -242,7 +242,7 @@ Ta không vẽ lại chúng bằng hình — ta **trích dẫn** và để CI ki
 │  └─────┬──────┘ └─────┬──────┘ └─────┬──────┘ └─────┬──────┘             │
 │        │              │              │              │                    │
 │  ┌─────▼──────────────▼──────────────▼──────────────▼──────┐             │
-│  │ Persistence (Prisma) — 39 bảng, 8 domain                │             │
+│  │ Persistence (Prisma) — 45 bảng, 8 domain                │             │
 │  └─────────────────────────────────────────────────────────┘             │
 │                                                                           │
 │  ┌────────────────────┐  ┌───────────────────┐  ┌──────────────────────┐│
@@ -381,7 +381,7 @@ MetaPump dùng cách khác: **L4 là artifact máy sinh, có CI kiểm khớp**.
 
 | L4 view | Nguồn sự thật | Sinh/kiểm bởi | Cập nhật khi |
 |---|---|---|---|
-| **Data model (39 bảng)** | [`schema.sql`](../04-data/schema.sql) | `pglast` parse (122 stmt) | đổi schema → sửa SQL trước |
+| **Data model (45 bảng)** | [`schema.sql`](../04-data/schema.sql) | `pglast` parse (136 stmt) | đổi schema → sửa SQL trước |
 | **ERD tương tác** | [`metapump.dbml`](../04-data/metapump.dbml) | `scripts/check_dbml_parity.py` (SQL ↔ DBML) | cùng lúc với SQL |
 | **On-chain account layout** | [`accounts.md`](../05-contracts/accounts.md) | review tay (10 account) | khi đổi struct |
 | **Instruction spec** | [`instructions.md`](../05-contracts/instructions.md) | review tay (20 instruction) | khi đổi handler |
@@ -400,7 +400,7 @@ MetaPump dùng cách khác: **L4 là artifact máy sinh, có CI kiểm khớp**.
 | **Rewards** | `seasons`, `quests`, `claims`, `player_rewards` | Reward | — |
 | **Trust/Ops** | `moderation_cases`, `audit_log`, `idempotency_keys`, `feature_flags`, `indexer_checkpoints` | Moderation, cross-cutting | `audit_log` append-only |
 
-Đầy đủ 39 bảng: [`erd.md`](../04-data/erd.md) §1.1–§1.7.
+Đầy đủ 45 bảng: [`erd.md`](../04-data/erd.md) §1.1–§1.7.
 
 ---
 

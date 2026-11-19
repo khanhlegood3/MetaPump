@@ -15,10 +15,11 @@ stories = {}
 for line in bl.splitlines():
     if line.startswith('| MP-'):
         c = [x.strip() for x in line.strip('|').split('|')]
-        if len(c) >= 8 and re.fullmatch(r'MP-\d{3}', c[0]):
+        if len(c) >= 8 and re.fullmatch(r'MP-\d{3,4}', c[0]):
             stories[c[0]] = int(c[4])
 
 # roadmap §3b: rows "| **S1** | ... | MP-101, MP-102 | 7 | 16 |"
+# ID story: MP-xxx (3 số) và MP-xxxx (4 số, dùng cho epic E10 trở đi).
 alloc_rows = re.findall(r'^\|\s*\*\*(S\d+)\*\*\s*\|([^|]*)\|([^|]*)\|\s*(\d+)\s*\|\s*(\d+)\s*\|', rm, re.M)
 if not alloc_rows:
     print("❌ không tìm thấy bảng phân bổ sprint (§3b) trong roadmap")
@@ -26,7 +27,7 @@ if not alloc_rows:
 
 allocated, problems = {}, []
 for sid, _theme, ids, count, pts in alloc_rows:
-    lst = re.findall(r'MP-\d{3}', ids)
+    lst = re.findall(r'MP-\d{3,4}', ids)
     allocated[sid] = lst
     if len(lst) != int(count):
         problems.append(f"{sid}: ghi {count} story nhưng liệt kê {len(lst)}")

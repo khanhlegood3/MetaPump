@@ -137,6 +137,11 @@ CI kiểm tra mỗi screen trong P02 có ≥ 1 endpoint và ngược lại endpo
 | SCR-30 Queue | `listModerationQueue` |
 | SCR-31 Case/Audit | `getModerationCase`, `decideModerationCase`, `listAuditLog` |
 | SCR-32 Reports | `getTransparencyReport`, `getDoraMetrics` |
+| SCR-33 Dossier manager | `listDossiers`, `createDossier`, `uploadDossierFile`, `submitDossier`, `getDossier` |
+| SCR-34 Share control | `createDossierShareLink`, `listDossierShareLinks`, `revokeDossierShareLink`, `revokeAllDossierLinks`, `getDossierAnalytics` |
+| SCR-35 Viewer | `getDossierShare`, `requestDossierEmailCode`, `verifyDossierEmailCode`, `openDossierShare`, `postDossierHeartbeat`, `closeDossierView`, `getDossierFile` |
+| SCR-36 Moderation & trace | `listDossierModerationQueue`, `decideDossier`, `traceDossierWatermark` |
+| SCR-37 Public dossier | `getPublicGameDossier` |
 
 ## 8. Rate limits
 

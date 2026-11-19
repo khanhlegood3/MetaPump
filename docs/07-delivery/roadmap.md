@@ -72,6 +72,8 @@ MP-503..505, MP-801..803, MP-407, MP-408.
 **Output:** muối merkle root publish hourly (devnet), moderation queue hoạt động, transparency report skeleton.
 **Gate P05 off-chain:** NFR + WAF + STRIDE cho off-chain được ký.
 
+**M11 · Hồ sơ dự án** bắt đầu ở đây: `MP-1001` (tạo hồ sơ + upload PDF) dùng lại hạ tầng upload của module publish, nên xếp cùng sprint với Registry/Publish để không phải dựng storage hai lần.
+
 ### S6 · Curve program (2 tuần)
 MP-601, 602, 605, 606.
 **Output:** `metapump_curve` trên devnet: `register_launch`, `buy`, `sell` với play-gate + epoch cap; Trident fuzz bắt đầu.
@@ -96,6 +98,10 @@ MP-703..706, 805, 901, 902.
 MP-707, 804, 207, 903 + WAF fixes G-01, G-05, G-09, G-11, G-12, G-16.
 **Output:** identity clustering v2; dispute flow; A/B với CI; analytics theo version.
 
+### S10 · Sybil v2, disputes, A/B & dossier
+
+**M11 phần hai:** `MP-1004..1007` — watermark + link có kiểm soát + truy vết. Đặt ở S10 vì phụ thuộc: (a) hệ thống role đã ổn định từ S9, (b) audit log + moderator console đã có từ S5, (c) chưa cần cho GA nếu GA chỉ mở hồ sơ công khai.
+
 ### S11 · Hardening & audit remediation (2 tuần)
 MP-904, 905, 806..808 + **pen-test độc lập** + **audit #2** + bug bounty launch.
 **Gate P06:** staging 24h synthetic, rollback drill, docs complete.
@@ -119,15 +125,15 @@ fail nếu một story không được phân bổ, hoặc tổng điểm lệch 
 | **S2** | Registry & Publish | MP-201, MP-202, MP-203, MP-501, MP-502, MP-503, MP-505, MP-506 | 8 | 23 |
 | **S3** | Publish pipeline & Play runtime | MP-204, MP-205, MP-208, MP-301, MP-302, MP-303, MP-504 | 7 | 31 |
 | **S4** | Telemetry, Proof-of-Play & Arena v1 | MP-102, MP-304, MP-305, MP-306, MP-307, MP-401, MP-402 | 7 | 27 |
-| **S5** | Ranking, Moderation & Merkle | MP-308, MP-309, MP-403, MP-404, MP-405, MP-406, MP-407, MP-408, MP-801, MP-802, MP-803 | 11 | 36 |
+| **S5** | Ranking, Moderation & Merkle | MP-308, MP-309, MP-403, MP-404, MP-405, MP-406, MP-407, MP-408, MP-801, MP-802, MP-803, MP-1001 | 12 | 41 |
 | **S6** | Curve program | MP-601, MP-602, MP-605, MP-606 | 4 | 21 |
 | **S7** | Escrow, graduation & indexer | MP-206, MP-603, MP-604, MP-607, MP-608, MP-610, MP-611, MP-211 | 8 | 33 |
 | **S8** | Rewards, season & creator console | MP-609, MP-701, MP-702, MP-703 | 4 | 16 |
-| **S9** | Claims, payouts & transparency | MP-704, MP-705, MP-706, MP-805, MP-807, MP-808, MP-901, MP-902, MP-903 | 9 | 34 |
-| **S10** | Sybil v2, disputes & A/B | MP-207, MP-209, MP-210, MP-707, MP-804, MP-806, MP-904, MP-905 | 8 | 28 |
+| **S9** | Claims, payouts & transparency | MP-704, MP-705, MP-706, MP-805, MP-807, MP-808, MP-901, MP-902, MP-903, MP-1002, MP-1003 | 11 | 42 |
+| **S10** | Sybil v2, disputes, A/B & dossier | MP-207, MP-209, MP-210, MP-707, MP-804, MP-806, MP-904, MP-905, MP-1004, MP-1005, MP-1006, MP-1007 | 12 | 40 |
 | **S11** | Hardening & audit remediation | — | 0 | 0 |
 | **S12** | GA Phase 1 | — | 0 | 0 |
-| **Tổng** | | | **74** | **265** |
+| **Tổng** | | | **81** | **290** |
 
 **Đọc bảng này thế nào:**
 
@@ -153,12 +159,12 @@ fail nếu một story không được phân bổ, hoặc tổng điểm lệch 
 | Trust/Moderation | 1 | Từ S5 |
 | Compliance/Legal | 0.3 FTE | Từ S0 |
 
-**Tổng ~11 người.** Backlog hiện có **265 điểm** (73 story, E1–E9) trong 12 sprint ⇒ ≈ **22 điểm/sprint**.
+**Tổng ~11 người.** Backlog hiện có **290 điểm** (80 story, E1–E10) trong 12 sprint ⇒ ≈ **24 điểm/sprint**.
 Capacity thực tế ước tính 26–30 điểm/sprint (11 người, trừ PO/compliance) ⇒ **buffer ~15–25%**, dùng cho
 audit remediation (S11) và các mục `Could`. Nếu velocity tụt dưới 22 điểm/sprint 2 sprint liên tiếp,
-cắt theo thứ tự: REQ-M4-010 → MP-W1…W6 → MP-209/MP-210 (P2 reporting) trước khi cắt test/audit.
+cắt theo thứ tự: REQ-M11-013 → REQ-M4-010 → MP-W1…W7 → MP-209/MP-210 (P2 reporting) trước khi cắt test/audit.
 
-**Nếu chỉ có 6 người:** bỏ MP-W1..W6 hoàn toàn, dời GA Phase 1 sang tháng 8, giữ nguyên gate. Không cắt test/audit.
+**Nếu chỉ có 6 người:** bỏ MP-W1..W7 hoàn toàn, dời GA Phase 1 sang tháng 8, giữ nguyên gate. Không cắt test/audit.
 
 ---
 

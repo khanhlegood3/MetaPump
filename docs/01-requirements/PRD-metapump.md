@@ -331,6 +331,29 @@ Quy ước ID yêu cầu: `REQ-<module>-<số>`. Mỗi yêu cầu có mức ưu 
 
 ---
 
+### M11 · Project Dossier (Hồ sơ dự án)
+
+Tài liệu của studio cho một game: white paper công nghệ, kiến trúc, pitch deck, báo cáo bảo mật.
+Chia sẻ **có kiểm soát** (kiểu DocSend) — không phải upload file rồi để đó.
+
+| ID | Yêu cầu | MoSCoW |
+|---|---|---|
+| REQ-M11-001 | Studio tạo tài liệu thuộc **một game** của mình, gồm `kind` (white paper / kiến trúc / pitch deck / báo cáo bảo mật / báo cáo traction), tiêu đề, tóm tắt. | Must |
+| REQ-M11-002 | Upload PDF ≤ 40MB: kiểm **magic bytes** (không tin `Content-Type`), băm SHA-256, đếm trang, lưu phiên bản mới thay vì ghi đè. | Must |
+| REQ-M11-003 | Vòng đời `draft → in_review → approved → live → sunset`; **chỉ `live` mới tạo được link**. Admin duyệt; studio **không** tự duyệt được. | Must |
+| REQ-M11-004 | Link chia sẻ 3 chế độ: `public` (ai có link), `email` (nhập email + mã xác thực), `private` (chỉ email được mời + mã xác thực). | Must |
+| REQ-M11-005 | Lớp cộng thêm cho mọi chế độ: passcode, hạn dùng, giới hạn lượt xem, allowlist, blocklist (blocklist thắng mọi chế độ). | Must |
+| REQ-M11-006 | Token của link **chỉ hiện một lần**; DB chỉ lưu `sha256(token)`. Cùng nguyên tắc cho passcode (salt + hash). | Must |
+| REQ-M11-007 | **Watermark động** trên mọi trang: email người xem + thời điểm + **mã phiên duy nhất**. Không chứa IP thô. | Must |
+| REQ-M11-008 | Tra ngược từ mã watermark ra email/phiên/link/thời lượng đọc — **chỉ role admin**, và mỗi lần tra ghi audit. | Must |
+| REQ-M11-009 | **Kill switch** thu hồi mọi link còn sống của một tài liệu trong một thao tác. | Must |
+| REQ-M11-010 | Tắt tải xuống và in ở mức mặc định; bật tải xuống phải là hành động rõ ràng của chủ tài liệu và được ghi audit. | Should |
+| REQ-M11-011 | Analytics theo trang: lượt xem, thời gian đọc, tỉ lệ đọc hết — chỉ chủ tài liệu và admin thấy. | Should |
+| REQ-M11-012 | Hồ sơ công khai của game chỉ liệt kê tài liệu `live`; **không** trả về link, token hay đường dẫn storage. | Must |
+| REQ-M11-013 | Nếu cần mức bảo vệ cao hơn (watermark đốt vào pixel), render PDF thành ảnh ở server — quyết định ghi ở [ADR-0018](../08-adr/ADR-0018-document-drm-posture.md). | Could |
+
+> **Điều không hứa:** không có cách nào chặn screenshot trên web. Mục tiêu của M11 là **mọi bản rò rỉ đều truy được về người đã mở**, không phải "không copy được". Xem [ADR-0018](../08-adr/ADR-0018-document-drm-posture.md).
+
 ## 6. Yêu cầu phi chức năng (tóm tắt — chi tiết ở P05)
 
 | Nhóm | Yêu cầu | SLO |
@@ -389,6 +412,7 @@ Nguyên tắc: **không** lấy tiền từ phía người chơi để trả cho
 | R8 | Thanh khoản bond sau graduation quá mỏng | Cao | Trung bình | Lock LP 12 tháng + market maker nhẹ + cảnh báo công khai |
 | R9 | Phụ thuộc 1 RPC provider | Thấp | Cao | Multi-provider + self-host validator cho indexer |
 | R10 | Team không đủ năng lực audit Anchor | Trung bình | Cao | Audit ngoài bắt buộc trước mainnet + Trident fuzz |
+| R12 | White paper bị rò rỉ / copy trước khi gọi vốn xong | Cao | Trung bình | Watermark động theo phiên + thu hồi tức thì + truy vết ([M11](#m11--project-dossier-hồ-sơ-dự-án), [ADR-0018](../08-adr/ADR-0018-document-drm-posture.md)). **Không** hứa chặn được screenshot — chỉ hứa truy được nguồn |
 | **R11** | **Nới play-gate / epoch cap để tăng volume ngắn hạn** — đây là rủi ro **tự gây ra**, không phải từ thị trường | **Cao** | **Cao** | Xem giải thích dưới. Play-gate và epoch cap là **ràng buộc kỹ thuật on-chain, không phải tham số kinh doanh**. Muốn nới = phải upgrade program qua Squads 4/7 + 48h timelock ⇒ **có người ký tên và có thời gian suy nghĩ**. Không có "nút tắt" nào trên dashboard |
 
 ### Vì sao R11 lại là rủi ro **số 1 về mặt kinh doanh** (giải thích cho người không làm kỹ thuật)

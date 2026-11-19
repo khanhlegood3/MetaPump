@@ -38,3 +38,7 @@ test-ledger/
 # Python
 __pycache__/
 *.pyc
+
+# Demo runtime data (SQLite + uploaded file)
+demo/docsend/data/
+demo/docsend/uploads/

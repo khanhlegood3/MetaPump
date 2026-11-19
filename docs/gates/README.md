@@ -24,9 +24,9 @@
 
 | Gate | Bằng chứng máy kiểm được | Bằng chứng máy KHÔNG kiểm được (phải do người) |
 |---|---|---|
-| P01 | 77/77 REQ có mapping · 67 BDD có ID + truy vết · 73 story phân bổ đủ sprint | MoSCoW có đúng không · Q-01/Q-06 đã đóng chưa |
+| P01 | 90/90 REQ có mapping · 79 BDD có ID + truy vết · 80 story phân bổ đủ sprint | MoSCoW có đúng không · Q-01/Q-06 đã đóng chưa |
 | P02 | 15/15 màn hình render · 70 button click không lỗi · 0 request ra ngoài · 0 anchor chết | Usability test 5 người · chất lượng copy |
-| P03 | `redocly lint` 0 error · 78 operationId duy nhất · DDL parse 122 stmt · DBML ↔ SQL 39 bảng · 28/28 screen có endpoint | Idempotency có đúng chỗ không · event contract có đủ |
+| P03 | `redocly lint` 0 error · 99 operationId duy nhất · DDL parse 136 stmt · DBML ↔ SQL 45 bảng · 32/32 screen có endpoint | Idempotency có đúng chỗ không · event contract có đủ |
 | P04 | (chưa có code) | Coverage · fuzz · differential test |
 | P05 | 55 anchor link hợp lệ · mọi ADR được dẫn · sim S1–S9 PASS · 1.000 kịch bản curve không arbitrage | Threat model có bỏ sót · unit economics có thật |
 | P06 | 6 gate file đủ cấu trúc · alert A01–A20 có runbook | Drill thật · staging soak · pen-test |
@@ -39,7 +39,7 @@
 P01  🟡  artifacts complete, 2 blocking open questions (Q-01, Q-06)
 P02  🟡  prototype đã verify tự động (15/15 màn hình render, 0 button lỗi, 0 request ngoài);
      còn thiếu usability test với 5 người thật
-P03  🟡  openapi lint pass (0 error), DDL parse pass, 39 bảng khớp DBML
+P03  🟡  openapi lint pass (0 error), DDL parse pass, 45 bảng khớp DBML
 P04  ⚪  chưa bắt đầu (code bắt đầu S1 off-chain, S6 on-chain)
 P05  🟡  off-chain complete + C4 L1–L4; chờ ký ADR-0016 (license) & ADR-0017 (Anchor); on-chain chờ audit
 P06  🟡  docs complete; chờ staging soak + rollback drill

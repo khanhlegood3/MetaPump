@@ -39,6 +39,10 @@ CREATE TYPE case_kind        AS ENUM ('new_game','new_version','rating_report','
 CREATE TYPE decision_kind    AS ENUM ('keep','remove','discount_batch','ban_wallet','escalate','request_more_info');
 CREATE TYPE payout_status    AS ENUM ('pending_kyc','approved','paid','failed','on_hold');
 CREATE TYPE dispute_status   AS ENUM ('open','in_review','upheld','rejected','withdrawn');
+CREATE TYPE dossier_kind       AS ENUM ('whitepaper','tech_architecture','pitch_deck','security_review','traction_report');
+CREATE TYPE dossier_status     AS ENUM ('draft','in_review','approved','live','rejected','sunset');
+CREATE TYPE share_mode         AS ENUM ('public','email','private');
+CREATE TYPE viewer_state       AS ENUM ('pending_invite','pending_verification','verified','blocked');
 CREATE TYPE ledger_account   AS ENUM ('player_payable','studio_payable','protocol_revenue','treasury','escrow_clearing','fee_expense');
 
 -- ---------------------------------------------------------------------
@@ -670,7 +674,7 @@ END $$ LANGUAGE plpgsql;
 DO $$
 DECLARE t TEXT;
 BEGIN
-  FOREACH t IN ARRAY ARRAY['users','studios','games','versions','launches','ratings','disputes','tx_intents']
+  FOREACH t IN ARRAY ARRAY['users','studios','games','versions','launches','ratings','disputes','tx_intents','dossiers']
   LOOP
     EXECUTE format('CREATE TRIGGER %I_touch BEFORE UPDATE ON %I FOR EACH ROW EXECUTE FUNCTION touch_updated_at()', t, t);
   END LOOP;
@@ -695,6 +699,120 @@ ALTER TABLE ratings ADD CONSTRAINT ratings_weight_type_consistent
 
 -- claim phải có ít nhất 1 season
 ALTER TABLE claims ADD CONSTRAINT claims_seasons_not_empty CHECK (cardinality(season_ids) > 0);
+
+
+-- ---------------------------------------------------------------------
+-- 13. Hồ sơ dự án (M11) — tài liệu chia sẻ có kiểm soát
+-- Bất biến quan trọng:
+--   • share_links KHÔNG lưu token gốc, chỉ sha256(token)
+--   • document_views.watermark_id là UNIQUE và in lên mọi trang ⇒ truy vết được
+--   • document_files không bị ghi đè: mỗi lần upload là một version_no mới
+-- ---------------------------------------------------------------------
+CREATE TABLE dossiers (
+  dossier_id       UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  studio_id        UUID NOT NULL REFERENCES studios(studio_id) ON DELETE RESTRICT,
+  game_id          UUID REFERENCES games(game_id) ON DELETE SET NULL,
+  kind             dossier_kind NOT NULL,
+  title            TEXT NOT NULL CHECK (length(title) BETWEEN 3 AND 160),
+  summary          TEXT CHECK (summary IS NULL OR length(summary) <= 600),
+  status           dossier_status NOT NULL DEFAULT 'draft',
+  reject_reason    TEXT,
+  created_by       TEXT NOT NULL,
+  approved_by      TEXT,
+  approved_at      TIMESTAMPTZ,
+  published_at     TIMESTAMPTZ,
+  sunset_at        TIMESTAMPTZ,
+  created_at       TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at       TIMESTAMPTZ NOT NULL DEFAULT now(),
+  -- từ chối phải có lý do; các trạng thái khác không được có lý do
+  CONSTRAINT dossiers_reject_reason_required
+    CHECK ((status = 'rejected') = (reject_reason IS NOT NULL)),
+  CONSTRAINT dossiers_approved_has_actor
+    CHECK (status NOT IN ('approved','live') OR approved_by IS NOT NULL)
+);
+
+CREATE TABLE dossier_files (
+  file_id          UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  dossier_id       UUID NOT NULL REFERENCES dossiers(dossier_id) ON DELETE RESTRICT,
+  version_no       INTEGER NOT NULL CHECK (version_no > 0),
+  filename         TEXT NOT NULL,
+  mime             TEXT NOT NULL CHECK (mime = 'application/pdf'),
+  byte_size        BIGINT NOT NULL CHECK (byte_size BETWEEN 800 AND 41943040),
+  sha256           TEXT NOT NULL CHECK (sha256 ~ '^[0-9a-f]{64}$'),
+  page_count       INTEGER NOT NULL CHECK (page_count >= 0),
+  storage_key      TEXT NOT NULL,
+  is_current       BOOLEAN NOT NULL DEFAULT true,
+  uploaded_by      TEXT NOT NULL,
+  created_at       TIMESTAMPTZ NOT NULL DEFAULT now(),
+  UNIQUE (dossier_id, version_no)
+);
+-- đúng một bản hiện hành cho mỗi hồ sơ
+CREATE UNIQUE INDEX dossier_files_one_current
+  ON dossier_files (dossier_id) WHERE is_current;
+
+CREATE TABLE share_links (
+  link_id          UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  dossier_id       UUID NOT NULL REFERENCES dossiers(dossier_id) ON DELETE CASCADE,
+  token_hash       TEXT NOT NULL UNIQUE CHECK (token_hash ~ '^[0-9a-f]{64}$'),
+  label            TEXT NOT NULL DEFAULT '' CHECK (length(label) <= 80),
+  mode             share_mode NOT NULL,
+  passcode_hash    TEXT,
+  expires_at       TIMESTAMPTZ,
+  max_views        INTEGER CHECK (max_views IS NULL OR max_views > 0),
+  view_count       INTEGER NOT NULL DEFAULT 0 CHECK (view_count >= 0),
+  download_allowed BOOLEAN NOT NULL DEFAULT false,
+  watermark_enabled BOOLEAN NOT NULL DEFAULT true,
+  allowlist_only   BOOLEAN NOT NULL DEFAULT false,
+  revoked_at       TIMESTAMPTZ,
+  created_by       TEXT NOT NULL,
+  created_at       TIMESTAMPTZ NOT NULL DEFAULT now(),
+  CONSTRAINT share_links_private_is_allowlist CHECK (mode <> 'private' OR allowlist_only),
+  CONSTRAINT share_links_count_within_max CHECK (max_views IS NULL OR view_count <= max_views)
+);
+
+CREATE TABLE share_link_viewers (
+  viewer_id        UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  link_id          UUID NOT NULL REFERENCES share_links(link_id) ON DELETE CASCADE,
+  email            TEXT NOT NULL CHECK (position('@' in email) > 1 AND email = lower(email)),
+  domain           TEXT NOT NULL,
+  state            viewer_state NOT NULL DEFAULT 'pending_invite',
+  verify_code      TEXT,
+  verified_at      TIMESTAMPTZ,
+  first_seen_at    TIMESTAMPTZ NOT NULL DEFAULT now(),
+  last_seen_at     TIMESTAMPTZ,
+  view_count       INTEGER NOT NULL DEFAULT 0 CHECK (view_count >= 0),
+  UNIQUE (link_id, email)
+);
+
+CREATE TABLE document_views (
+  view_id          UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  link_id          UUID NOT NULL REFERENCES share_links(link_id) ON DELETE CASCADE,
+  dossier_id       UUID NOT NULL REFERENCES dossiers(dossier_id) ON DELETE CASCADE,
+  file_id          UUID NOT NULL REFERENCES dossier_files(file_id) ON DELETE RESTRICT,
+  viewer_id        UUID REFERENCES share_link_viewers(viewer_id) ON DELETE SET NULL,
+  watermark_id     TEXT NOT NULL UNIQUE CHECK (watermark_id ~ '^WM-[A-Z2-9]{4}-[A-Z2-9]{4}$'),
+  ip_hash          TEXT NOT NULL,
+  ua_hash          TEXT NOT NULL,
+  view_token_hash  TEXT NOT NULL UNIQUE,
+  started_at       TIMESTAMPTZ NOT NULL DEFAULT now(),
+  last_at          TIMESTAMPTZ NOT NULL DEFAULT now(),
+  last_page        INTEGER NOT NULL DEFAULT 1,
+  pages_viewed     INTEGER NOT NULL DEFAULT 0,
+  seconds          INTEGER NOT NULL DEFAULT 0 CHECK (seconds >= 0),
+  completed        BOOLEAN NOT NULL DEFAULT false,
+  ended_at         TIMESTAMPTZ
+);
+CREATE INDEX document_views_dossier_time ON document_views (dossier_id, started_at DESC);
+CREATE INDEX document_views_viewer ON document_views (viewer_id) WHERE viewer_id IS NOT NULL;
+
+CREATE TABLE document_page_views (
+  view_id          UUID NOT NULL REFERENCES document_views(view_id) ON DELETE CASCADE,
+  page_no          INTEGER NOT NULL CHECK (page_no > 0),
+  seconds          INTEGER NOT NULL DEFAULT 0 CHECK (seconds >= 0),
+  first_at         TIMESTAMPTZ NOT NULL DEFAULT now(),
+  last_at          TIMESTAMPTZ NOT NULL DEFAULT now(),
+  PRIMARY KEY (view_id, page_no)
+);
 
 -- ---------------------------------------------------------------------
 -- 12. VIEWS cho UI (read model)
@@ -727,5 +845,25 @@ LEFT JOIN version_daily_stats ds ON ds.version_id = v.version_id
 WHERE g.status = 'active'
 GROUP BY g.game_id, g.slug, g.title, s.slug, s.display_name, s.tier,
          v.version, v.version_id, g.thumbnail_url, v.score_bayes, v.n_weighted, v.released_at;
+
+-- v_dossier_public: hồ sơ công khai, KHÔNG chứa token/link/storage_key
+CREATE VIEW v_dossier_public AS
+SELECT
+  d.dossier_id,
+  d.kind,
+  d.title,
+  d.summary,
+  g.slug          AS game_slug,
+  s.slug          AS studio_slug,
+  s.display_name  AS studio_name,
+  f.page_count,
+  f.sha256,
+  d.published_at,
+  d.updated_at
+FROM dossiers d
+JOIN studios s ON s.studio_id = d.studio_id
+LEFT JOIN games g ON g.game_id = d.game_id
+JOIN dossier_files f ON f.dossier_id = d.dossier_id AND f.is_current
+WHERE d.status = 'live';
 
 COMMIT;

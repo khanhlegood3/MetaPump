@@ -30,7 +30,7 @@ if orphan:
     print("⚠️  REQ map nhưng không thấy trong PRD:", orphan)
 
 # mỗi mapping phải có story MP-xxx hoặc ghi rõ Won't/deferred
-bad = [r for r, story in mapped.items() if not re.search(r'MP-\d{3}', story)]
+bad = [r for r, story in mapped.items() if not re.search(r'MP-\d{3,4}', story)]
 if bad:
     print("⚠️  mapping không có story ID:", bad)
 

@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>MetaPump · Hồ sơ dự án — Studio console (demo)</title>
+<link rel="stylesheet" href="/assets/style.css" />
+</head>
+<body>
+<div class="top"><div class="top-in">
+  <div class="logo"><span class="dot"></span> MetaPump</div>
+  <span class="chip brand">Hồ sơ dự án · demo</span>
+  <span class="spacer"></span>
+  <span class="chip" id="whoami">…</span>
+  <button class="btn btn-ghost" id="switchRole">Đổi vai trò</button>
+</div></div>
+
+<div class="wrap">
+  <div class="warnbox" style="margin-bottom:16px">
+    <b>Đây là demo chạy thật, không phải mock.</b> Upload PDF thật, watermark thật, link thật, thu hồi thật.
+    Nhưng: chưa có đăng nhập thật (vai trò do client khai), chưa quét virus, chưa gửi email thật
+    (mã xác thực xem ở <a href="/api/_dev/outbox">outbox</a>). Xem <span class="mono">demo/docsend/README.md</span>.
+  </div>
+
+  <div class="grid g2" style="align-items:start">
+    <div>
+      <div class="card pad">
+        <h2>Tài liệu của studio</h2>
+        <p class="hint" id="studioLine">Đang tải…</p>
+        <div id="docList"></div>
+      </div>
+
+      <div class="card pad" style="margin-top:14px">
+        <h2>Tạo tài liệu mới</h2>
+        <div class="field"><label>Loại</label>
+          <select id="newKind">
+            <option value="whitepaper">White paper công nghệ</option>
+            <option value="tech_architecture">Kiến trúc kỹ thuật</option>
+            <option value="pitch_deck">Pitch deck</option>
+            <option value="security_review">Báo cáo bảo mật</option>
+            <option value="traction_report">Báo cáo traction</option>
+          </select>
+        </div>
+        <div class="field"><label>Tiêu đề</label><input class="input" id="newTitle" placeholder="Neon Drift · White paper công nghệ" /></div>
+        <div class="field"><label>Tóm tắt (hiện trên hồ sơ công khai)</label><textarea id="newSummary" rows="2" placeholder="Kiến trúc, netcode, pipeline build…"></textarea></div>
+        <button class="btn btn-primary" id="createDoc">Tạo (trạng thái draft)</button>
+        <div id="createMsg" style="margin-top:10px"></div>
+        <p class="hint" style="margin-top:10px">Tài liệu mới luôn ở <b>draft</b>. Phải upload file → gửi duyệt → admin duyệt → mới tạo được link. Đây là lai giữa “studio tự đăng” và “admin duyệt”.</p>
+      </div>
+    </div>
+
+    <div>
+      <div class="card pad" id="detailCard">
+        <h2>Chi tiết</h2>
+        <p class="hint">Chọn một tài liệu bên trái.</p>
+      </div>
+      <div class="card pad" style="margin-top:14px">
+        <h2>Đường dẫn demo</h2>
+        <p class="hint">Ba link mẫu được seed sẵn ở 3 chế độ khác nhau:</p>
+        <div id="seedLinks"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="/assets/app.js"></script>
+</body>
+</html>

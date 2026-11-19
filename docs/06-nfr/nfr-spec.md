@@ -75,6 +75,7 @@
 | NFR-P-09 | Search (tiếng Việt không dấu) p95 | < 250 ms với 20k game | Load test k6 |
 | NFR-P-10 | Concurrent play sessions | 25,000 | Load test 2× expected |
 | NFR-P-11 | Bundle SDK | ≤ 12 KB gzip | CI size check |
+| NFR-P-12 | Mở hồ sơ (cổng → trang đầu) p95 | < 1.2 s trên 4G (file 10MB) | Cold-load test, 3 file mẫu kích thước khác nhau |
 
 ### 2.2 Khả dụng & độ bền
 
@@ -102,6 +103,9 @@
 | NFR-S-08 | On-chain key | Không private key server-side; session key TTL ≤ 2h, scope hẹp |
 | NFR-S-09 | Program authority | Squads 4/7 + timelock 48h |
 | NFR-S-10 | Audit log | Bất biến, verify hàng ngày |
+| NFR-S-11 | Token của link chia sẻ | Chỉ lưu `sha256(token)`; token gốc trả về đúng một lần, không có API đọc lại |
+| NFR-S-12 | Mã xác thực email | 6 số, TTL 10 phút, dùng một lần, ≤ 10 lần thử / 10 phút / IP |
+| NFR-S-13 | PII người xem tài liệu | Không lưu IP thô (chỉ hash + salt); email chỉ trong DB, không trong URL/analytics response |
 
 ### 2.4 Khả năng mở rộng
 
@@ -113,6 +117,7 @@
 | NFR-C-04 | Telemetry batches / ngày | 12 triệu (~140/s avg, 800/s peak) |
 | NFR-C-05 | Trades / ngày | 50,000 |
 | NFR-C-06 | Chiều cao partition | `telemetry_batches` theo tháng, drop sau 13 tháng |
+| NFR-C-07 | Hồ sơ dự án | 5,000 hồ sơ · 20,000 file · 2 triệu phiên xem (không đổi kiến trúc) |
 
 ### 2.5 Chi phí (unit economics — bắt buộc cho WAF Cost pillar)
 
@@ -123,6 +128,7 @@
 | NFR-$-03 | On-chain cost / launch (rent) | < $2 |
 | NFR-$-04 | CDN / 1,000 session | < $0.40 |
 | NFR-$-05 | Tổng chi phí tháng ở 120k VPH/tuần | < $9,000 |
+| NFR-$-06 | Lưu trữ hồ sơ / 1,000 lượt xem | < $0.05 (phương án nhúng PDF, không render ảnh — [ADR-0018](../08-adr/ADR-0018-document-drm-posture.md)) |
 
 Tính toán chi tiết ở [`waf-review.md`](waf-review.md#5-cost-optimization).
 
@@ -136,6 +142,10 @@ Tính toán chi tiết ở [`waf-review.md`](waf-review.md#5-cost-optimization).
 | NFR-L-04 | Mọi tài liệu marketing về token phải qua review compliance (không hứa lợi nhuận) |
 | NFR-L-05 | Transparency report hàng quý, công khai |
 | NFR-L-06 | Lưu audit log ≥ 5 năm |
+
+| NFR-L-07 | Người xem phải được **nói trước** rằng email của họ sẽ in lên mọi trang | Bắt buộc hiển thị ở cổng, trước khi xác thực — không giấu trong điều khoản | Có test DOM kiểm chuỗi này xuất hiện |
+| NFR-L-08 | Lưu email người xem | Chỉ khi họ tự nhập; xoá theo yêu cầu trong 30 ngày; ghi rõ trong chính sách riêng tư | Job xoá + audit |
+| NFR-L-09 | Tài liệu hết hạn / thu hồi | Nội dung không phục vụ nữa ngay; xoá cứng sau 90 ngày (trừ khi đang có tranh chấp) | Job lifecycle |
 
 ### 2.7 Khả năng quan sát
 

@@ -1,0 +1,52 @@
+name: dossier-demo
+# Fitness function cho demo M11 (hồ sơ dự án). Đây là code chạy thật, không phải tài liệu,
+# nên nó phải tự chứng minh bằng test — không dựa vào việc "đã review bằng mắt".
+on:
+  pull_request:
+    paths: ['demo/docsend/**', '.github/workflows/dossier-demo.yml']
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '22' }
+
+      - name: Node có node:sqlite?
+        run: |
+          node -e "require('node:sqlite'); console.log('node:sqlite OK')" \
+            || { echo "❌ Cần Node >= 22.5 (node:sqlite)"; exit 1; }
+
+      - name: Install jsdom (chỉ cần cho test DOM)
+        run: npm install --no-save --no-audit --no-fund jsdom
+
+      - name: Syntax toàn bộ mã demo
+        run: |
+          for f in demo/docsend/*.mjs demo/docsend/public/*.js demo/docsend/test/*.mjs; do
+            node --check "$f" || exit 1
+          done
+          echo "OK"
+
+      - name: Test (unit + API + DOM + asset)
+        run: node --test "demo/docsend/test/*.test.mjs"
+
+      - name: Không commit dữ liệu runtime
+        run: |
+          if git ls-files demo/docsend | grep -E '(data/|uploads/|\.db$)' ; then
+            echo "❌ Không được commit DB/file upload"; exit 1
+          fi
+          echo "OK"
+
+      - name: Không có PII/secret mẫu trong test fixture
+        run: |
+          # Email trong test phải là domain ví dụ, không phải email thật.
+          if grep -rnoE '[a-z0-9._%+-]+@(gmail|yahoo|hotmail|outlook)\.[a-z]+' demo/ ; then
+            echo "❌ Dùng email thật trong test"; exit 1
+          fi
+          echo "OK"

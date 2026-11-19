@@ -28,6 +28,21 @@ main ─▶ deploy staging (auto) ─▶ smoke + soak ─▶ [HITL: go-live] ─
 
 ---
 
+## 1b. `dossier-demo` — fitness function cho demo M11
+
+Demo hồ sơ dự án (`demo/docsend/`) là **code chạy thật**, không phải tài liệu. Vì vậy nó có test riêng, không dựa vào review bằng mắt:
+
+| Kiểm | Lý do |
+|---|---|
+| `node --check` mọi file | Bắt lỗi cú pháp trước khi chạy test |
+| 51 test (`node --test`) | Logic quyền (10 nhánh), watermark, audit chain, rate limit, path traversal, cổng email |
+| Không commit `data/` hay `*.db` | DB runtime không được vào git |
+| Không dùng email thật trong test | Test fixture mà chứa email thật là rò PII vào lịch sử git vĩnh viễn |
+
+Điểm quan trọng: **một test đã bắt được lỗi thật.** Bản đầu cho phép người lạ tự tạo dòng viewer trên link `private` rồi coi dòng đó là "đã mời" ⇒ ai gõ email cũng vào được. Xem `demo/docsend/README.md` §7.
+
+---
+
 ## 2. Job definitions
 
 ### [1] `docs-checks`
