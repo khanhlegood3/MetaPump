@@ -18,28 +18,24 @@
       "destination": "/api/portal"
     },
     {
-      "source": "/portal/(.*)",
-      "destination": "/api/portal"
+      "source": "/portal/:path*",
+      "destination": "/api/portal/:path*"
     },
     {
-      "source": "/doc/(.*)",
-      "destination": "/api/portal"
+      "source": "/doc/:path*",
+      "destination": "/api/portal/:path*"
     },
     {
-      "source": "/assets/dossier.js",
-      "destination": "/api/portal"
+      "source": "/assets/:path*",
+      "destination": "/api/portal/:path*"
     },
     {
-      "source": "/assets/dossier.css",
-      "destination": "/api/portal"
+      "source": "/auth/:path*",
+      "destination": "/api/portal/:path*"
     },
     {
-      "source": "/auth/(.*)",
-      "destination": "/api/portal"
-    },
-    {
-      "source": "/api/(.*)",
-      "destination": "/api/portal"
+      "source": "/api/:path*",
+      "destination": "/api/portal/:path*"
     },
     {
       "source": "/favicon.ico",
@@ -64,7 +60,7 @@
         },
         {
           "key": "Content-Security-Policy",
-          "value": "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'self'; base-uri 'none'; form-action 'self'"
+          "value": "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; frame-src 'self'; connect-src 'self'; frame-ancestors 'self'; base-uri 'none'; form-action 'self'"
         }
       ]
     },

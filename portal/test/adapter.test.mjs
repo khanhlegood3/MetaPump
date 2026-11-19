@@ -193,3 +193,66 @@ describe('adapter Vercel — lỗi đã lọt ra production', () => {
     );
   });
 });
+
+/* ------------------------------------------------------------------------ *
+ * Lỗi từ ảnh Console lần thứ ba: portal mất CSS/JS, watermark bị CSP chặn,
+ * và khung xem PDF trắng. Cả ba đều KHÔNG lộ khi chạy server local, vì local
+ * không đi qua `vercel.json` và không bị tầng biên chèn CSP.
+ * ------------------------------------------------------------------------ */
+
+describe('adapter Vercel — asset, CSP và khung xem PDF', () => {
+  test('mọi asset portal phải qua được function (vercel.json phải phủ /assets/*)', async () => {
+    // vercel.json chỉ rewrite dossier.js/dossier.css ⇒ /assets/app.css rơi vào
+    // handle:filesystem, trả 404 text/plain, portal mất toàn bộ CSS/JS.
+    const cfg = JSON.parse(fs.readFileSync(path.join(ROOT, 'vercel.json'), 'utf8'));
+    const srcs = (cfg.rewrites || []).map((r) => r.source);
+    assert.ok(
+      srcs.includes('/assets/:path*'),
+      'vercel.json phải có rewrite /assets/:path* — nếu không, app.css/app.js không tới được function',
+    );
+
+    await withAdapter({ PORTAL_DB: ':memory:', DATABASE_URL: undefined }, async (base) => {
+      for (const [p, type] of [
+        ['/assets/app.css', 'text/css'],
+        ['/assets/app.js', 'javascript'],
+        ['/assets/dossier.css', 'text/css'],
+        ['/assets/dossier.js', 'javascript'],
+      ]) {
+        const r = await fetch(`${base}${p}`);
+        assert.equal(r.status, 200, p);
+        assert.match(r.headers.get('content-type'), new RegExp(type), p);
+      }
+    });
+  });
+
+  test('CSP phải cho inline style nhưng vẫn khoá script + cho frame-src', async () => {
+    await withAdapter({ PORTAL_DB: ':memory:', DATABASE_URL: undefined }, async (base) => {
+      const csp = (await fetch(`${base}/portal`)).headers.get('content-security-policy');
+      // Watermark là data-URL sinh lúc chạy ⇒ không thể có hash tĩnh.
+      assert.match(csp, /style-src[^;]*'unsafe-inline'/, 'thiếu unsafe-inline ⇒ watermark + thanh tiến độ bị chặn');
+      assert.match(csp, /script-src 'self'/, "script phải khoá về 'self'");
+      assert.match(csp, /frame-src 'self'/, 'thiếu frame-src ⇒ iframe PDF không tải');
+    });
+  });
+
+  test('tệp PDF phải có CSP RIÊNG, không bị CSP trang chặn plugin', async () => {
+    // CSP `default-src 'self'` bị áp lên chính tài liệu PDF trong <iframe> và
+    // chặn khung xem của Chrome ⇒ chỉ hiện icon giấy trắng.
+    await withAdapter(
+      { PORTAL_DB: ':memory:', DATABASE_URL: undefined, PORTAL_DOSSIER_SEED: '1', PORTAL_DOSSIER_TOKEN: TOKEN, PORTAL_DOSSIER_PASSCODE: 'khanhle' },
+      async (base) => {
+        const opened = await (await fetch(`${base}/api/doc/${TOKEN}/open`, {
+          method: 'POST', headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ passcode: 'khanhle' }),
+        })).json();
+        const r = await fetch(`${base}/api/doc/file/${opened.view_token}`);
+        assert.equal(r.status, 200);
+        const csp = r.headers.get('content-security-policy') || '';
+        assert.match(csp, /object-src 'self'/, 'PDF phải cho phép plugin');
+        assert.doesNotMatch(csp, /script-src/, 'không mang CSP của trang sang tài liệu PDF');
+        // Vẫn phải chặn nhúng từ site khác.
+        assert.equal(r.headers.get('x-frame-options'), 'SAMEORIGIN');
+      },
+    );
+  });
+});

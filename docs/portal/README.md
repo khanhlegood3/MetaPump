@@ -258,6 +258,22 @@ Trên serverless, function khởi động lại liên tục và DB chỉ lưu `s
 là link không ai biết, nên cũng không gửi cho nhà đầu tư được. Đặt token cố định
 trong env thì link **ổn định qua mọi lần deploy**, và token vẫn không nằm trong DB.
 
+### Bốn lỗi riêng của môi trường Vercel (đã sửa, có test giữ)
+
+Đây là những thứ **không lộ khi chạy local**, vì local không đi qua `vercel.json`
+và không bị tầng biên chèn header. Mỗi lỗi có một test trong
+`portal/test/adapter.test.mjs` và test đã được chứng minh đỏ khi hoàn nguyên bản sửa.
+
+| Triệu chứng trên production | Nguyên nhân | Cách sửa |
+|---|---|---|
+| Portal trắng, `/assets/app.css` trả `text/plain` + 404, `/assets/app.js` 404 | `vercel.json` chỉ rewrite `dossier.js`/`dossier.css`. `/assets/app.*` rơi vào `handle: filesystem`, không thấy tệp (output là `prototype/`) | Rewrite `/assets/:path*` → function, giữ `:path*` để không mất đường dẫn con |
+| 30+ lỗi `Applying inline style violates … 'style-src 'self''` | Watermark là data-URL **sinh lúc chạy** từ mã phiên ⇒ không thể có hash tĩnh; `app.js` đặt thanh tiến độ bằng `.style` | `style-src 'self' 'unsafe-inline'`. **Script vẫn khoá `'self'`**; CSP không cho hash áp lên thuộc tính style nên chuyển hết sang class là refactor lớn mà lợi ích an ninh ~0 |
+| Khung xem PDF trắng, chỉ còn icon giấy | CSP `default-src 'self'` của **trang** bị áp lên chính tài liệu PDF trong `<iframe>`, chặn plugin của Chrome | Tệp PDF trả CSP **riêng**: `default-src 'none'; object-src 'self'; plugin-types application/pdf`. Vẫn giữ `X-Frame-Options: SAMEORIGIN` |
+| `/portal` 404 dù function sống | Rewrite `/portal → /api/portal` **không** chuyển path; function nhận `req.url='/portal'` | Adapter bỏ tiền tố `/api/portal`; thêm route `GET /portal` (không redirect) |
+
+Bài học chung: **một rewrite không có `:path*` là một rewrite chỉ đúng cho đúng
+một đường dẫn.** Đã có test đọc thẳng `vercel.json` để bắt lỗi này.
+
 ### Giới hạn còn lại (nói rõ, không giấu)
 
 | Giới hạn | Hệ quả |
