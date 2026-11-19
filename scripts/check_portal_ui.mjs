@@ -20,6 +20,12 @@ let JSDOM, VirtualConsole;
 try {
   ({ JSDOM, VirtualConsole } = await import('jsdom'));
 } catch {
+  // Trong CI, bỏ qua KHÔNG được coi là đạt: một job "xanh" vì không kiểm gì là
+  // kiểu test dối tệ nhất. Đặt PORTAL_UI_REQUIRE=1 để biến thiếu jsdom thành lỗi.
+  if (process.env.PORTAL_UI_REQUIRE === '1') {
+    console.error('❌ Thiếu jsdom nhưng PORTAL_UI_REQUIRE=1 — không được phép bỏ qua.');
+    process.exit(1);
+  }
   console.log('⚠️  SKIP check_portal_ui — thiếu jsdom (npm i --no-save jsdom)');
   process.exit(0);
 }

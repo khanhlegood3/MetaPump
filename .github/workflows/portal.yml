@@ -41,7 +41,13 @@ jobs:
       - name: Install jsdom (chỉ cần cho kiểm tra DOM thật)
         run: npm install --no-save --no-audit --no-fund jsdom
 
+      - name: jsdom phải thật sự có mặt
+        # Nếu thiếu, script kiểm UI sẽ thoát 0 với nhãn SKIP ⇒ job xanh mà không
+        # kiểm gì. Khẳng định trước để nhánh bỏ qua không thể xảy ra trong CI.
+        run: node -e "console.log('jsdom:', require.resolve('jsdom').slice(0, 40))"
+
       - name: Kiểm giao diện thật bằng jsdom
+        env: { PORTAL_UI_REQUIRE: '1' }
         run: node scripts/check_portal_ui.mjs
 
       - name: Không commit dữ liệu runtime
