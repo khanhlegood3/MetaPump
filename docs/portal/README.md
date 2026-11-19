@@ -248,6 +248,10 @@ của từng instance, mất khi function nguội). Vì vậy tầng lưu trữ 
 | `DATABASE_URL` | ✅ | Chuỗi kết nối Postgres (Supabase pooler, cổng 6543) |
 | `PASSCODE_PDF` | ✅ | Mã truy cập tài liệu. **Ưu tiên cao nhất** — tên biến đang dùng trên Vercel |
 | `PORTAL_DOSSIER_PASSCODE` | — | Tên cũ, vẫn được đọc (sau `PASSCODE_PDF`) để không phá cấu hình đang chạy |
+| `GOOGLE_CLIENT_ID` | ⬜ | Client ID của Google Cloud (OAuth 2.0 Client, loại Web) |
+| `GOOGLE_CLIENT_SECRET` | ⬜ | Client secret tương ứng |
+| `PORTAL_BASE_URL` | ✅ | `https://metapump.vercel.app` — để dựng `redirect_uri` |
+| `PORTAL_OWNER_EMAILS` | ✅ | Email nhận diện PO. **Chỉ để hiển thị** — không tự cấp quyền |
 | `PORTAL_DOSSIER_SEED` | — | `1` để tạo link tài liệu khi DB còn trống |
 | `PORTAL_DOSSIER_TOKEN` | cùng `SEED` | Token **cố định** của link nhà đầu tư |
 | `GITHUB_OAUTH_CLIENT_ID` / `_SECRET` / `PORTAL_OAUTH_ORG` | — | Bật đăng nhập GitHub (xem §8c) |
@@ -281,6 +285,49 @@ và không bị tầng biên chèn header. Mỗi lỗi có một test trong
 | Seed im lặng thất bại | `seed()` ném lỗi chỉ in một dòng `console.error`; production chạy tiếp với DB rỗng | Bọc try/catch, log rõ, và trả `seed_error` trong `/api/meta` để chẩn đoán từ xa |
 | `POST /api/doc/<token>/open` trả **403 dù mã đúng** | `throttle()` tăng bộ đếm ở **mọi** lần thử, kể cả lần **thành công** ⇒ mở 9 lần/10 phút là bị khoá | Tách `assertNotThrottled()` (chỉ kiểm) và `recordFailure()` (chỉ ghi khi **sai**). Chống dò mã phải đếm lần sai |
 | Trang tài liệu trắng, chỉ thấy watermark và icon giấy | Vẫn còn CSP trên tệp PDF: `default-src 'none'` chặn plugin; `plugin-types` đã bị gỡ khỏi CSP3; khung xem nội bộ không có origin để khớp `'self'` | **Không đặt CSP lên tệp PDF.** Dùng `res.removeHeader('content-security-policy')`. Bảo vệ bằng view token + cổng mã + watermark |
+
+### Đăng nhập Google + PO duyệt vai trò
+
+**Luồng:** user bấm "Đăng nhập bằng Google" → Google xác thực → ta ghi thành viên
+với vai trò **thấp nhất** (`business`) và trạng thái **`pending`** → chỉ PO nâng
+được vai trò trong tab Phân quyền.
+
+| Bước | Ai làm | Ghi vào đâu |
+|---|---|---|
+| Tạo tài khoản | user (Google OAuth) | `members` với `status='pending'`, `auth_provider='google'` |
+| Duyệt vai trò | **chỉ PO** (`member.grant_role`) | `members.role`, `approved_by`, `approved_at` |
+| Từ chối | chỉ PO | `members.status='rejected'` — không xoá, còn dấu vết |
+| Đăng nhập lại | bất kỳ | người `rejected` nhận `auth_error=rejected`, không mở phiên |
+
+**Ba bất biến, có test cho từng cái:**
+
+1. Người mới **luôn** `business` + `pending`. Không có nhánh nào trả `po`.
+2. Email nằm trong `PORTAL_OWNER_EMAILS` **vẫn** phải chờ PO bấm duyệt. Env không
+   tự cấp quyền — một lần sửa env sai mà tự động thành PO là mất repo.
+3. PO không tự duyệt và **không tự từ chối chính mình** (tự khoá mình ra ngoài,
+   và nếu chỉ có một PO thì không còn ai duyệt được ai).
+
+**Phạm vi OAuth tối thiểu:** `openid email profile`. Không xin Gmail, Drive,
+Calendar — cổng xác thực không cần đọc thư của người dùng, và xin thừa quyền là
+cách nhanh nhất để bị Google cảnh báo "ứng dụng chưa được xác minh".
+
+**Không tin tham số URL.** Email chỉ lấy từ `id_token` (kiểm `aud`,
+`email_verified`) hoặc `userinfo` gọi bằng access token vừa đổi được. Không bao
+giờ đọc `?email=`.
+
+### Ba lỗi hạ tầng phát hiện khi làm phần này
+
+Cả ba đều **test local xanh, Postgres thật hỏng** — cùng họ với lỗi `count(*)`
+trả chuỗi.
+
+| Lỗi | Triệu chứng trên production | Vì sao test không thấy |
+|---|---|---|
+| `INTEGER` cho `created_at` | mọi INSERT ném `value "1795…" is out of range for type integer` | `INTEGER` của Postgres là int4 (tối đa 2,1 tỷ); mili-giây là 1,79 **nghìn** tỷ. SQLite không phân biệt |
+| `INTEGER` cho `reset_at` | rate limit **âm thầm không chạy** (ghi bộ đếm luôn lỗi) | như trên, và lỗi bị nuốt trong `catch` |
+| `state` trong `Map` | "State không khớp" với người dùng **thật** | mỗi request Vercel vào instance khác nhau ⇒ `Map` rỗng |
+
+Bài học chung: **`Date.now()` phải nằm trong `BIGINT`**, và trạng thái dùng chung
+giữa hai request phải nằm trong DB. Đã có test đọc DDL để chặn tái diễn.
 
 ### Lỗi BIGINT — loại lỗi tệ nhất trong cả loạt
 

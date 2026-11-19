@@ -269,6 +269,19 @@
         ràng buộc: không tự duyệt việc của mình, không merge khi CI chưa xanh.
         AI Agent Dev làm được gần như dev, trừ ba việc: duyệt, ký cổng, merge.</p>
     </div>
+    <!-- ============ DUYỆT THÀNH VIÊN — chỉ Project Owner thấy ============ -->
+    <div class="card" id="pending-card" hidden>
+      <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:10px;">
+        <h3 style="margin:0;">Chờ duyệt vai trò</h3>
+        <span class="chip" id="pending-count">0</span>
+      </div>
+      <p class="small muted" style="margin-bottom:12px;">
+        Người đăng nhập bằng Google lần đầu vào với vai trò <b>Business</b> (chỉ đọc).
+        Chỉ bạn — Project Owner — nâng được vai trò. Mỗi lần duyệt ghi lại ai duyệt và lúc nào.
+      </p>
+      <div id="pending-list"></div>
+    </div>
+
     <div class="card" style="overflow-x:auto;">
       <table class="matrix" id="perm-matrix"></table>
     </div>

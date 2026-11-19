@@ -46,6 +46,10 @@ import {
   oauthConfig, authorizeUrl, exchangeCode, fetchViewer, checkOrgMembership,
   roleOnFirstLogin, validateCallback, REASON_VI, isValidState,
 } from './lib/oauth.mjs';
+import {
+  googleConfig, authorizeUrl as googleAuthorizeUrl, exchangeCode as googleExchangeCode,
+  fetchIdentity, validateIdToken, decideNewMember, normalizeEmail, codeChallenge,
+} from './lib/google.mjs';
 const DEFAULT_PASSCODE_HINT = DEFAULT_PASSCODE;
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -165,8 +169,11 @@ export async function createPortalServer({
    * Thời gian hết hạn do DB quyết định ⇒ mọi instance thấy CÙNG một con số.
    */
   const ensureAttemptsTable = async () => {
+    // `reset_at` là MILI-GIÂY ⇒ BIGINT. `INTEGER` (int4) chỉ tới 2.1 tỷ và
+    // mili-giây hiện tại là 1.79 nghìn tỷ, nên để INTEGER là mọi lần ghi bộ đếm
+    // đều ném "out of range" — nghĩa là rate limit âm thầm không hoạt động.
     await portal.db.run(`CREATE TABLE IF NOT EXISTS passcode_attempts (
-      key TEXT PRIMARY KEY, n INTEGER NOT NULL, reset_at INTEGER NOT NULL
+      key TEXT PRIMARY KEY, n INTEGER NOT NULL, reset_at BIGINT NOT NULL
     )`);
   };
   let attemptsTableReady = null;
@@ -276,18 +283,65 @@ export async function createPortalServer({
   // state dùng một lần, gắn với trình duyệt qua cookie HttpOnly. Bộ nhớ trong
   // tiến trình là đủ cho một instance; nhiều instance thì cần Redis — đã ghi
   // trong docs/portal §11.
-  const pendingStates = new Map();
+  //
+  // STATE LƯU TRONG DB, KHÔNG TRONG Map — đây là lỗi đã mắc ở luồng GitHub.
+  //
+  // Trên Vercel, request `/auth/google` và request `/auth/google/callback` là
+  // hai lần gọi độc lập. Chúng thường KHÔNG vào cùng một instance, và instance
+  // vừa xử lý request đầu có thể đã bị thu hồi. `Map` trong bộ nhớ khi đó rỗng
+  // ⇒ cookie state hợp lệ nhưng tra không thấy ⇒ người dùng thật bị báo
+  // "State không khớp (có thể bị tấn công CSRF)". Đúng cái cớ tệ nhất để từ
+  // chối một người dùng hợp lệ.
+  //
+  // Nay state nằm trong bảng `oauth_states`, DB quyết định hết hạn. Vẫn dùng
+  // MỘT LẦN: xoá ngay khi đọc, trước cả khi đổi mã.
   const STATE_TTL_MS = 10 * 60 * 1000;
+
+  let stateTableReady = null;
+  const ensureStateTable = () => {
+    if (!stateTableReady) {
+      // BIGINT, KHÔNG phải INTEGER — lỗi đã mắc.
+      //
+      // `INTEGER` của Postgres là int4, tối đa 2 147 483 647. Mili-giây hiện tại
+      // là ~1 795 094 410 110, vượt xa ngưỡng ⇒ mọi INSERT ném
+      // "value ... is out of range for type integer" và người dùng thật không
+      // đăng nhập được. SQLite thì không phân biệt nên test local vẫn xanh.
+      // Cùng họ với lỗi bigint lúc trước: kiểu số phải kiểm trên Postgres.
+      stateTableReady = portal.db.exec(`CREATE TABLE IF NOT EXISTS oauth_states (
+        state TEXT PRIMARY KEY, provider TEXT NOT NULL, created_at BIGINT NOT NULL
+      )`).catch((e) => { stateTableReady = null; throw e; });
+    }
+    return stateTableReady;
+  };
+
+  async function issueState(provider) {
+    await ensureStateTable();
+    const state = crypto.randomBytes(24).toString('base64url');
+    const t = Date.now();
+    await portal.db.run('INSERT INTO oauth_states (state, provider, created_at) VALUES (?,?,?)',
+      state, provider, t);
+    // Dọn state cũ để bảng không phình.
+    await portal.db.run('DELETE FROM oauth_states WHERE created_at < ?', t - STATE_TTL_MS);
+    return state;
+  }
+
+  /** Đọc VÀ xoá — dùng một lần, kể cả khi bước sau thất bại. */
+  async function consumeState(state, provider) {
+    if (!state) return false;
+    await ensureStateTable();
+    const row = await portal.db.get(
+      'SELECT created_at FROM oauth_states WHERE state = ? AND provider = ?', state, provider);
+    if (!row) return false;
+    await portal.db.run('DELETE FROM oauth_states WHERE state = ?', state);
+    return Date.now() - Number(row.created_at) <= STATE_TTL_MS;
+  }
 
   route('GET', '/auth/github', async ({ res }) => {
     if (!oauth.enabled) {
       throw new HttpError(503, 'oauth_disabled',
         `Đăng nhập GitHub chưa bật. Thiếu: ${oauth.missing.join(', ')}`);
     }
-    const state = crypto.randomBytes(24).toString('base64url');
-    pendingStates.set(state, Date.now());
-    // Dọn state hết hạn để Map không phình.
-    for (const [k, t] of pendingStates) if (Date.now() - t > STATE_TTL_MS) pendingStates.delete(k);
+    const state = await issueState('github');
 
     res.writeHead(302, {
       location: authorizeUrl({ config: oauth, state }),
@@ -310,8 +364,7 @@ export async function createPortalServer({
     }
     // State dùng MỘT LẦN — xoá trước khi xử lý tiếp.
     const state = url.searchParams.get('state');
-    if (!pendingStates.has(state)) return redirectWithError(res, 'state_mismatch');
-    pendingStates.delete(state);
+    if (!await consumeState(state, 'github')) return redirectWithError(res, 'state_mismatch');
 
     let viewer;
     let membership;
@@ -348,12 +401,145 @@ export async function createPortalServer({
     res.end();
   });
 
+  /* ------------------------------ OAuth Google ------------------------------ */
+  //
+  // LUỒNG: user bấm "Đăng nhập bằng Google" → Google xác thực → ta ghi thành viên
+  // với vai trò THẤP NHẤT và trạng thái `pending` → PO duyệt vai trò trong tab
+  // Phân quyền. Người chưa duyệt vẫn vào được nhưng chỉ thấy phần đọc.
+  const google = googleConfig(env);
+  google.status = () => ({ enabled: google.enabled, missing: google.missing });
+
+  route('GET', '/auth/google', async ({ res }) => {
+    if (!google.enabled) {
+      throw new HttpError(503, 'oauth_disabled',
+        `Đăng nhập Google chưa bật. Thiếu: ${google.missing.join(', ')}`);
+    }
+    const state = await issueState('google');
+
+    // PKCE: giữ `code_verifier` trong cookie HttpOnly, gửi `challenge` đi.
+    // Không bắt buộc với confidential client, nhưng rẻ và chặn được kiểu tấn
+    // công chèn mã uỷ quyền nếu mã bị lộ qua log/referrer.
+    const verifier = crypto.randomBytes(32).toString('base64url');
+    res.writeHead(302, {
+      location: googleAuthorizeUrl({ config: google, state, codeChallenge: codeChallenge(verifier) }),
+      'set-cookie': [
+        `mp_oauth_state=${state}; HttpOnly; SameSite=Lax; Path=/; Max-Age=600`,
+        `mp_pkce=${verifier}; HttpOnly; SameSite=Lax; Path=/; Max-Age=600`,
+      ],
+      'cache-control': 'no-store',
+    });
+    res.end();
+  });
+
+  route('GET', '/auth/google/callback', async ({ req, res, url }) => {
+    if (!google.enabled) throw new HttpError(503, 'oauth_disabled', 'Đăng nhập Google chưa bật.');
+
+    const state = url.searchParams.get('state');
+    const check = validateCallback({
+      stateFromQuery: state,
+      stateFromCookie: cookie(req, 'mp_oauth_state'),
+      code: url.searchParams.get('code'),
+    });
+    if (!check.ok) return redirectWithError(res, check.reason);
+
+    // Dùng MỘT LẦN. Xoá trước khi đổi mã: nếu bước sau hỏng, state này cũng
+    // không dùng lại được — đúng ý đồ chống replay.
+    if (!await consumeState(state, 'google')) return redirectWithError(res, 'state_mismatch');
+
+    let identity;
+    try {
+      const tokens = await googleExchangeCode({
+        config: google, code: url.searchParams.get('code'),
+        codeVerifier: cookie(req, 'mp_pkce'), fetchImpl,
+      });
+      identity = await fetchIdentity({ tokens, config: google, fetchImpl });
+    } catch (err) {
+      console.error('[google]', err.message);
+      return redirectWithError(res, 'exchange_failed');
+    }
+
+    const v = validateIdToken({ payload: identity.payload, clientId: google.clientId });
+    if (!v.ok) return redirectWithError(res, v.reason);
+
+    // Ghi nhận. Người mới ⇒ `business` + `pending`; PO duyệt sau.
+    // KHÔNG có nhánh nào ở đây cấp quyền cao hơn.
+    const d = decideNewMember({
+      email: v.email, name: v.name,
+      ownerEmails: google.ownerEmails,
+    });
+    if (!d.ok) return redirectWithError(res, d.reason);
+
+    const { member, created } = await portal.upsertGoogleMember({
+      email: d.email, name: d.name, picture: v.picture, subject: v.subject,
+    });
+
+    // Người bị từ chối trước đó thì không mở phiên — nếu không, "từ chối" vô nghĩa.
+    if (member.status === 'rejected') return redirectWithError(res, 'rejected');
+
+    const session = await portal.createSession(member.id);
+    const q = created ? '?login=new' : '?login=ok';
+    res.writeHead(302, {
+      location: `/${q}`,
+      'set-cookie': [
+        `mp_session=${session.token}; HttpOnly; SameSite=Lax; Path=/; Max-Age=43200`,
+        'mp_oauth_state=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0',
+        'mp_pkce=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0',
+      ],
+      'cache-control': 'no-store',
+    });
+    res.end();
+  });
+
+  /* --------------------------- duyệt thành viên (PO) --------------------------- */
+  //
+  // Ba route dưới đây là ĐƯỜNG DUY NHẤT nâng quyền, và tất cả đều qua
+  // `requirePerm('member.grant_role')` — tức chỉ PO. Việc kiểm quyền nằm ở
+  // tầng hàm, không phải ẩn nút trên giao diện: gọi thẳng API cũng bị chặn.
+
+  route('GET', '/api/members/pending', requirePerm('member.grant_role', async ({ res }) => {
+    json(res, 200, { items: await portal.pendingMembers() });
+  }));
+
+  route('POST', '/api/members/:id/approve', requirePerm('member.grant_role', async (ctx) => {
+    const { req, res, params, actor } = ctx;
+    const b = await readJson(req);
+    const role = String(b.role || '');
+    if (!ROLES.includes(role)) {
+      throw new HttpError(400, 'bad_role',
+        `Vai trò "${role}" không tồn tại. Chọn một trong: ${ROLES.join(', ')}.`);
+    }
+    try {
+      const m = await portal.approveMember({ memberId: params.id, role, approverId: actor.id });
+      json(res, 200, { member: m });
+    } catch (err) {
+      throw new HttpError(400, 'approve_failed', err.message);
+    }
+  }));
+
+  route('POST', '/api/members/:id/reject', requirePerm('member.grant_role', async (ctx) => {
+    const { res, params, actor } = ctx;
+    try {
+      const m = await portal.rejectMember({ memberId: params.id, approverId: actor.id });
+      json(res, 200, { member: m });
+    } catch (err) {
+      throw new HttpError(400, 'reject_failed', err.message);
+    }
+  }));
+
   /** Trạng thái đăng nhập — frontend dùng để chọn giữa OAuth và chọn-thành-viên. */
   route('GET', '/api/auth/mode', ({ res }) => json(res, 200, {
     oauth_enabled: oauth.enabled,
     org: oauth.enabled ? oauth.org : null,
     missing: oauth.missing,
     demo_login: env.PORTAL_ALLOW_DEMO_LOGIN === '1' || !oauth.enabled,
+    // Google là đường CHÍNH để user tự tạo tài khoản. `google_enabled` tách
+    // riêng khỏi `oauth_enabled` (GitHub) vì hai bên bật/tắt độc lập.
+    google_enabled: google.enabled,
+    google_missing: google.missing,
+    // Đăng nhập demo phải tắt khi có BẤT KỲ đường OAuth thật nào, nếu không
+    // người ta chỉ việc chọn "Project Owner" từ danh sách là xong.
+    demo_login: (env.PORTAL_ALLOW_DEMO_LOGIN === '1'
+      || !(oauth.enabled || google.enabled)),
   }));
 
   /* ------------------------------- auth (demo) ------------------------------- */
@@ -362,10 +548,15 @@ export async function createPortalServer({
   route('POST', '/api/login', async ({ req, res }) => {
     // Chọn-thành-viên là đường DEMO. Khi OAuth đã bật, đường này phải tắt —
     // nếu để mở, nó chính là lỗ hổng: ai cũng chọn được vai trò `po`.
-    const demoAllowed = env.PORTAL_ALLOW_DEMO_LOGIN === '1' || !oauth.status().enabled;
+    // LỖ HỔNG ĐÃ SUÝT MẮC: điều kiện này chỉ xét GitHub. Khi bật Google mà
+    // GitHub chưa cấu hình, `!oauth.enabled` là true ⇒ đường chọn-thành-viên
+    // VẪN MỞ, và bất kỳ ai cũng chọn được "Project Owner" trong danh sách.
+    // Phải xét CẢ HAI đường OAuth.
+    const demoAllowed = env.PORTAL_ALLOW_DEMO_LOGIN === '1'
+      || !(oauth.status().enabled || google.status().enabled);
     if (!demoAllowed) {
       throw new HttpError(403, 'demo_login_disabled',
-        'Đăng nhập demo đã tắt. Dùng "Đăng nhập bằng GitHub" ở góc phải.');
+        'Đăng nhập demo đã tắt vì đã có đăng nhập thật. Dùng "Đăng nhập bằng Google" hoặc GitHub ở góc phải.');
     }
     const b = await readJson(req);
     const m = await portal.getMember(String(b.member_id || ''));

@@ -71,7 +71,11 @@ async function boot() {
   // TOÀN BỘ portal không khởi động, kèm thông điệp vô nghĩa cho người dùng.
   // Nguyên nhân gốc là DB chưa có thành viên; nhưng giao diện phải nói được
   // ĐIỀU ĐÓ, chứ không được sập.
-  if (!state.members.length) {
+  // Khi đã có đăng nhập thật, "chưa có ai trong DB" KHÔNG phải lỗi chặn: người
+  // dùng còn chưa đăng nhập thì đương nhiên chưa có thành viên nào để hiển thị.
+  // Ném lỗi ở đây sẽ khoá luôn chính cái nút đăng nhập.
+  const canSelfSignup = !!(authMode.google_enabled || authMode.oauth_enabled);
+  if (!state.members.length && !canSelfSignup) {
     throw new Error(
       'Cơ sở dữ liệu chưa có thành viên nào nên portal chưa có người dùng để '
       + 'đăng nhập. Đặt PORTAL_DOSSIER_SEED=1 trên server (hoặc chạy '
@@ -84,7 +88,20 @@ async function boot() {
   if (!authMode.demo_login) {
     $('#actor-wrap')?.remove();
     const box = $('#auth-slot');
-    if (box) {
+    if (box && authMode.google_enabled) {
+      // Google là đường CHÍNH: user tự tạo tài khoản, PO duyệt vai trò sau.
+      box.innerHTML = `
+        <a class="btn sm" href="/auth/google" style="display:inline-flex;gap:7px;align-items:center;">
+          <svg width="14" height="14" viewBox="0 0 48 48" aria-hidden="true">
+            <path fill="#4285F4" d="M45.1 24.5c0-1.6-.1-2.8-.4-4H24v7.6h11.9c-.2 2-1.6 5-4.5 7l6.9 5.3c4-3.7 6.8-9.2 6.8-15.9z"/>
+            <path fill="#34A853" d="M24 46c5.9 0 10.9-2 14.5-5.4l-6.9-5.3c-1.9 1.3-4.5 2.2-7.6 2.2-5.8 0-10.7-3.8-12.5-9.1l-7.1 5.5C7.9 41 15.4 46 24 46z"/>
+            <path fill="#FBBC05" d="M11.5 28.4c-.5-1.4-.7-2.9-.7-4.4s.3-3 .7-4.4l-7.1-5.5C2.9 17.1 2 20.5 2 24s.9 6.9 2.4 9.9l7.1-5.5z"/>
+            <path fill="#EA4335" d="M24 10.7c4.1 0 6.9 1.8 8.5 3.3l6.2-6C34.9 4.4 29.9 2 24 2 15.4 2 7.9 7 4.4 14.1l7.1 5.5c1.8-5.3 6.7-8.9 12.5-8.9z"/>
+          </svg>
+          Đăng nhập bằng Google</a>
+        <span class="tiny muted" style="max-width:150px;line-height:1.35;">
+          tài khoản mới cần PO duyệt vai trò</span>`;
+    } else if (box) {
       box.innerHTML = `
         <a class="btn sm" href="/auth/github" style="display:inline-flex;gap:7px;align-items:center;">
           <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
@@ -107,7 +124,13 @@ async function boot() {
     toast(qs.get('auth_msg') || 'Đăng nhập thất bại.', 'bad');
     window.history.replaceState({}, '', window.location.pathname);
   } else if (qs.get('login') === 'ok') {
-    toast('Đã đăng nhập bằng GitHub.', 'good');
+    toast('Đã đăng nhập.', 'good');
+    window.history.replaceState({}, '', window.location.pathname);
+  } else if (qs.get('login') === 'new') {
+    // Người mới: nói rõ đang ở vai trò nào và chờ ai — nếu không họ sẽ tưởng
+    // portal bị lỗi khi thấy mình chỉ đọc được.
+    toast('Đã tạo tài khoản. Bạn đang ở vai trò Business (chỉ đọc) và chờ '
+      + 'Project Owner duyệt vai trò trong tab Phân quyền.', 'good', 9000);
     window.history.replaceState({}, '', window.location.pathname);
   }
 
@@ -806,6 +829,79 @@ function renderAccess() {
   $('#perm-matrix').innerHTML = head + '<tbody>' + rows + extra + '</tbody>';
 }
 
+/* --------------------------------------------------- duyệt thành viên (PO) */
+
+/**
+ * Tải hàng chờ duyệt. Chỉ PO mới gọi được API — người khác nhận 403 và ta ẩn
+ * thẻ đi, KHÔNG hiện thông báo lỗi: họ không có việc gì ở đây.
+ */
+async function loadPending() {
+  const card = $('#pending-card');
+  if (!card) return;
+  if (!can('member.grant_role')) { card.hidden = true; return; }
+  card.hidden = false;
+  const box = $('#pending-list');
+  box.innerHTML = '<p class="small muted">Đang tải…</p>';
+  let data;
+  try {
+    data = await api('/api/members/pending');
+  } catch {
+    card.hidden = true;
+    return;
+  }
+  const items = Array.isArray(data.items) ? data.items : [];
+  $('#pending-count').textContent = items.length;
+  if (!items.length) {
+    box.innerHTML = `<p class="small muted">Không có ai đang chờ.
+      Người đăng nhập bằng Google sẽ xuất hiện ở đây.</p>`;
+    return;
+  }
+  box.innerHTML = items.map((m) => `
+    <div class="blocker" data-id="${esc(m.id)}">
+      <div class="mark warn">?</div>
+      <div style="flex:1;min-width:0;">
+        <div class="t">${esc(m.name)} <span class="tiny muted">${esc(m.email || '')}</span></div>
+        <div class="d">Đến từ ${esc(m.auth_provider || 'không rõ')} · đang là
+          <b>${esc(m.role)}</b> · chờ duyệt</div>
+        <div class="row" style="gap:8px;margin-top:9px;">
+          <select class="role-pick" aria-label="Vai trò cấp cho ${esc(m.name)}">
+            ${['business', 'dev', 'ai_agent', 'maintainer', 'po']
+    .map((r) => `<option value="${r}"${r === 'business' ? ' selected' : ''}>${r}</option>`).join('')}
+          </select>
+          <button class="btn sm approve">Duyệt</button>
+          <button class="btn sm ghost reject">Từ chối</button>
+        </div>
+      </div>
+    </div>`).join('');
+
+  box.querySelectorAll('.blocker').forEach((row) => {
+    const id = row.dataset.id;
+    row.querySelector('.approve')?.addEventListener('click', async (e) => {
+      const role = row.querySelector('.role-pick').value;
+      e.target.disabled = true;
+      try {
+        await api(`/api/members/${id}/approve`, { method: 'POST', body: { role } });
+        toast(`Đã cấp vai trò ${role}.`, 'good');
+        await loadPending();
+      } catch (err) {
+        toast(err.message || 'Không duyệt được.', 'bad');
+        e.target.disabled = false;
+      }
+    });
+    row.querySelector('.reject')?.addEventListener('click', async (e) => {
+      e.target.disabled = true;
+      try {
+        await api(`/api/members/${id}/reject`, { method: 'POST', body: {} });
+        toast('Đã từ chối. Tài khoản không đăng nhập được nữa.', 'good');
+        await loadPending();
+      } catch (err) {
+        toast(err.message || 'Không từ chối được.', 'bad');
+        e.target.disabled = false;
+      }
+    });
+  });
+}
+
 /* ------------------------------------------------------------------ nav */
 
 function showView(name) {
@@ -816,7 +912,7 @@ function showView(name) {
   });
   if (name === 'dossier') { loadDossier(); wireDossier(); }
   if (name === 'play') { mountPlay(); renderGames(); renderSessions(); }
-  if (name === 'access') renderAccess();
+  if (name === 'access') { renderAccess(); loadPending(); }
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
