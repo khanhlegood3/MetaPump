@@ -107,7 +107,14 @@ export async function createPortalServer({
   // Nay: nếu chưa có thành viên mà seed không chạy được, GHI RÕ ra log VÀ trả
   // về cờ `seedError` để mọi request đều nói được lý do thật.
   let seedError = null;
-  const memberCount = (await portal.db.get('SELECT count(*) AS n FROM members')).n;
+  const rawCount = (await portal.db.get('SELECT count(*) AS n FROM members')).n;
+  // ÉP SỐ TƯỜNG MINH. `pg` trả bigint dưới dạng CHUỖI; PGlite trả số. Nếu so
+  // sánh thẳng `=== 0`, bản chạy trên Supabase sẽ coi "0" khác 0 ⇒ bỏ qua seed
+  // mà KHÔNG báo gì. Number() ở đây là hàng rào thứ hai sau setTypeParser.
+  const memberCount = Number(rawCount);
+  if (!Number.isFinite(memberCount)) {
+    throw new Error(`count(*) trả về giá trị không phải số: ${JSON.stringify(rawCount)}`);
+  }
   if (memberCount === 0) {
     if (doSeed) {
       try {
@@ -143,22 +150,66 @@ export async function createPortalServer({
    * lượt #3 đúng — nhưng bộ đếm đã là 3, và nếu tiếp tục thì người dùng đúng
    * cũng bị khoá. Chống dò mã phải đếm lần sai, không phải lần thành công.
    */
-  function assertNotThrottled(key) {
+  /**
+   * Bộ đếm dò mã dùng CHUNG giữa các instance — dựa vào DB, không dựa vào
+   * bộ nhớ tiến trình.
+   *
+   * VÌ SAO PHẢI ĐỔI: trên Vercel, mỗi request có thể vào một instance khác
+   * nhau, nên bộ đếm trong bộ nhớ (Map) bị chia rải: 8 lần sai có thể rơi vào
+   * 8 instance khác nhau và KHÔNG BAO GIỜ chạm ngưỡng. Ngược lại, một instance
+   * ấm lại giữ bộ đếm cũ của người khác. Kết quả đo được trên production:
+   * người dùng nhập ĐÚNG mã vẫn bị 403 vì bộ đếm của instance đó đã đầy.
+   *
+   * Nay khoá là `throttle:<hash>` trong bảng `sessions`-không-dùng… không:
+   * dùng bảng riêng `passcode_attempts` (tạo tự động, IF NOT EXISTS).
+   * Thời gian hết hạn do DB quyết định ⇒ mọi instance thấy CÙNG một con số.
+   */
+  const ensureAttemptsTable = async () => {
+    await portal.db.run(`CREATE TABLE IF NOT EXISTS passcode_attempts (
+      key TEXT PRIMARY KEY, n INTEGER NOT NULL, reset_at INTEGER NOT NULL
+    )`);
+  };
+  let attemptsTableReady = null;
+  const ensureOnce = () => {
+    if (!attemptsTableReady) attemptsTableReady = ensureAttemptsTable().catch((e) => { attemptsTableReady = null; throw e; });
+    return attemptsTableReady;
+  };
+
+  async function assertNotThrottled(key) {
     const t = Date.now();
-    const rec = attempts.get(key);
-    if (!rec || t > rec.reset) return;
-    if (rec.n >= MAX_ATTEMPTS) {
-      const mins = Math.ceil((rec.reset - t) / 60000);
-      throw new HttpError(429, 'too_many_attempts',
-        `Sai quá ${MAX_ATTEMPTS} lần. Thử lại sau ${mins} phút.`);
+    try {
+      await ensureOnce();
+      const rec = await portal.db.get('SELECT n, reset_at FROM passcode_attempts WHERE key = ?', key);
+      if (!rec || t > Number(rec.reset_at)) return;
+      if (Number(rec.n) >= MAX_ATTEMPTS) {
+        const mins = Math.max(1, Math.ceil((Number(rec.reset_at) - t) / 60000));
+        throw new HttpError(429, 'too_many_attempts',
+          `Sai quá ${MAX_ATTEMPTS} lần. Thử lại sau ${mins} phút.`);
+      }
+    } catch (err) {
+      // Nếu chính bảng đếm không dùng được, ĐỪNG chặn người dùng thật vì lỗi
+      // hạ tầng. Ghi log để biết, rồi cho qua — cổng mã vẫn còn đó.
+      if (err instanceof HttpError) throw err;
+      console.error('[throttle] không đọc được bộ đếm, cho qua:', err.message);
     }
   }
-  function recordFailure(key) {
+
+  async function recordFailure(key) {
     const t = Date.now();
-    const rec = attempts.get(key) || { n: 0, reset: t + WINDOW_MS };
-    if (t > rec.reset) { rec.n = 0; rec.reset = t + WINDOW_MS; }
-    rec.n += 1;
-    attempts.set(key, rec);
+    try {
+      await ensureOnce();
+      const rec = await portal.db.get('SELECT n, reset_at FROM passcode_attempts WHERE key = ?', key);
+      if (!rec || t > Number(rec.reset_at)) {
+        await portal.db.run(
+          'INSERT INTO passcode_attempts (key, n, reset_at) VALUES (?,?,?) '
+          + 'ON CONFLICT(key) DO UPDATE SET n = 1, reset_at = excluded.reset_at',
+          key, 1, t + WINDOW_MS);
+        return;
+      }
+      await portal.db.run('UPDATE passcode_attempts SET n = n + 1 WHERE key = ?', key);
+    } catch (err) {
+      console.error('[throttle] không ghi được bộ đếm:', err.message);
+    }
   }
 
   const routes = [];
@@ -625,12 +676,12 @@ export async function createPortalServer({
     const ip = clientIp(req);
     const throttleKey = `${sha256hex(ip)}|${link.link_id}`;
     // Chặn TRƯỚC khi đọc mã; chỉ GHI khi sai (xem assertNotThrottled).
-    assertNotThrottled(throttleKey);
+    await assertNotThrottled(throttleKey);
 
     const b = await readJson(req);
     const gate = await dossier.evaluate(link, doc, String(b.passcode || ''));
     if (!gate.ok) {
-      recordFailure(throttleKey);
+      await recordFailure(throttleKey);
       await dossier.audit('gate.denied', { linkId: link.link_id, ipHash: sha256hex(ip).slice(0, 32), detail: gate.reason });
       // Thông điệp phải NÓI ĐÚNG lý do. Trước đây mọi lý do đều hiện
       // "Mã truy cập không đúng" ⇒ người dùng nhập lại mã đúng mà vẫn hỏng
