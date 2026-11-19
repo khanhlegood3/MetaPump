@@ -56,6 +56,12 @@ jobs:
           });
           "
 
+      - name: Adapter Vercel — đường dẫn import và body POST
+        # Lần deploy đầu trả 500 ở mọi đường vì `api/portal.mjs` import sai
+        # đường dẫn ('../server.mjs' thay vì '../portal/server.mjs') trong khi
+        # 244 test đều xanh — không test nào NẠP tệp adapter. Bước này nạp thật.
+        run: node --test portal/test/adapter.test.mjs
+
       - name: Syntax toàn bộ mã portal
         run: |
           for f in portal/*.mjs portal/lib/*.mjs portal/public/*.js portal/public/games/*.mjs portal/test/*.mjs; do

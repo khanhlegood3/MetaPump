@@ -104,6 +104,37 @@ export class PgDatabase {
       idleTimeoutMillis: 10_000,
       connectionTimeoutMillis: 10_000,
     });
+
+    // LỖI KHÔNG CÓ NGỮ CẢNH LÀ LỖI KHÓ SỬA.
+    // Khi deploy, một bản ghi lỗi chỉ nói "Connection terminated unexpectedly"
+    // hoặc "ECONNRESET" là vô dụng: không biết sai host, sai mật khẩu, hay
+    // thiếu SSL. Gắn ngữ cảnh (host/cổng/database — KHÔNG bao giờ mật khẩu)
+    // vào thông điệp để lần hỏng sau sửa được trong một lần đọc.
+    let meta;
+    try {
+      const u = new URL(this.connectionString);
+      meta = `${u.username.replace(/:.*/, '')}@${u.hostname}:${u.port || 5432}${u.pathname} ssl=${this.ssl}`;
+    } catch {
+      meta = '(connectionString không phân tích được — kiểm tra URL encode của mật khẩu)';
+    }
+    this.describe = () => meta;
+
+    this._pool.on('error', (err) => {
+      console.error('[pg] lỗi pool rảnh:', err.message, '|', meta);
+    });
+
+    // Thử một truy vấn ngay khi khởi tạo: thà chết lúc khởi động với thông điệp
+    // rõ ràng, còn hơn để request đầu tiên của người dùng nhận lỗi mơ hồ.
+    try {
+      await this._pool.query('SELECT 1');
+    } catch (err) {
+      await this._pool.end().catch(() => {});
+      throw new Error(
+        `Không kết nối được Postgres (${meta}): ${err.message}. `
+        + 'Kiểm tra: (1) DATABASE_URL đúng chưa, (2) dùng pooler cổng 6543 của Supabase, '
+        + '(3) mật khẩu có ký tự đặc biệt thì phải URL-encode.',
+      );
+    }
     return this;
   }
 
