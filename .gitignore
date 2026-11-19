@@ -45,3 +45,7 @@ demo/docsend/uploads/
 
 # Portal: SQLite cục bộ (sinh lại được bằng seed, không commit)
 portal/data/
+
+# Build/artefact của portal khi deploy
+portal/public.tmp/
+node_modules/

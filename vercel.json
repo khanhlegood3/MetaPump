@@ -5,16 +5,75 @@
   "outputDirectory": "prototype",
   "cleanUrls": true,
   "trailingSlash": false,
+  "functions": {
+    "api/portal.mjs": {
+      "includeFiles": "{portal/**,demo/docsend/**,package.json}",
+      "memory": 1024,
+      "maxDuration": 30
+    }
+  },
+  "rewrites": [
+    {
+      "source": "/portal",
+      "destination": "/api/portal"
+    },
+    {
+      "source": "/portal/(.*)",
+      "destination": "/api/portal"
+    },
+    {
+      "source": "/doc/(.*)",
+      "destination": "/api/portal"
+    },
+    {
+      "source": "/assets/dossier.js",
+      "destination": "/api/portal"
+    },
+    {
+      "source": "/assets/dossier.css",
+      "destination": "/api/portal"
+    },
+    {
+      "source": "/auth/(.*)",
+      "destination": "/api/portal"
+    },
+    {
+      "source": "/api/(.*)",
+      "destination": "/api/portal"
+    },
+    {
+      "source": "/favicon.ico",
+      "destination": "/api/portal"
+    }
+  ],
   "headers": [
     {
       "source": "/(.*)",
       "headers": [
-        { "key": "X-Content-Type-Options", "value": "nosniff" },
-        { "key": "X-Frame-Options", "value": "SAMEORIGIN" },
-        { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" },
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "X-Frame-Options",
+          "value": "SAMEORIGIN"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "strict-origin-when-cross-origin"
+        },
         {
           "key": "Content-Security-Policy",
-          "value": "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'self'; base-uri 'none'; form-action 'none'"
+          "value": "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'self'; base-uri 'none'; form-action 'self'"
+        }
+      ]
+    },
+    {
+      "source": "/doc/(.*)",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow, noarchive"
         }
       ]
     }

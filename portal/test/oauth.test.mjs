@@ -8,6 +8,7 @@ import { test, describe, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 
 import { createPortalServer } from '../server.mjs';
+import { newDb } from './_pg.mjs';
 import {
   oauthConfig, authorizeUrl, validateCallback, isValidState, roleOnFirstLogin,
   checkOrgMembership, OAUTH_SCOPES, REASON_VI,
@@ -189,12 +190,12 @@ let app;
 let base;
 before(async () => {
   const fake = fakeGithub({ member: true });
-  app = createPortalServer({ dbPath: ':memory:', env: ENV, fetchImpl: fake.impl });
+  app = await createPortalServer({ database: await newDb(), env: ENV, fetchImpl: fake.impl });
   app.fake = fake;
   await new Promise((r) => app.server.listen(0, '127.0.0.1', r));
   base = `http://127.0.0.1:${app.server.address().port}`;
 });
-after(() => { app.server.close(); app.portal.close(); });
+after(async () => { app.server.close(); await app.portal.close(); });
 
 const noRedirect = (u, o = {}) => fetch(u, { ...o, redirect: 'manual' });
 
@@ -267,7 +268,7 @@ describe('luồng OAuth qua HTTP', () => {
 describe('luồng thất bại', () => {
   test('không phải thành viên org ⇒ không có phiên', async () => {
     const fake = fakeGithub({ member: false });
-    const srv = createPortalServer({ dbPath: ':memory:', env: ENV, fetchImpl: fake.impl });
+    const srv = await createPortalServer({ database: await newDb(), env: ENV, fetchImpl: fake.impl });
     await new Promise((r) => srv.server.listen(0, '127.0.0.1', r));
     const b2 = `http://127.0.0.1:${srv.server.address().port}`;
 
@@ -279,12 +280,12 @@ describe('luồng thất bại', () => {
     assert.equal(u.searchParams.get('auth_error'), 'not_member');
     assert.equal((cb.headers.get('set-cookie') || '').includes('mp_session'), false);
 
-    srv.server.close(); srv.portal.close();
+    srv.server.close(); await srv.portal.close();
   });
 
   test('đổi code thất bại ⇒ exchange_failed, không lộ chi tiết GitHub', async () => {
     const fake = fakeGithub({ exchangeOk: false });
-    const srv = createPortalServer({ dbPath: ':memory:', env: ENV, fetchImpl: fake.impl });
+    const srv = await createPortalServer({ database: await newDb(), env: ENV, fetchImpl: fake.impl });
     await new Promise((r) => srv.server.listen(0, '127.0.0.1', r));
     const b2 = `http://127.0.0.1:${srv.server.address().port}`;
     const start = await noRedirect(b2 + '/auth/github');
@@ -294,15 +295,15 @@ describe('luồng thất bại', () => {
     const u = new URL(cb.headers.get('location'), b2);
     assert.equal(u.searchParams.get('auth_error'), 'exchange_failed');
     assert.equal(u.searchParams.get('auth_msg').includes('bad_verification_code'), false);
-    srv.server.close(); srv.portal.close();
+    srv.server.close(); await srv.portal.close();
   });
 
   test('OAuth chưa cấu hình ⇒ /auth/github trả 503 kèm danh sách thiếu', async () => {
-    const srv = createPortalServer({ dbPath: ':memory:', env: {} });
+    const srv = await createPortalServer({ database: await newDb(), env: {} });
     await new Promise((r) => srv.server.listen(0, '127.0.0.1', r));
     const b2 = `http://127.0.0.1:${srv.server.address().port}`;
     const r = await noRedirect(b2 + '/auth/github');
     assert.equal(r.status, 503);
-    srv.server.close(); srv.portal.close();
+    srv.server.close(); await srv.portal.close();
   });
 });
