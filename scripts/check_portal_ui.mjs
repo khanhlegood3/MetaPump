@@ -178,13 +178,41 @@ if (!$('#kpi-grid')?.children.length) {
 /* ------------------------------------------------------------------ test */
 
 assert($('#mode-chip')?.textContent.includes('mô phỏng'), 'chip chế độ hiển thị "mô phỏng"', $('#mode-chip')?.textContent);
-assert($('#actor-select').options.length >= 5, 'chọn được ≥ 5 thành viên', String($('#actor-select').options.length));
+// Chế độ demo (chưa cấu hình OAuth): phải chọn được thành viên.
+// Khi OAuth bật thì select bị gỡ — đó là hành vi ĐÚNG, kiểm ở dưới.
+if ($('#actor-select')) {
+  assert($('#actor-select').options.length >= 5, 'chọn được ≥ 5 thành viên', String($('#actor-select').options.length));
+} else {
+  ok('select thành viên đã bị gỡ (đang chạy chế độ OAuth)');
+}
 assert($('#kpi-grid').children.length === 4, 'có 4 thẻ KPI', String($('#kpi-grid').children.length));
 assert($('#gate-rail').children.length === 6, 'có 6 ô cổng', String($('#gate-rail').children.length));
 
 const kpiText = $('#kpi-grid').textContent;
 assert(/\d/.test(kpiText), 'KPI có số thật (không phải "…")', kpiText.slice(0, 40));
 assert(!kpiText.includes('NaN') && !kpiText.includes('undefined'), 'KPI không có NaN/undefined');
+
+// ---------- menu tài liệu: CHỈ trong trang dự án, không ở playground ----------
+{
+  const tabs = $$('#tabs button').map((b) => b.dataset.view);
+  assert(tabs.includes('dossier'), 'menu có mục "Tài liệu dự án"', tabs.join(','));
+  assert($('#view-play').innerHTML.includes('Tài liệu dự án') === false,
+    'playground KHÔNG chứa mục tài liệu dự án');
+
+  const btn = $$('#tabs button').find((b) => b.dataset.view === 'dossier');
+  btn.dispatchEvent(new w.MouseEvent('click', { bubbles: true }));
+  await wait(400);
+  assert($('#view-dossier').hidden === false, 'bấm "Tài liệu dự án" mở đúng trang');
+  assert($('#dossier-doc-meta').textContent.includes('White Paper'),
+    'trang tài liệu hiện thông tin white paper', $('#dossier-doc-meta').textContent.slice(0, 40));
+  const warn = $('#view-dossier').textContent;
+  assert(/KHÔNG làm được/.test(warn), 'trang tài liệu nói rõ giới hạn (không hứa chặn copy)');
+  assert(/chụp màn hình/.test(warn), 'nói rõ không chặn được chụp màn hình — không hứa sai');
+  // Trở lại tổng quan để phần kiểm tab bên dưới chạy như cũ.
+  $$('#tabs button').find((b) => b.dataset.view === 'overview')
+    .dispatchEvent(new w.MouseEvent('click', { bubbles: true }));
+  await wait(150);
+}
 
 // ---------- chuyển tab ----------
 for (const view of ['board', 'gates', 'play', 'access', 'overview']) {

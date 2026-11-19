@@ -59,9 +59,44 @@ const can = (a) => state.actions.includes(a);
 /* ----------------------------------------------------------------- boot */
 
 async function boot() {
-  const [members, meta] = await Promise.all([api('/api/members'), api('/api/meta')]);
+  const [members, meta, authMode] = await Promise.all([
+    api('/api/members'), api('/api/meta'), api('/api/auth/mode'),
+  ]);
   state.members = members.items;
   state.meta = meta;
+  state.auth = authMode;
+
+  // Khi OAuth bật, danh sách chọn-thành-viên là lỗ hổng chứ không phải tiện ích:
+  // ai cũng chọn được `po`. Nên gỡ khỏi giao diện và thay bằng nút GitHub thật.
+  if (!authMode.demo_login) {
+    $('#actor-wrap')?.remove();
+    const box = $('#auth-slot');
+    if (box) {
+      box.innerHTML = `
+        <a class="btn sm" href="/auth/github" style="display:inline-flex;gap:7px;align-items:center;">
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+            <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38
+              0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01
+              1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95
+              0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.4 7.4 0 0 1 2-.27
+              c.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15
+              0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/>
+          </svg>
+          Đăng nhập bằng GitHub</a>
+        <span class="tiny muted" style="max-width:150px;line-height:1.35;">
+          chỉ thành viên ${esc(authMode.org || '')} mới vào được</span>`;
+    }
+  }
+
+  // Thông báo lỗi OAuth do máy chủ chuyển về dưới dạng query — đọc rồi xoá khỏi URL.
+  const qs = new URLSearchParams(window.location.search);
+  if (qs.get('auth_error')) {
+    toast(qs.get('auth_msg') || 'Đăng nhập thất bại.', 'bad');
+    window.history.replaceState({}, '', window.location.pathname);
+  } else if (qs.get('login') === 'ok') {
+    toast('Đã đăng nhập bằng GitHub.', 'good');
+    window.history.replaceState({}, '', window.location.pathname);
+  }
 
   const chip = $('#mode-chip');
   const live = meta.github_mode === 'live';
@@ -90,6 +125,14 @@ async function boot() {
 }
 
 async function login(memberId) {
+  // Chế độ OAuth: danh tính do phiên máy chủ quyết định, không chọn tay.
+  if (state.auth && !state.auth.demo_login) {
+    const me = await api('/api/me');
+    state.me = me.actor;
+    state.actions = me.actions;
+    paintActor();
+    return;
+  }
   const r = await api('/api/login', { method: 'POST', body: { member_id: memberId } });
   state.me = r.actor;
   state.actions = r.actions;
@@ -589,6 +632,130 @@ function renderSessions() {
     </div>`).join('');
 }
 
+/* --------------------------------------------------------------- dossier */
+
+let dossierLoaded = false;
+
+async function loadDossier() {
+  const box = $('#dl-list');
+  box.innerHTML = '<div class="empty" style="padding:14px;">đang tải…</div>';
+  let data;
+  try {
+    data = await api('/api/dossier/links');
+  } catch (e) {
+    box.innerHTML = `<div class="empty" style="padding:14px;">${esc(e.message)}</div>`;
+    return;
+  }
+  dossierLoaded = true;
+
+  const doc = data.documents[0];
+  $('#dossier-doc-meta').innerHTML = `
+    <div class="row" style="justify-content:space-between;padding:7px 0;border-bottom:1px solid var(--line);">
+      <span class="muted small">Tiêu đề</span><span class="small">${esc(doc.title)}</span></div>
+    <div class="row" style="justify-content:space-between;padding:7px 0;border-bottom:1px solid var(--line);">
+      <span class="muted small">File</span><span class="mono small">${esc(doc.filename)}</span></div>
+    <div class="row" style="justify-content:space-between;padding:7px 0;">
+      <span class="muted small">Mã truy cập</span>
+      <span class="badge ${data.passcode_source === 'env' ? 'ok' : 'warn'}">
+        ${data.passcode_source === 'env' ? 'đặt qua biến môi trường' : 'đang dùng mã mặc định'}</span></div>
+    ${data.passcode_source !== 'env' ? `<p class="tiny" style="color:var(--warn);margin-top:8px;">
+      Mã mặc định nằm trong mã nguồn. Trên máy chủ thật, đặt
+      <span class="mono">PORTAL_DOSSIER_PASSCODE</span> rồi khởi động lại.</p>` : ''}`;
+
+  $('#dl-count').textContent = `${data.links.length} link`;
+  box.innerHTML = data.links.length ? data.links.map((l) => `
+    <div style="padding:9px 0;border-bottom:1px solid var(--line);">
+      <div class="row" style="justify-content:space-between;">
+        <span class="small"><b>${esc(l.label)}</b></span>
+        <span class="badge ${l.revoked_at ? 'bad' : 'ok'}">${l.revoked_at ? 'đã thu hồi' : 'đang mở'}</span>
+      </div>
+      <div class="tiny muted" style="margin-top:3px;">
+        ${l.view_count} lượt mở · tạo ${esc(ago(l.created_at))}
+        ${l.revoked_at ? '' : `<button class="btn sm danger" style="margin-left:8px;padding:2px 8px;font-size:11px;"
+           data-revoke="${esc(l.link_id)}">Thu hồi</button>`}
+      </div>
+    </div>`).join('') : '<div class="empty" style="padding:16px;">Chưa phát hành link nào.</div>';
+
+  $$('#dl-list [data-revoke]').forEach((b) => {
+    b.onclick = async () => {
+      try {
+        await api(`/api/dossier/links/${b.dataset.revoke}/revoke`, { method: 'POST', body: {} });
+        toast('Đã thu hồi link — người đang mở cũng không mở lại được.', 'good');
+        loadDossier();
+      } catch (e) { toast(e.message, 'bad'); }
+    };
+  });
+
+  $('#dl-audit').innerHTML = data.audit.length ? data.audit.map((a) => `
+    <div class="feed-item">
+      <div class="ico">·</div>
+      <div class="what"><b>${esc(auditLabel(a.action))}</b>
+        ${a.detail ? `<span class="muted">· ${esc(a.detail)}</span>` : ''}</div>
+      <div class="when">${esc(ago(a.at))}</div>
+    </div>`).join('') : '<div class="empty" style="padding:14px;">Chưa có hoạt động.</div>';
+}
+
+const auditLabel = (a) => ({
+  'link.created': 'tạo link',
+  'link.revoked': 'thu hồi link',
+  'view.opened': 'mở tài liệu',
+  'view.closed': 'đóng tài liệu',
+  'gate.denied': 'nhập sai mã',
+})[a] || a;
+
+function wireDossier() {
+  if (wireDossier.done) return;
+  wireDossier.done = true;
+
+  $('#dl-create').onclick = async () => {
+    const label = $('#dl-label').value.trim() || 'nhà đầu tư';
+    try {
+      const r = await api('/api/dossier/links', { method: 'POST', body: { label } });
+      const abs = `${window.location.origin}${r.url}`;
+      $('#dl-result').innerHTML = `
+        <div class="sign-block ready" style="margin-top:0;">
+          <div class="eyebrow" style="margin-bottom:6px;">Link — chỉ hiện một lần</div>
+          <pre class="code" style="margin-bottom:8px;">${esc(abs)}</pre>
+          <div class="row" style="gap:8px;">
+            <button class="btn sm" id="dl-copy">Sao chép link</button>
+            <a class="btn sm" href="${esc(r.url)}" target="_blank" rel="noopener">Mở thử</a>
+          </div>
+          <p class="tiny muted" style="margin-top:9px;">Mã truy cập: mã đang đặt trong biến môi trường của máy chủ.</p>
+        </div>`;
+      $('#dl-copy').onclick = async () => {
+        try { await navigator.clipboard.writeText(abs); toast('Đã sao chép link.', 'good'); }
+        catch { toast('Trình duyệt chặn clipboard.', 'bad'); }
+      };
+      $('#dl-label').value = '';
+      loadDossier();
+    } catch (e) { toast(e.message, 'bad'); }
+  };
+
+  $('#wm-lookup').onclick = async () => {
+    const wm = $('#wm-input').value.trim().toUpperCase();
+    const out = $('#wm-result');
+    if (!wm) return;
+    try {
+      const r = await api(`/api/dossier/trace/${encodeURIComponent(wm)}`);
+      out.className = 'small';
+      out.innerHTML = `
+        <div class="sign-block done" style="margin-top:8px;">
+          <div class="row" style="justify-content:space-between;">
+            <span class="mono">${esc(r.watermark_id)}</span>
+            <span class="badge warn">${esc(r.link_label || 'link')}</span>
+          </div>
+          <div class="tiny" style="margin-top:6px;">
+            mở lúc ${esc(new Date(r.started_at).toLocaleString('vi-VN'))} ·
+            đọc ${r.seconds_read} giây · lần cuối ${esc(ago(r.last_seen_at))}
+          </div>
+        </div>`;
+    } catch (e) {
+      out.className = 'tiny';
+      out.textContent = e.message;
+    }
+  };
+}
+
 /* ---------------------------------------------------------------- access */
 
 const PERM_ROWS = [
@@ -634,6 +801,7 @@ function showView(name) {
     if (b.dataset.view === name) b.setAttribute('aria-current', 'page');
     else b.removeAttribute('aria-current');
   });
+  if (name === 'dossier') { loadDossier(); wireDossier(); }
   if (name === 'play') { mountPlay(); renderGames(); renderSessions(); }
   if (name === 'access') renderAccess();
   window.scrollTo({ top: 0, behavior: 'smooth' });

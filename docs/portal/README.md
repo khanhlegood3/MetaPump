@@ -202,7 +202,10 @@ GITHUB_TOKEN=... PORTAL_GITHUB=live node portal/server.mjs
 | `portal/test/store.test.mjs` | 26 | Bất biến dữ liệu, token chỉ lưu hash, FK |
 | `portal/test/server.test.mjs` | 46 | HTTP thật: mọi đường từ chối + đường thành công |
 | `portal/test/game.test.mjs` | 24 | Luật chơi, tất định, không rò rỉ |
-| `scripts/check_portal_ui.mjs` | 39 | Bấm từng nút trên DOM thật |
+| `portal/test/dossier.test.mjs` | 35 | Cổng passcode, watermark truy ngược, thu hồi, trần heartbeat |
+| `portal/test/oauth.test.mjs` | 30 | state/CSRF, kiểm org, không tự cấp `po`, luồng HTTP thật |
+| `scripts/check_portal_ui.mjs` | 45 | Bấm từng nút trên DOM thật |
+| `scripts/check_dossier_ui.mjs` | 21 | Cổng → trình xem trên DOM thật: file không lộ trước khi nhập mã |
 | `scripts/check_portal_gates.py` | 25 mục | Checklist ↔ tài liệu |
 
 ---
@@ -213,12 +216,61 @@ Ghi rõ để không ai tưởng portal đã production-ready:
 
 | Giới hạn | Hệ quả | Đường sửa |
 |---|---|---|
-| Đăng nhập là chọn thành viên (demo) | Ai vào được URL cũng chọn được vai trò `po` | GitHub OAuth + kiểm thành viên tổ chức + bỏ route `/api/login` |
+| Đăng nhập demo vẫn bật khi **chưa** cấu hình OAuth | Ai vào được URL cũng chọn được vai trò `po` | Đặt `GITHUB_OAUTH_CLIENT_ID` + `GITHUB_OAUTH_CLIENT_SECRET` + `PORTAL_OAUTH_ORG`; khi đủ ba biến, `/api/login` tự trả `403 demo_login_disabled` |
+| `state` OAuth lưu trong bộ nhớ tiến trình | Nhiều instance thì callback có thể rơi vào máy khác | Redis, hoặc giữ 1 instance |
 | Portal không merge PR | Người vẫn phải bấm merge trên GitHub | Cố ý — xem ADR-0019 §5 |
 | DB là SQLite một tệp | Không chạy nhiều instance | Postgres, hoặc giữ 1 instance |
 | Playground không ghi telemetry lên server | Phiên chơi chỉ nằm trong bộ nhớ trình duyệt | Thêm endpoint + bảng `play_sessions` |
 | 5 game còn lại chỉ là khung | Không chơi được | Việc mới, cần ID riêng |
 | Không có thông báo email/Slack | Người dùng phải tự mở portal xem | Việc mới |
+| Dossier không thu email người xem | Mã truy cập dùng chung: một người lộ mã là cả nhóm vào được | Thu email từng người (demo M11 đã làm) — đổi lại thêm một bước cho người xem |
+| Watermark là lớp phủ, không burn vào PDF | Người rành kỹ thuật gỡ lớp phủ rồi chụp | Chấp nhận: mục tiêu là *truy được nguồn*, không phải chặn tuyệt đối |
+
+---
+
+## 8b. Tài liệu gửi nhà đầu tư (dossier)
+
+White paper bản gửi nhà đầu tư nằm sau một cổng giống DocSend, và **chỉ xuất hiện
+trong menu "Tài liệu dự án"** — không có trong playground, không có trong bản demo.
+
+| Hạng mục | Cách làm | Kiểm chứng |
+|---|---|---|
+| PDF | Sinh từ `docs/11-whitepaper/whitepaper-vi.md` bằng `scripts/build_whitepaper_pdf.py` (ReportLab). 16 trang, có bookmark + số trang + dòng "Tài liệu có kiểm soát" | `python3 scripts/build_whitepaper_pdf.py` |
+| Font | `DejaVuSansMono` thiếu 25 glyph tiếng Việt ⇒ `scripts/build_mono_font.py` vá thêm 56 glyph, giữ nguyên độ rộng ô (advance `1233`) | `portal/content/fonts/DejaVuSansMono-Vietnamese.ttf` |
+| Cổng | Mã truy cập, mặc định `khanhle`, đổi được bằng `PORTAL_DOSSIER_PASSCODE` | `portal/test/dossier.test.mjs` |
+| Link | Token 32 ký tự trả **một lần**; DB chỉ lưu `sha256`. Mất link ⇒ tạo link mới | `dossier.test.mjs` ("token thô không nằm trong DB") |
+| File | Chỉ phục vụ qua `/api/doc/file/:vtoken`; `no-store`, `inline`, `nosniff`, không cho tải | `check_dossier_ui.mjs` |
+| Watermark | Mỗi lượt xem một mã `WM-XXXX-XXXX` in lặp lên mọi trang + thời điểm mở | `dossier.test.mjs` ("mỗi lượt xem có mã riêng") |
+| Truy ngược | Dán mã in trên ảnh rò ⇒ ra link, giờ mở, số giây đã đọc | `GET /api/dossier/trace/:wm` |
+| Chống dò mã | 8 lần / 10 phút, khoá theo `sha256(IP socket) | link_id`; **bỏ qua** `X-Forwarded-For` | `server.test.mjs` |
+| Giới hạn | **Không** chặn được chụp màn hình | Nói thẳng trên trang, không hứa sai |
+
+Quản lý link: menu **Tài liệu dự án** → tạo link kèm nhãn, thu hồi, xem nhật ký.
+Không có nút "xem lại link cũ" — cố ý, vì link chỉ tồn tại dưới dạng hash.
+
+---
+
+## 8c. Đăng nhập GitHub OAuth
+
+Bật bằng ba biến môi trường; thiếu bất kỳ biến nào thì OAuth **tắt hẳn** và
+đăng nhập demo vẫn dùng được (đúng cho máy dev).
+
+| Biến | Ý nghĩa |
+|---|---|
+| `GITHUB_OAUTH_CLIENT_ID` | Client ID của OAuth App |
+| `GITHUB_OAUTH_CLIENT_SECRET` | Client Secret — chỉ sống trong env máy chủ |
+| `PORTAL_OAUTH_ORG` | Tổ chức GitHub được phép vào |
+| `PORTAL_BASE_URL` | Gốc URL công khai, để dựng `redirect_uri` |
+| `PORTAL_ALLOW_DEMO_LOGIN=1` | Giữ đăng nhập chọn-tay kể cả khi OAuth bật (chỉ dùng khi dev) |
+
+Ba điều bắt buộc, đều có test:
+
+1. **state** dùng một lần, gắn với trình duyệt bằng cookie `HttpOnly` + `SameSite=Lax`. Sai/thiếu/khác ⇒ từ chối và **không gọi GitHub**.
+2. **Kiểm org** qua `GET /orgs/{org}/members/{login}` (204 = thành viên). `403`/`401` ⇒ `cannot_verify` (từ chối), *không* đoán là thành viên.
+3. **Không tự cấp `po`.** Đăng nhập lần đầu luôn là `business` (chỉ đọc + bình luận). Nâng quyền là thao tác riêng của PO, có ghi nhật ký.
+
+Khi OAuth bật, `/api/login` trả `403 demo_login_disabled`. Đây không phải chi tiết
+nhỏ: nếu để mở, toàn bộ hệ quyền chỉ còn là trang trí.
 
 ---
 
@@ -230,3 +282,5 @@ Ghi rõ để không ai tưởng portal đã production-ready:
 | Chuẩn checklist, gate, DoR/DoD | [docs/00-framework §4–§5](../00-framework/ai-agile-adoption.md) |
 | Chính sách license | [ADR-0016](../08-adr/ADR-0016-license-compliance.md) |
 | Module trong kiến trúc | M12 (portal), M3 (playground) |
+| Cơ chế DocSend gốc (M11) | [`demo/docsend/`](../../demo/docsend/) — portal tái dùng `policy.mjs` + `security.mjs`, không sao chép |
+| White paper nguồn | [`docs/11-whitepaper/whitepaper-vi.md`](../11-whitepaper/whitepaper-vi.md) |

@@ -3,7 +3,9 @@ name: portal
 # tạo nhánh/PR trên repo thật ⇒ phải tự chứng minh bằng test, không dựa vào review mắt.
 on:
   pull_request:
-    paths: ['portal/**', 'docs/portal/**', 'docs/08-adr/ADR-0019*', 'scripts/check_portal_*.py', 'scripts/check_portal_ui.mjs', '.github/workflows/portal.yml']
+    paths: ['portal/**', 'docs/portal/**', 'docs/08-adr/ADR-0019*', 'scripts/check_portal_*.py', 'scripts/check_portal_ui.mjs', 'scripts/check_dossier_ui.mjs',
+             'scripts/build_whitepaper_pdf.py', 'scripts/build_mono_font.py',
+             'portal/content/**', '.github/workflows/portal.yml']
   push:
     branches: [main]
 
@@ -32,7 +34,7 @@ jobs:
           done
           echo "OK"
 
-      - name: Test lõi (quyền, bàn giao, GitHub, store, server, game)
+      - name: Test lõi (quyền, bàn giao, GitHub, store, server, game, dossier, oauth)
         run: node --test "portal/test/*.test.mjs"
 
       - name: Checklist cổng phải KHỚP tài liệu framework §4
@@ -49,6 +51,53 @@ jobs:
       - name: Kiểm giao diện thật bằng jsdom
         env: { PORTAL_UI_REQUIRE: '1' }
         run: node scripts/check_portal_ui.mjs
+
+      - name: Kiểm cổng tài liệu (file KHÔNG được lộ trước khi nhập mã)
+        env: { PORTAL_UI_REQUIRE: '1' }
+        run: node scripts/check_dossier_ui.mjs
+
+      - name: PDF tài liệu phải tồn tại và đúng số trang
+        run: |
+          node -e "
+          const fs = require('fs');
+          const b = fs.readFileSync('portal/content/metapump-whitepaper-vi.pdf');
+          if (b.slice(0, 5).toString() !== '%PDF-') { console.error('❌ Không phải PDF'); process.exit(1); }
+          const pages = (b.toString('latin1').match(/\\/Type\\s*\\/Page[^s]/g) || []).length;
+          if (pages < 10) { console.error('❌ Chỉ ' + pages + ' trang'); process.exit(1); }
+          console.log('✅ PDF ' + pages + ' trang · ' + Math.round(b.length/1024) + ' KB');
+          "
+
+      - name: Cài fontTools (để bước kiểm font không thể SKIP)
+        run: pip install --quiet fonttools
+
+      - name: fontTools phải thật sự có mặt
+        # Cùng lý do với jsdom: nếu thiếu mà bước dưới SKIP thì job xanh nhưng
+        # không kiểm gì. Khẳng định trước để nhánh bỏ qua không thể xảy ra.
+        run: python3 -c "import fontTools; print('fontTools:', fontTools.version)"
+
+      - name: Font tiếng Việt phải có đủ glyph (bẫy đã từng xảy ra)
+        env: { FONT_REQUIRE: '1' }
+        run: |
+          # DejaVuSansMono gốc thiếu 25 glyph tiếng Việt ⇒ chữ "giảm sút" hiện ra
+          # thành "gi□m sút". Kiểm thẳng vào cmap của font đã commit.
+          python3 - <<'PY'
+          import os, sys
+          try:
+              from fontTools.ttLib import TTFont
+          except ImportError:
+              if os.environ.get('FONT_REQUIRE') == '1':
+                  print('❌ Thiếu fontTools nhưng FONT_REQUIRE=1 — không được bỏ qua.')
+                  sys.exit(1)
+              print('⚠️  SKIP — thiếu fontTools'); sys.exit(0)
+          f = TTFont('portal/content/fonts/DejaVuSansMono-Vietnamese.ttf')
+          cmap = set()
+          for t in f['cmap'].tables:
+              cmap |= set(t.cmap)
+          missing = [c for c in 'ảấầẩẫắẵẻếềểễỉỏốồổỗởủửỷ' if ord(c) not in cmap]
+          if missing:
+              print('❌ Font thiếu glyph:', ' '.join(missing)); sys.exit(1)
+          print('✅ font có đủ 25 glyph tiếng Việt từng bị thiếu')
+          PY
 
       - name: Không commit dữ liệu runtime
         run: |
