@@ -19,23 +19,23 @@
     },
     {
       "source": "/portal/:path*",
-      "destination": "/api/portal/:path*"
+      "destination": "/api/portal"
     },
     {
       "source": "/doc/:path*",
-      "destination": "/api/portal/:path*"
+      "destination": "/api/portal"
     },
     {
       "source": "/assets/:path*",
-      "destination": "/api/portal/:path*"
+      "destination": "/api/portal"
     },
     {
       "source": "/auth/:path*",
-      "destination": "/api/portal/:path*"
+      "destination": "/api/portal"
     },
     {
       "source": "/api/:path*",
-      "destination": "/api/portal/:path*"
+      "destination": "/api/portal"
     },
     {
       "source": "/favicon.ico",
