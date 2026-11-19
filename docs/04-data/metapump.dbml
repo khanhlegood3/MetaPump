@@ -568,3 +568,107 @@ Table version_daily_stats {
     (version_id, day) [pk]
   }
 }
+
+// ---------------------------------------------------------------------
+// 13. Hồ sơ dự án (M11)
+// ---------------------------------------------------------------------
+Table dossiers {
+  dossier_id uuid [pk]
+  studio_id uuid [not null, ref: > studios.studio_id]
+  game_id uuid [ref: > games.game_id, note: 'NULL nếu là hồ sơ cấp studio']
+  kind dossier_kind [not null]
+  title text [not null, note: '3..160 ký tự']
+  summary text
+  status dossier_status [not null, default: 'draft']
+  reject_reason text [note: 'Bắt buộc khi status = rejected']
+  created_by text [not null]
+  approved_by text
+  approved_at timestamptz
+  published_at timestamptz
+  sunset_at timestamptz
+  created_at timestamptz [not null]
+  updated_at timestamptz [not null]
+}
+
+Table dossier_files {
+  file_id uuid [pk]
+  dossier_id uuid [not null, ref: > dossiers.dossier_id]
+  version_no integer [not null, note: 'Mỗi lần upload là một version mới, không ghi đè']
+  filename text [not null]
+  mime text [not null, note: 'Luôn là application/pdf']
+  byte_size bigint [not null]
+  sha256 text [not null]
+  page_count integer [not null]
+  storage_key text [not null]
+  is_current boolean [not null, default: true]
+  uploaded_by text [not null]
+  created_at timestamptz [not null]
+  indexes {
+    (dossier_id, version_no) [unique]
+    dossier_id [unique, name: 'dossier_files_one_current', note: 'partial: WHERE is_current']
+  }
+}
+
+Table share_links {
+  link_id uuid [pk]
+  dossier_id uuid [not null, ref: > dossiers.dossier_id]
+  token_hash text [not null, unique, note: 'sha256(token) — KHÔNG lưu token gốc']
+  label text [not null, default: '']
+  mode share_mode [not null]
+  passcode_hash text
+  expires_at timestamptz
+  max_views integer
+  view_count integer [not null, default: 0]
+  download_allowed boolean [not null, default: false]
+  watermark_enabled boolean [not null, default: true]
+  allowlist_only boolean [not null, default: false]
+  revoked_at timestamptz
+  created_by text [not null]
+  created_at timestamptz [not null]
+}
+
+Table share_link_viewers {
+  viewer_id uuid [pk]
+  link_id uuid [not null, ref: > share_links.link_id]
+  email text [not null, note: 'Đã lowercase']
+  domain text [not null]
+  state viewer_state [not null, default: 'pending_invite']
+  verify_code text
+  verified_at timestamptz
+  first_seen_at timestamptz [not null]
+  last_seen_at timestamptz
+  view_count integer [not null, default: 0]
+  indexes {
+    (link_id, email) [unique]
+  }
+}
+
+Table document_views {
+  view_id uuid [pk]
+  link_id uuid [not null, ref: > share_links.link_id]
+  dossier_id uuid [not null, ref: > dossiers.dossier_id]
+  file_id uuid [not null, ref: > dossier_files.file_id]
+  viewer_id uuid [ref: > share_link_viewers.viewer_id]
+  watermark_id text [not null, unique, note: 'In lên mọi trang — truy vết nguồn rò rỉ']
+  ip_hash text [not null, note: 'sha256(salt+ip), không lưu IP thô']
+  ua_hash text [not null]
+  view_token_hash text [not null, unique]
+  started_at timestamptz [not null]
+  last_at timestamptz [not null]
+  last_page integer [not null, default: 1]
+  pages_viewed integer [not null, default: 0]
+  seconds integer [not null, default: 0]
+  completed boolean [not null, default: false]
+  ended_at timestamptz
+}
+
+Table document_page_views {
+  view_id uuid [not null, ref: > document_views.view_id]
+  page_no integer [not null]
+  seconds integer [not null, default: 0]
+  first_at timestamptz [not null]
+  last_at timestamptz [not null]
+  indexes {
+    (view_id, page_no) [pk]
+  }
+}

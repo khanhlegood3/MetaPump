@@ -36,7 +36,9 @@ const dom = new JSDOM(html, { runScripts: 'dangerously', virtualConsole: vc, pre
 const { window } = dom;
 const doc = window.document;
 
-const SCREENS = ['home','game','play','rate','compare','proof','launch','escrow','season','rewards','wallet','studio','dash','trust','auth'];
+// Danh sách màn hình bắt buộc. Thêm màn hình mới ⇒ thêm vào đây (đây là hợp đồng P02).
+// dossier/dossierview = SCR-33/35 của module M11 (hồ sơ dự án).
+const SCREENS = ['home','game','play','rate','compare','proof','launch','escrow','season','rewards','wallet','studio','dash','trust','auth','dossier','dossierview'];
 let failed = false;
 const fail = (m) => { failed = true; console.log('❌ ' + m); };
 const ok = (m) => console.log('✅ ' + m);

@@ -506,7 +506,7 @@ tài sản mã hoá theo cơ chế này **chỉ được chào bán cho nhà đ�
 
 | Hạng mục | Tỷ trọng | Vì sao |
 |---|---|---|
-| Nhân sự 12 sprint | ~70% | Chi phí chính; 265 điểm backlog |
+| Nhân sự 12 sprint | ~70% | Chi phí chính; 290 điểm backlog |
 | **Audit smart contract ×2** | ~12% | Bắt buộc trước mainnet; không thể cắt |
 | Hạ tầng + RPC 12 tháng | ~8% | ~$1.230/tháng base |
 | Legal opinion | ~5% | Chặn GA |
@@ -520,13 +520,13 @@ Toàn bộ tài liệu P01–P06 đã hoàn thành và **được CI kiểm ch�
 
 | Artifact | Số lượng |
 |---|---|
-| Yêu cầu | 77 REQ, 73 story / 265 điểm, 67 kịch bản BDD |
-| UX | 28 màn hình có spec, prototype click được 15 màn |
-| API | OpenAPI 3.1, 78 operation, lint 0 error |
-| Dữ liệu | 39 bảng, DDL parse 122 statement, ERD đầy đủ |
+| Yêu cầu | 90 REQ, 80 story / 290 điểm, 79 kịch bản BDD |
+| UX | 32 màn hình có spec, prototype click được 17 màn |
+| API | OpenAPI 3.1, 99 operation, lint 0 error |
+| Dữ liệu | 45 bảng, DDL parse 136 statement, ERD đầy đủ |
 | On-chain | 4 program, 20 instruction, 10 account layout |
 | Kiến trúc | C4 L1–L4, 6 sơ đồ động, deploy view |
-| Quyết định | **17 ADR** có trạng thái + người ký |
+| Quyết định | **18 ADR** có trạng thái + người ký |
 | Kiểm chứng | 9 fitness function + 9 kịch bản kinh tế + 1.000 kịch bản curve |
 
 Đây không phải slide. Đây là **repo có thể cho kỹ thuật đọc trong 1 ngày** để đánh giá.

@@ -164,6 +164,7 @@
       <button data-go="season">Mùa</button>
       <button data-go="rewards">Thưởng</button>
       <button data-go="studio">Studio</button>
+      <button data-go="dossier">Hồ sơ</button>
       <button data-go="trust">Trust</button>
     </nav>
     <div class="spacer"></div>
@@ -742,6 +743,116 @@
   </div>
 </section>
 
+<!-- ============ SCR-33/34 DOSSIER (STUDIO) ============ -->
+<section class="screen" id="s-dossier">
+  <button class="btn btn-ghost" style="margin:18px 0 14px" data-go="studio">← Studio console</button>
+  <h1>Hồ sơ dự án</h1>
+  <p style="max-width:680px">Tài liệu của studio cho từng game: white paper công nghệ, kiến trúc, pitch deck. Chia sẻ có kiểm soát — không phải upload rồi để đó.</p>
+
+  <div class="banner warn" style="margin:14px 0">Trang <b>draft</b> và <b>in_review</b> không tạo được link. Phải qua moderator duyệt — studio không tự duyệt được.</div>
+
+  <div class="grid" style="grid-template-columns:1.5fr 1fr" id="dossierGrid">
+    <div>
+      <div class="card pad">
+        <h3>Tài liệu của Neon Drift</h3>
+        <table style="width:100%;border-collapse:collapse;font-size:13px">
+          <tr><th style="text-align:left;padding:6px 8px;color:var(--text-2);font-size:11px">TÀI LIỆU</th><th style="text-align:left;padding:6px 8px;color:var(--text-2);font-size:11px">TRẠNG THÁI</th><th style="text-align:left;padding:6px 8px;color:var(--text-2);font-size:11px">LINK</th></tr>
+          <tr style="border-top:1px solid var(--line)">
+            <td style="padding:9px 8px"><b>White paper công nghệ</b><div class="muted" style="font-size:11.5px">18 trang · 3.4 MB · sha256 a41f…9c2d</div></td>
+            <td style="padding:9px 8px"><span class="chip ok">live</span></td>
+            <td style="padding:9px 8px"><span class="chip">3 link</span></td>
+          </tr>
+          <tr style="border-top:1px solid var(--line)">
+            <td style="padding:9px 8px"><b>Kiến trúc rollback-safe</b><div class="muted" style="font-size:11.5px">26 trang · 5.1 MB</div></td>
+            <td style="padding:9px 8px"><span class="chip warn">in_review</span></td>
+            <td style="padding:9px 8px"><span class="muted" style="font-size:12px">chờ duyệt</span></td>
+          </tr>
+          <tr style="border-top:1px solid var(--line)">
+            <td style="padding:9px 8px"><b>Pitch deck Series A</b><div class="muted" style="font-size:11.5px">14 trang · 1.9 MB</div></td>
+            <td style="padding:9px 8px"><span class="chip bad">rejected</span></td>
+            <td style="padding:9px 8px"><span class="muted" style="font-size:12px">—</span></td>
+          </tr>
+        </table>
+        <div class="banner info" style="margin-top:12px;font-size:12.5px">Pitch deck bị từ chối: "số liệu traction chưa khớp báo cáo quý". Sửa rồi gửi duyệt lại được.</div>
+      </div>
+
+      <div class="card pad" style="margin-top:14px">
+        <h3>Tạo link chia sẻ</h3>
+        <div class="tagsel" style="margin-bottom:10px">
+          <span class="chip brand">Public</span>
+          <span class="chip">Cần email</span>
+          <span class="chip">Riêng tư</span>
+        </div>
+        <div class="kv"><span>Passcode (áp dụng cho mọi chế độ)</span><span class="mono">—</span></div>
+        <div class="kv"><span>Hết hạn</span><span class="mono">14 ngày</span></div>
+        <div class="kv"><span>Số lượt xem tối đa</span><span class="mono">20</span></div>
+        <div class="kv"><span>Cho tải xuống</span><span class="chip bad">Tắt (mặc định)</span></div>
+        <div class="kv"><span>Watermark</span><span class="chip ok">Bật (không tắt được)</span></div>
+        <button class="btn btn-primary" style="width:100%;margin-top:12px" id="makeLink">Tạo link</button>
+        <div id="linkResult" style="margin-top:10px"></div>
+      </div>
+    </div>
+
+    <div>
+      <div class="card pad">
+        <h3>Link đang sống</h3>
+        <div class="kv"><span>gửi quỹ A · public</span><span class="mono">7/20</span></div>
+        <div class="kv"><span>gửi quỹ B · email</span><span class="mono">2/—</span></div>
+        <div class="kv"><span>due diligence · riêng tư</span><span class="mono">1/5</span></div>
+        <button class="btn btn-ghost" style="width:100%;margin-top:12px" data-go="dossierview">Xem như người nhận →</button>
+        <button class="btn" style="width:100%;margin-top:8px;background:rgba(240,68,56,.14);color:#FF9A92;border:1px solid rgba(240,68,56,.4)" id="killSwitch">Thu hồi TẤT CẢ link</button>
+      </div>
+      <div class="card pad" style="margin-top:14px">
+        <h3>Tương tác 7 ngày</h3>
+        <div class="kv"><span>Lượt xem</span><span class="mono">10</span></div>
+        <div class="kv"><span>Người xem riêng biệt</span><span class="mono">4</span></div>
+        <div class="kv"><span>Thời gian đọc TB</span><span class="mono">3m 12s</span></div>
+        <div class="kv"><span>Đọc hết 18 trang</span><span class="mono">2/10</span></div>
+        <div class="muted" style="font-size:11.5px;margin-top:8px">Trang dừng nhiều nhất: <b>trang 6</b> (bảng so sánh chi phí)</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ SCR-35 DOSSIER VIEWER ============ -->
+<section class="screen" id="s-dossierview">
+  <button class="btn btn-ghost" style="margin:18px 0 14px" data-go="dossier">← Quay lại hồ sơ</button>
+  <div class="card" style="overflow:hidden;max-width:820px;margin:0 auto">
+    <div style="display:flex;gap:10px;align-items:center;padding:10px 14px;border-bottom:1px solid var(--line)">
+      <span class="chip brand">white paper 1.5.0</span>
+      <span class="chip">18 trang</span>
+      <span class="spacer" style="flex:1"></span>
+      <span class="chip bad">Tải xuống đã tắt</span>
+    </div>
+    <div style="position:relative;background:#141A28;height:auto;padding:28px 22px" id="wmStage">
+      <div style="position:absolute;inset:0;pointer-events:none;opacity:.16;background-repeat:repeat;background-size:300px 160px" id="wmLayer"></div>
+      <div style="font-size:12px;color:#9AA6C0;letter-spacing:1.5px;margin-bottom:12px">NEON DRIFT · KIẾN TRÚC ROLLBACK-SAFE</div>
+      <div style="height:9px;background:rgba(255,255,255,.16);border-radius:4px;margin-bottom:9px;width:72%"></div>
+      <div style="height:9px;background:rgba(255,255,255,.11);border-radius:4px;margin-bottom:9px"></div>
+      <div style="height:9px;background:rgba(255,255,255,.11);border-radius:4px;margin-bottom:9px;width:88%"></div>
+      <div style="height:9px;background:rgba(255,255,255,.08);border-radius:4px;margin-bottom:9px;width:64%"></div>
+      <div style="margin-top:18px;display:flex;gap:10px">
+        <div style="flex:1;height:64px;border:1px solid rgba(124,92,255,.35);border-radius:8px;background:rgba(124,92,255,.10)"></div>
+        <div style="flex:1;height:64px;border:1px solid rgba(34,211,166,.3);border-radius:8px;background:rgba(34,211,166,.08)"></div>
+        <div style="flex:1;height:64px;border:1px solid var(--line);border-radius:8px"></div>
+      </div>
+      <div style="position:absolute;right:14px;bottom:12px;font-size:10.5px;font-family:ui-monospace,monospace;color:rgba(255,255,255,.55);background:rgba(0,0,0,.4);padding:4px 7px;border-radius:5px">WM-LR9V-7KEV</div>
+    </div>
+    <div style="padding:12px 14px;border-top:1px solid var(--line)">
+      <div class="muted" style="font-size:12px">Trang 7 / 18 · mỗi trang in email + thời điểm + mã phiên của <b>chính bạn</b></div>
+    </div>
+  </div>
+  <div class="card pad" style="max-width:820px;margin:14px auto 0">
+    <h3>Giới hạn — nói thẳng</h3>
+    <p style="font-size:13px;margin-bottom:8px">Không có cách nào chặn chụp màn hình trên web. Cả DocSend cũng không. Thứ chúng tôi làm được:</p>
+    <div class="kv"><span>Mỗi lượt xem có mã riêng in lên mọi trang</span><span class="chip ok">có</span></div>
+    <div class="kv"><span>Từ ảnh bị rò → tra ra email người mở</span><span class="chip ok">có, &lt; 5 giây</span></div>
+    <div class="kv"><span>Chặn hẳn screenshot</span><span class="chip bad">không</span></div>
+    <div class="kv"><span>File PDF gốc vẫn tới trình duyệt</span><span class="chip warn">phương án hiện tại</span></div>
+    <div class="banner info" style="margin-top:10px;font-size:12.5px">Muốn mạnh hơn: render PDF thành ảnh và đốt watermark vào pixel. Đánh đổi: mất text layer, tốn 8–15× storage. Đang để mở ở ADR-0018.</div>
+  </div>
+</section>
+
 <!-- ============ SCR-11 AUTH ============ -->
 <section class="screen" id="s-auth">
   <div style="max-width:460px;margin:40px auto">
@@ -778,6 +889,8 @@
     <button data-go="compare"><span class="fnum">↔</span> So sánh hai phiên bản</button>
     <button data-go="proof"><span class="fnum">🔒</span> Kiểm chứng merkle</button>
     <button data-go="auth"><span class="fnum">👤</span> Guest → ví</button>
+    <button data-go="dossier"><span class="fnum">📄</span> Hồ sơ dự án (M11)</button>
+    <button data-go="dossierview"><span class="fnum">🔎</span> Xem có watermark</button>
   </div>
   <button class="guide-btn" id="guideBtn">☰</button>
 </div>
@@ -797,7 +910,7 @@ function toast(msg){
 }
 
 /* ---------- router ---------- */
-const SCREENS = ['home','game','play','rate','compare','proof','launch','escrow','season','rewards','wallet','studio','dash','trust','auth'];
+const SCREENS = ['home','game','play','rate','compare','proof','launch','escrow','season','rewards','wallet','studio','dash','trust','auth','dossier','dossierview'];
 const NAVMAP = {home:'home', game:'game', play:'play', rate:'rate', launch:'launch', season:'season', rewards:'rewards', studio:'studio', trust:'trust'};
 function go(name){
   if(!SCREENS.includes(name)) name = 'home';
@@ -1249,6 +1362,48 @@ go(location.hash.slice(1) || 'home');
 drawCurve();
 quote();
 setSide('buy');
+
+/* ---------- M11 · hồ sơ dự án ---------- */
+(function(){
+  const mk = document.getElementById('makeLink');
+  const res = document.getElementById('linkResult');
+  if (mk) mk.addEventListener('click', () => {
+    const token = 'tk_' + Math.random().toString(36).slice(2, 10);
+    res.innerHTML = '<div class="banner ok" style="font-size:12.5px">'
+      + '<b>Link chỉ hiện một lần.</b> DB chỉ lưu hash của token — mất là tạo lại.<br>'
+      + '<span class="mono" style="font-size:12px">metapump.gg/v/' + token + '</span>'
+      + '</div>';
+    toast('Đã tạo link — chỉ hiện một lần');
+  });
+
+  // Xác nhận 2 bước (không dùng window.confirm: checker của P02 click mọi nút,
+  // và jsdom không hiện được dialog ⇒ hành vi thật không kiểm chứng được).
+  const kill = document.getElementById('killSwitch');
+  if (kill) {
+    let armed = false;
+    kill.addEventListener('click', () => {
+      if (!armed) {
+        armed = true;
+        kill.textContent = 'Bấm lần nữa để xác nhận thu hồi 3 link';
+        setTimeout(() => { armed = false; kill.textContent = 'Thu hồi TẤT CẢ link'; }, 5000);
+        return;
+      }
+      armed = false;
+      kill.textContent = 'Đã thu hồi — tạo link mới nếu cần';
+      toast('Đã thu hồi 3 link trong một thao tác');
+    });
+  }
+
+  const wm = document.getElementById('wmLayer');
+  if (wm) {
+    const text = 'a@fund.vc · 18/11 10:30 · WM-LR9V-7KEV';
+    const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="300" height="160">'
+      + '<g transform="translate(150,80) rotate(-26)">'
+      + '<text x="0" y="0" fill="#ffffff" font-size="9" font-family="monospace" text-anchor="middle">' + text + '</text>'
+      + '</g></svg>';
+    wm.style.backgroundImage = 'url("data:image/svg+xml;utf8,' + encodeURIComponent(svg) + '")';
+  }
+})();
 </script>
 </body>
 </html>

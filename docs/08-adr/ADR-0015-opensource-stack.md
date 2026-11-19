@@ -123,7 +123,7 @@ Nói cách khác: ALTCHA chặn **request tự động**, không chặn **ngư�
 
 Lý do: Payload là CMS, không phải ledger. Nếu để Payload quản lý số dư, ta mất tính append-only
 và tính đối soát — vi phạm [NFR-S-04](../06-nfr/nfr-spec.md) và sự thật là **Postgres schema riêng**
-đã được thiết kế cho việc này ([`schema.sql`](../04-data/schema.sql), 39 bảng).
+đã được thiết kế cho việc này ([`schema.sql`](../04-data/schema.sql), 45 bảng).
 
 **Quan trọng:** nếu dùng Payload, nó phải dùng **cùng Postgres**, ở **schema riêng** (`cms.*`),
 và **không** được JOIN trực tiếp vào `app.*`. Giao tiếp qua API hoặc materialized view.
@@ -146,7 +146,7 @@ Lý do: một CMS có quyền ghi vào bảng tiền là một lỗ hổng privi
 
 | Rủi ro | Mức | Đối phó |
 |---|---|---|
-| Tự viết nhiều hơn dự kiến | Trung bình | Roadmap đã tính 265 điểm; S12 là buffer |
+| Tự viết nhiều hơn dự kiến | Trung bình | Roadmap đã tính 290 điểm; S12 là buffer |
 | Không có ai review code open-source đã dùng | **Cao** | Mỗi thư viện phải có 1 người "owner" đọc code trước khi merge (checklist P04) |
 | Payload đổi license | Thấp | MIT, 45k star, có thể thay bằng admin tự viết |
 | ALTCHA bị bypass | Trung bình | Nó chỉ là 1 lớp; lớp thật là PoPW + play-gate on-chain |

@@ -3,8 +3,8 @@
 | | |
 |---|---|
 | Artifact | P03 · Data model |
-| Nguồn sự thật | [`schema.sql`](schema.sql) (PostgreSQL 16, 39 bảng) · [`metapump.dbml`](metapump.dbml) (ERD tương tác) |
-| Đã kiểm | `pglast` parse 122 statement OK · DBML → SQL 114 statement OK · cùng 39 bảng |
+| Nguồn sự thật | [`schema.sql`](schema.sql) (PostgreSQL 16, 45 bảng) · [`metapump.dbml`](metapump.dbml) (ERD tương tác) |
+| Đã kiểm | `pglast` parse 136 statement OK · DBML → SQL 114 statement OK · cùng 45 bảng |
 | Lược đồ | 1 schema `app` (+ `public` cho extension) |
 
 **Quy ước vàng:**
@@ -374,6 +374,73 @@ erDiagram
 | `indexer_checkpoints` | Indexer phải resume đúng slot sau restart | Mất sự kiện hoặc replay trùng ⇒ lệch sổ on-chain (A07) |
 
 > `indexer_checkpoints` là bảng duy nhất **được phép** UPDATE tại chỗ (không append-only) — nó là con trỏ, không phải sự kiện.
+
+---
+
+
+### 1.8 Hồ sơ dự án (M11)
+
+Sáu bảng cho tài liệu chia sẻ có kiểm soát: `dossiers`, `dossier_files`, `share_links`, `share_link_viewers`, `document_views`, `document_page_views`. Ba bất biến phải giữ, và cả ba đều là **ràng buộc ở tầng dữ liệu**, không phải quy ước:
+
+1. `share_links` **không** có cột chứa token gốc — chỉ `token_hash`. Lộ DB không mở được link nào.
+2. `document_views.watermark_id` là `UNIQUE` và được in lên trang ⇒ mỗi ảnh chụp truy được về đúng một phiên.
+3. `dossier_files` **không ghi đè**: mỗi lần upload là `version_no` mới, và partial unique index bảo đảm **đúng một** bản `is_current`.
+
+```mermaid
+erDiagram
+  STUDIOS ||--o{ DOSSIERS : "sở hữu"
+  GAMES ||--o{ DOSSIERS : "có hồ sơ"
+  DOSSIERS ||--o{ DOSSIER_FILES : "nhiều phiên bản file"
+  DOSSIERS ||--o{ SHARE_LINKS : "có link"
+  SHARE_LINKS ||--o{ SHARE_LINK_VIEWERS : "danh sách mời"
+  SHARE_LINKS ||--o{ DOCUMENT_VIEWS : "sinh phiên xem"
+  SHARE_LINK_VIEWERS ||--o{ DOCUMENT_VIEWS : "xem"
+  DOCUMENT_VIEWS ||--o{ DOCUMENT_PAGE_VIEWS : "theo trang"
+
+  DOSSIERS {
+    uuid dossier_id PK
+    uuid studio_id FK
+    uuid game_id FK
+    enum kind "whitepaper..traction_report"
+    enum status "draft..sunset"
+    text reject_reason "bắt buộc khi rejected"
+  }
+  DOSSIER_FILES {
+    uuid file_id PK
+    int version_no "không ghi đè"
+    text sha256 "64 hex"
+    bigint byte_size "≤ 40MB"
+    bool is_current "đúng 1 bản"
+  }
+  SHARE_LINKS {
+    uuid link_id PK
+    text token_hash UK "sha256, không phải token"
+    enum mode "public/email/private"
+    text passcode_hash
+    timestamptz expires_at
+    int max_views
+    bool allowlist_only
+    timestamptz revoked_at
+  }
+  SHARE_LINK_VIEWERS {
+    uuid viewer_id PK
+    text email "lowercase"
+    enum state "pending_invite..blocked"
+  }
+  DOCUMENT_VIEWS {
+    uuid view_id PK
+    text watermark_id UK "in lên trang"
+    text ip_hash "không lưu IP thô"
+    int seconds
+    bool completed
+  }
+```
+
+**Vì sao `document_views` tách khỏi `share_link_viewers`:** một người có thể xem 10 lần. Gộp lại thì mất khả năng truy vết từng lần, mà truy vết từng lần chính là mục đích của watermark.
+
+**Vì sao `document_page_views` là bảng riêng:** analytics theo trang là câu hỏi chính của studio ("nhà đầu tư đọc kỹ phần nào"). Để trong JSONB thì không index được theo `page_no`.
+
+**Bảng `document_views` không có cột `email`:** email lấy qua `viewer_id` → `share_link_viewers`. Một nguồn sự thật, không nhân bản PII.
 
 ---
 

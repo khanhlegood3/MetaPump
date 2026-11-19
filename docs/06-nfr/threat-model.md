@@ -199,3 +199,45 @@
 - [ ] Pentest + audit hợp đồng đã ký; mọi Critical/High phải đóng trước GA.
 - [ ] Bug bounty live ≥ 14 ngày.
 - [ ] Alert đã được test bằng cách giả lập sự cố (fire drill).
+
+---
+
+## 4. STRIDE — Hồ sơ dự án (M11)
+
+Bề mặt mới: file PDF do người ngoài cung cấp, link chia sẻ công khai, và **PII của người xem** (email). Ba thứ này thường không xuất hiện cùng nhau trong một hệ thống.
+
+| ID | Threat | Mitigation | Kiểm bằng |
+|---|---|---|---|
+| D-08 | Dò token của link (32 byte base64url) | 256 bit entropy; rate limit 30/phút/IP; không có endpoint "liệt kê link theo tiền tố" | `api.test.mjs` rate limit |
+| D-09 | Brute-force mã 6 số | TTL 10 phút, dùng một lần, 10 lần thử / 10 phút / IP, mọi lần sai đều ghi nhận | `verify` + `verify-code` |
+| D-10 | Spam upload để làm cạn storage | 40MB/file, 20 upload/giờ/studio, mỗi hồ sơ tối đa 20 version | `upload` limiter |
+| D-11 | Gửi file ZIP/HTML đổi tên `.pdf` | Kiểm **magic bytes** `%PDF-`, không tin `Content-Type` hay phần mở rộng; từ chối < 800 byte | `looksLikePdf` + test |
+| D-12 | Làm server treo bằng PDF dị dạng (bomb) | Chỉ parse để **đếm trang** bằng regex, không render; file > 40MB bị chặn trước khi đọc hết vào RAM | giới hạn body |
+| | | **Chưa xử lý ở v1:** PDF có object lồng sâu vẫn tốn CPU khi trình duyệt mở. Production cần normalize PDF (`qpdf --linearize`) ở worker | — |
+
+| ID | Threat | Mitigation |
+|---|---|---|
+| I-07 | **Rò rỉ nội dung white paper** (mối đe doạ chính của M11) | Watermark động theo phiên (email + giờ + mã) + không gửi file gốc ở chế độ cao + kill switch + truy vết. **Không hứa chặn được screenshot** — xem [ADR-0018](../08-adr/ADR-0018-document-drm-posture.md) |
+| I-08 | Lộ danh sách nhà đầu tư đang được mời | `/verify` trả **cùng một thông điệp** cho email có và không có trong danh sách; `code_sent` không phân biệt hai trường hợp |
+| I-09 | Lộ email người xem qua analytics bị rò | Analytics chỉ cho chủ hồ sơ + admin; email không bao giờ nằm trong URL; response analytics không trả email (chỉ `unique_viewers` dạng số) |
+| I-10 | Lộ IP người xem | Chỉ lưu `sha256(salt+ip)`, không lưu IP thô ([NFR-S-07](nfr-spec.md)); watermark **không** chứa IP |
+| I-11 | Ảnh chụp bị cắt mất watermark | Watermark lặp toàn trang, không chỉ một góc; mỗi trang có; nếu bị cắt thì vẫn còn ở phần lớn diện tích |
+| I-12 | File cũ bị xoá để phi tang sau khi rò rỉ | `dossier_files` **không ghi đè**, mỗi upload là version mới; xoá chỉ qua lifecycle job có audit |
+
+| ID | Threat | Mitigation |
+|---|---|---|
+| T-09 | Studio sửa file sau khi admin đã duyệt (duyệt A, publish B) | Upload bản mới ⇒ hồ sơ tự chuyển về `in_review`, link cũ **không phục vụ** nội dung mới cho tới khi duyệt lại (`DOSSIER-11`) |
+| T-10 | Studio sửa `watermark_id`/`ip_hash` để che dấu vết | `document_views` chỉ ghi qua service; `audit_log` append-only + chuỗi hash; sửa trực tiếp DB bị phát hiện bởi `verify_audit_chain` |
+| T-11 | Studio tự chuyển hồ sơ sang `live` không qua duyệt | Transition `in_review → live` chỉ trong route `decideDossier` yêu cầu role moderator; test `DOSSIER-03` |
+| T-12 | Tráo nội dung file sau khi đã băm | `sha256` lưu cùng file; job đối chiếu định kỳ băm lại object trên storage và so với DB |
+
+| ID | Threat | Mitigation |
+|---|---|---|
+| R-05 | Chối bỏ "tôi không mở tài liệu đó" khi bị phát hiện rò rỉ | `document_views` ghi nhận mỗi phiên + `audit_log` bất biến; watermark gắn danh tính người xem. Đây là bằng chứng kỹ thuật, **không phải** bằng chứng pháp lý — cần legal xác nhận giá trị sử dụng |
+| R-06 | Studio chối "tôi chưa từng thu hồi link đó" | `share_links.revoked_at` + audit entry `share_link.revoke_all` có actor + thời điểm |
+
+| ID | Threat | Mitigation |
+|---|---|---|
+| E-07 | IDOR: đoán `dossier_id`/`link_id` của studio khác | Mọi route quản lý kiểm `dossier.studio_id === actor`; test `cách ly studio` |
+| E-08 | Leo thang qua `view_token` của người khác | `view_token` 24 byte, chỉ dùng được cho đúng `view_id`; phiên đã đóng ⇒ 410 |
+| E-09 | RCE qua PDF | Không có thư viện parse PDF đầy đủ trong API process ở v1 (chỉ regex magic bytes + đếm trang). Production: parse trong worker sandbox, không trong API |

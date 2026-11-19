@@ -52,11 +52,529 @@ tags:
     description: API minh bạch, không cần auth
   - name: Ops
     description: Health, flags, DORA
+  - name: Dossier
+    description: Hồ sơ dự án (white paper) — upload, duyệt, link có kiểm soát, watermark, truy vết
 
 security:
   - bearerAuth: []
 
 paths:
+
+  # ========================================================== DOSSIER (M11)
+  # Nguyên tắc riêng của M11:
+  #   - token của link chỉ trả về MỘT LẦN; DB chỉ lưu sha256(token)
+  #   - /open kiểm LẠI toàn bộ điều kiện, không tin kết quả /verify trước đó
+  #   - tài liệu chưa `live` hoặc link sai đều trả cùng một câu, không lộ sự tồn tại
+  /studios/{studio_id}/dossiers:
+    get:
+      tags: [Dossier]
+      operationId: listDossiers
+      summary: Danh sách hồ sơ của studio
+      parameters:
+        - { name: studio_id, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: status, in: query, schema: { type: string, enum: [draft, in_review, approved, live, rejected, sunset] } }
+      responses:
+        '200':
+          description: Danh sách
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/Dossier' } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      tags: [Dossier]
+      operationId: createDossier
+      summary: Tạo hồ sơ (trạng thái draft)
+      parameters:
+        - { name: studio_id, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [game_id, kind, title]
+              properties:
+                game_id: { type: string, format: uuid }
+                kind:
+                  type: string
+                  enum: [whitepaper, tech_architecture, pitch_deck, security_review, traction_report]
+                title: { type: string, maxLength: 160 }
+                summary: { type: string, maxLength: 600 }
+      responses:
+        '201':
+          description: Đã tạo
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Dossier' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /dossiers/{dossier_id}:
+    get:
+      tags: [Dossier]
+      operationId: getDossier
+      summary: Chi tiết hồ sơ (chủ studio hoặc admin)
+      parameters:
+        - { name: dossier_id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: Chi tiết
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Dossier' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /dossiers/{dossier_id}/file:
+    post:
+      tags: [Dossier]
+      operationId: uploadDossierFile
+      summary: Upload PDF cho hồ sơ
+      description: |
+        Chỉ nhận `application/pdf`, tối đa 40MB. Kiểm **magic bytes**, không tin `Content-Type`.
+        File mới thay file cũ làm bản hiện hành; file cũ **không bị xoá** (audit + truy vết).
+        Tài liệu đang `live` sẽ chuyển về `in_review` để duyệt lại nội dung mới.
+      parameters:
+        - { name: dossier_id, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [filename_base64, content_base64]
+              properties:
+                filename_base64: { type: string, description: 'Tên file, base64 — server bỏ mọi thành phần đường dẫn' }
+                content_base64: { type: string, description: 'Nội dung PDF, base64' }
+                mime: { type: string, enum: [application/pdf], default: application/pdf }
+      responses:
+        '201':
+          description: Đã upload
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DossierFile' }
+        '415': { description: Không phải PDF }
+
+  /dossiers/{dossier_id}/submit:
+    post:
+      tags: [Dossier]
+      operationId: submitDossier
+      summary: Gửi duyệt
+      parameters:
+        - { name: dossier_id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: Đã chuyển sang in_review
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Dossier' }
+        '409': { description: 'Chưa có file, hoặc sai trạng thái' }
+
+  /moderation/dossiers:
+    get:
+      tags: [Dossier]
+      operationId: listDossierModerationQueue
+      summary: Hàng đợi duyệt hồ sơ
+      responses:
+        '200':
+          description: Danh sách chờ duyệt
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/Dossier' } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /dossiers/{dossier_id}/decision:
+    post:
+      tags: [Dossier]
+      operationId: decideDossier
+      summary: Moderator duyệt hoặc từ chối
+      description: Chỉ role moderator/admin. Studio **không** tự duyệt được (STRIDE E-01 áp dụng cho cả hồ sơ).
+      parameters:
+        - { name: dossier_id, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [decision]
+              properties:
+                decision: { type: string, enum: [approve, reject] }
+                reason: { type: string, description: 'Bắt buộc khi reject, ≥ 20 ký tự' }
+      responses:
+        '200':
+          description: Đã quyết định
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Dossier' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /dossiers/{dossier_id}/links:
+    get:
+      tags: [Dossier]
+      operationId: listDossierShareLinks
+      summary: Danh sách link của hồ sơ
+      description: Không bao giờ trả `token` hay `token_hash`.
+      parameters:
+        - { name: dossier_id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: Danh sách
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/DossierShareLink' } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    post:
+      tags: [Dossier]
+      operationId: createDossierShareLink
+      summary: Tạo link chia sẻ có kiểm soát
+      description: |
+        Chỉ tạo được khi hồ sơ ở trạng thái `live`. Token trả về **một lần duy nhất**;
+        DB chỉ lưu `sha256(token)`. Passcode lưu dạng salt + hash.
+      parameters:
+        - { name: dossier_id, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [mode]
+              properties:
+                mode: { type: string, enum: [public, email, private] }
+                label: { type: string, maxLength: 80, description: 'Nhãn nội bộ, ví dụ "gửi quỹ A"' }
+                passcode: { type: string, minLength: 4, description: Áp dụng cho MỌI chế độ }
+                expires_in_days: { type: integer, minimum: 0, maximum: 365 }
+                max_views: { type: integer, minimum: 1 }
+                download_allowed: { type: boolean, default: false }
+                watermark_enabled: { type: boolean, default: true }
+                invite_emails: { type: array, items: { type: string, format: email } }
+      responses:
+        '201':
+          description: Đã tạo — `url` chỉ xuất hiện ở response này
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - { $ref: '#/components/schemas/DossierShareLink' }
+                  - type: object
+                    properties:
+                      url: { type: string, description: 'Đường dẫn /v/{token} — không lấy lại được' }
+                      token: { type: string, description: 'Token gốc, chỉ trả về một lần' }
+        '409': { description: Hồ sơ chưa live }
+
+  /dossier-links/{link_id}/revoke:
+    post:
+      tags: [Dossier]
+      operationId: revokeDossierShareLink
+      summary: Thu hồi một link
+      parameters:
+        - { name: link_id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: Đã thu hồi
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DossierShareLink' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /dossiers/{dossier_id}/revoke-all:
+    post:
+      tags: [Dossier]
+      operationId: revokeAllDossierLinks
+      summary: Kill switch — thu hồi mọi link còn sống
+      parameters:
+        - { name: dossier_id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: Số link đã thu hồi
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  revoked: { type: integer }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /dossiers/{dossier_id}/analytics:
+    get:
+      tags: [Dossier]
+      operationId: getDossierAnalytics
+      summary: Tương tác theo trang và theo link
+      parameters:
+        - { name: dossier_id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: Số liệu
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  views: { type: integer }
+                  unique_viewers: { type: integer }
+                  completed: { type: integer }
+                  avg_seconds: { type: integer }
+                  pages:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        page_no: { type: integer }
+                        seconds: { type: integer }
+                        visits: { type: integer }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /dossier-share/{token}:
+    get:
+      tags: [Dossier]
+      operationId: getDossierShare
+      summary: Kiểm cổng của link (công khai)
+      description: Trả những gì cần để vượt cổng. Không trả nội dung. Không lộ sự tồn tại của hồ sơ.
+      security: []
+      parameters:
+        - { name: token, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: Trạng thái cổng
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  requires:
+                    type: array
+                    items: { type: string, enum: [passcode_required, email_required, email_unverified, not_invited] }
+                  mode: { type: string, enum: [public, email, private] }
+                  document:
+                    type: [object, 'null']
+                    properties:
+                      title: { type: string }
+                      kind: { type: string }
+                      summary: { type: string }
+                      page_count: { type: integer }
+                  watermark_enabled: { type: boolean }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '410': { description: Link đã thu hồi hoặc hết hạn }
+
+  /dossier-share/{token}/verify:
+    post:
+      tags: [Dossier]
+      operationId: requestDossierEmailCode
+      summary: Bước 1 — xin mã xác thực email (hoặc kiểm passcode)
+      description: |
+        Luôn trả 200 kể cả khi email không có trong danh sách mời — để không ai dò được danh sách nhà đầu tư.
+        `code_sent` chỉ nói "có thể xem tiếp", không nói "email này tồn tại".
+      security: []
+      parameters:
+        - { name: token, in: path, required: true, schema: { type: string } }
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                email: { type: string, format: email }
+                passcode: { type: string }
+      responses:
+        '200':
+          description: Kết quả kiểm
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok: { type: boolean }
+                  reason: { type: string }
+                  code_sent: { type: boolean }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /dossier-share/{token}/verify-code:
+    post:
+      tags: [Dossier]
+      operationId: verifyDossierEmailCode
+      summary: Bước 2 — nhập mã 6 số
+      description: Giới hạn 10 lần thử / 10 phút / IP. Mã có TTL 10 phút, dùng một lần.
+      security: []
+      parameters:
+        - { name: token, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, code]
+              properties:
+                email: { type: string, format: email }
+                code: { type: string, pattern: '^[0-9]{6}$' }
+      responses:
+        '200':
+          description: Đã xác thực
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok: { type: boolean }
+                  state: { type: string, enum: [verified] }
+        '400': { description: Mã sai }
+
+  /dossier-share/{token}/open:
+    post:
+      tags: [Dossier]
+      operationId: openDossierShare
+      summary: Mở phiên xem — trả mã phiên để in watermark
+      description: |
+        Kiểm **lại** toàn bộ điều kiện (trạng thái hồ sơ, link, passcode, allowlist, blocklist).
+        Mỗi lần gọi sinh một `watermark_id` mới — đây là thứ in lên mọi trang.
+      security: []
+      parameters:
+        - { name: token, in: path, required: true, schema: { type: string } }
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                email: { type: string, format: email }
+                passcode: { type: string }
+      responses:
+        '200':
+          description: Phiên xem
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  view_token: { type: string, description: Dùng để tải file và gửi heartbeat }
+                  watermark_id: { type: string, example: WM-LR9V-7KEV }
+                  watermark_text: { type: string, example: 'a@fund.vc · 2026-11-18 10:30Z · WM-LR9V-7KEV' }
+                  page_count: { type: integer }
+                  download_allowed: { type: boolean }
+                  file_url: { type: string }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /dossier-file/{view_token}:
+    get:
+      tags: [Dossier]
+      operationId: getDossierFile
+      summary: Tải nội dung PDF của một phiên xem
+      description: |
+        `Cache-Control: no-store`. Phiên đã đóng ⇒ 410. Không phục vụ file nếu phiên không hợp lệ.
+        **Giới hạn đã biết:** trình duyệt vẫn nhận PDF gốc ⇒ watermark là lớp DOM, không nằm trong file.
+        Mức cao hơn (đốt watermark vào pixel) ghi ở ADR-0018, chưa làm ở v1.
+      security: []
+      parameters:
+        - { name: view_token, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: Nội dung PDF
+          content:
+            application/pdf:
+              schema: { type: string, format: binary }
+        '410': { description: Phiên đã kết thúc }
+
+  /dossier-file/{view_token}/heartbeat:
+    post:
+      tags: [Dossier]
+      operationId: postDossierHeartbeat
+      summary: Ghi nhận thời gian đọc + trang đang xem
+      security: []
+      parameters:
+        - { name: view_token, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [page, seconds]
+              properties:
+                page: { type: integer, minimum: 1 }
+                seconds: { type: integer, minimum: 0, maximum: 3600 }
+      responses:
+        '200': { description: Đã ghi nhận }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '410': { $ref: '#/components/responses/Gone' }
+
+  /dossier-file/{view_token}/close:
+    post:
+      tags: [Dossier]
+      operationId: closeDossierView
+      summary: Kết thúc phiên xem
+      security: []
+      parameters:
+        - { name: view_token, in: path, required: true, schema: { type: string } }
+      responses:
+        '200': { description: Đã đóng }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /dossier-views/trace:
+    get:
+      tags: [Dossier]
+      operationId: traceDossierWatermark
+      summary: Truy ngược từ mã watermark ra người đã xem
+      description: Chỉ role moderator/admin. Mỗi lần tra đều ghi `audit_log`.
+      parameters:
+        - { name: watermark_id, in: query, required: true, schema: { type: string, example: WM-LR9V-7KEV } }
+      responses:
+        '200':
+          description: Phiên xem tương ứng
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  watermark_id: { type: string }
+                  email: { type: [string, 'null'] }
+                  link_label: { type: string }
+                  mode: { type: string }
+                  started_at: { type: string, format: date-time }
+                  seconds: { type: integer }
+                  pages_viewed: { type: integer }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /public/games/{slug}/dossier:
+    get:
+      tags: [Dossier]
+      operationId: getPublicGameDossier
+      summary: Hồ sơ công khai của game
+      description: Chỉ liệt kê hồ sơ `live`. **Không** trả link, token hay đường dẫn storage.
+      security: []
+      parameters:
+        - { name: slug, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: Danh sách tài liệu công khai
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  documents:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        dossier_id: { type: string }
+                        kind: { type: string }
+                        title: { type: string }
+                        summary: { type: string }
+                        page_count: { type: integer }
+                        updated_at: { type: string, format: date-time }
+        '404': { $ref: '#/components/responses/NotFound' }
+
   # ============================================================ AUTH
   /auth/challenge:
     post:
@@ -2610,6 +3128,16 @@ components:
       content:
         application/problem+json:
           schema: { $ref: '#/components/schemas/Problem' }
+    Forbidden:
+      description: Không có quyền với tài nguyên này (sai chủ, sai role)
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    Gone:
+      description: Tài nguyên đã bị thu hồi hoặc hết hạn
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
     NotFound:
       description: Không tìm thấy
       content:
@@ -2635,6 +3163,51 @@ components:
           schema: { $ref: '#/components/schemas/Problem' }
 
   schemas:
+
+    Dossier:
+      type: object
+      properties:
+        dossier_id: { type: string, format: uuid }
+        studio_id: { type: string, format: uuid }
+        game_id: { type: [string, 'null'], format: uuid }
+        kind: { type: string, enum: [whitepaper, tech_architecture, pitch_deck, security_review, traction_report] }
+        title: { type: string }
+        summary: { type: string }
+        status: { type: string, enum: [draft, in_review, approved, live, rejected, sunset] }
+        reject_reason: { type: [string, 'null'] }
+        current_file: { $ref: '#/components/schemas/DossierFile' }
+        link_count: { type: integer }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+
+    DossierFile:
+      type: object
+      properties:
+        file_id: { type: string, format: uuid }
+        version_no: { type: integer }
+        filename: { type: string }
+        mime: { type: string }
+        byte_size: { type: integer }
+        sha256: { type: string, description: Băm nội dung — studio đối chiếu với file gốc }
+        page_count: { type: integer }
+        created_at: { type: string, format: date-time }
+
+    DossierShareLink:
+      type: object
+      description: Không bao giờ chứa token gốc hay token_hash.
+      properties:
+        link_id: { type: string, format: uuid }
+        dossier_id: { type: string, format: uuid }
+        label: { type: string }
+        mode: { type: string, enum: [public, email, private] }
+        expires_at: { type: [string, 'null'], format: date-time }
+        max_views: { type: [integer, 'null'] }
+        view_count: { type: integer }
+        download_allowed: { type: boolean }
+        watermark_enabled: { type: boolean }
+        allowlist_only: { type: boolean }
+        revoked_at: { type: [string, 'null'], format: date-time }
+        created_at: { type: string, format: date-time }
     Problem:
       type: object
       required: [type, title, status, code]

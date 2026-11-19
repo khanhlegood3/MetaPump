@@ -21,7 +21,8 @@
 | E7 | Rewards & Seasons | M6 | 7 | 26 | S8–S9 |
 | E8 | Trust, Safety & Compliance | M8, M9 | 8 | 27 | S5, S9–S10 |
 | E9 | Data Platform & Transparency | M10 | 5 | 18 | S9–S10 |
-| **Tổng** | | | **73** | **265** | 12 sprint |
+| E10 | Project Dossier (hồ sơ dự án) | M11 | 7 | 24 | S5, S9–S10 |
+| **Tổng** | | | **80** | **290** | 12 sprint |
 
 ---
 
@@ -147,6 +148,19 @@
 
 ---
 
+
+### E10 · Project Dossier (M11)
+
+| ID | Story | Persona | MoSCoW | Pts | BDD | Screen | API |
+|---|---|---|---|---|---|---|---|
+| MP-1001 | Là chủ studio, tôi muốn tạo tài liệu cho một game và upload PDF, để nhà đầu tư đọc được white paper công nghệ. | Minh | M | 5 | DOSSIER-01 | SCR-33 | `createDossier`, `uploadDossierFile` |
+| MP-1002 | Là moderator, tôi muốn duyệt tài liệu trước khi nó được chia sẻ, để không có tài liệu sai công khai dưới tên nền tảng. | — | M | 3 | DOSSIER-02 | SCR-36 | `listDossierModerationQueue`, `decideDossier` |
+| MP-1003 | Là chủ studio, tôi muốn tạo link chia sẻ public/email/private, để kiểm soát ai xem được tài liệu. | Minh | M | 5 | DOSSIER-03 | SCR-34 | `createDossierShareLink` |
+| MP-1004 | Là chủ studio, tôi muốn mọi trang đều in email + mã phiên của người xem, để nếu tài liệu bị rò thì biết ai đã mở. | Minh | M | 5 | DOSSIER-04 | SCR-35 | `openDossierShare` |
+| MP-1005 | Là chủ studio, tôi muốn thu hồi mọi link trong một thao tác, để giới hạn thiệt hại khi phát hiện rò rỉ. | Minh | M | 2 | DOSSIER-05 | SCR-34 | `revokeDossierShareLink`, `revokeAllDossierLinks` |
+| MP-1006 | Là moderator, tôi muốn tra từ mã watermark ra email và phiên xem, để xử lý khi có rò rỉ. | Khoa | M | 3 | DOSSIER-06 | SCR-36 | `traceDossierWatermark` |
+| MP-1007 | Là chủ studio, tôi muốn xem ai đã đọc trang nào và bao lâu, để biết nhà đầu tư quan tâm phần nào. | Minh | S | 2 | DOSSIER-07 | SCR-34 | `getDossierAnalytics` |
+
 ## 3. Sprint allocation (chi tiết: [roadmap](../07-delivery/roadmap.md))
 
 | Sprint | Trọng tâm | Stories | Gate |
@@ -248,12 +262,25 @@
 | REQ-M10-003 | MP-903 | SCR-25 | `getVersionAnalytics` |
 | REQ-M10-004 | MP-901, MP-902 | SCR-12, SCR-06 | `listLaunchTrades`, `getRatingSnapshot` |
 | REQ-M10-005 | MP-611 | — | — |
+| REQ-M11-001 | MP-1001 | SCR-33 | `createDossier` |
+| REQ-M11-002 | MP-1001 | SCR-33 | `uploadDossierFile` |
+| REQ-M11-003 | MP-1002 | SCR-36 | `listDossierModerationQueue`, `decideDossier` |
+| REQ-M11-004 | MP-1003 | SCR-34 | `createDossierShareLink` |
+| REQ-M11-005 | MP-1003 | SCR-34 | `createDossierShareLink` (passcode/expiry/max_views) |
+| REQ-M11-006 | MP-1003 | SCR-34 | `createDossierShareLink` |
+| REQ-M11-007 | MP-1004 | SCR-35 | `openDossierShare` |
+| REQ-M11-008 | MP-1006 | SCR-36 | `traceDossierWatermark` |
+| REQ-M11-009 | MP-1005 | SCR-34 | `revokeAllDossierLinks` |
+| REQ-M11-010 | MP-1003 | SCR-34 | `createDossierShareLink` (download_allowed) |
+| REQ-M11-011 | MP-1007 | SCR-34 | `getDossierAnalytics` |
+| REQ-M11-012 | MP-1001 | SCR-37 | `getPublicGameDossier` |
+| REQ-M11-013 | MP-1004 (phương án B hoãn — [ADR-0018](../08-adr/ADR-0018-document-drm-posture.md)) | SCR-35 | — |
 
-**Kiểm tra (CI `scripts/check_req_mapping.py` + `scripts/check_traceability.py`):** 77 REQ trong PRD, tất cả đều có dòng mapping · **73 story / 265 điểm** · 28 screen (SCR-01…15, 20…32) · 78 API operation. Không REQ nào mồ côi. Các REQ ngoài scope được đánh dấu rõ: REQ-M1-007 (`Won't` v1 — Q-04), REQ-M4-010 (`Could`).
+**Kiểm tra (CI `scripts/check_req_mapping.py` + `scripts/check_traceability.py`):** 90 REQ trong PRD, tất cả đều có dòng mapping · **80 story / 290 điểm** · 32 screen (SCR-01…15, 20…32, 33…37) · 90 API operation. Không REQ nào mồ côi. Các REQ ngoài scope được đánh dấu rõ: REQ-M1-007 (`Won't` v1 — Q-04), REQ-M4-010 (`Could`), REQ-M11-013 (`Could` — quyết ở ADR-0018).
 
 ---
 
-## 4b. BDD scenario coverage (67 kịch bản, sinh từ backlog)
+## 4b. BDD scenario coverage (79 kịch bản, sinh từ backlog)
 
 Mỗi kịch bản BDD có ID và được tham chiếu ở đây. CI (`scripts/check_bdd.py`) fail nếu một ID không xuất hiện trong tài liệu khác ngoài file feature.
 
@@ -268,6 +295,7 @@ Mỗi kịch bản BDD có ID và được tham chiếu ở đây. CI (`scripts/
 | [`reward.feature`](bdd/reward.feature) | REWARD-01..07, REWARD-08 (không tap-to-earn vô hạn), REWARD-09 (claim hết hạn) | MP-701..707 |
 | [`trust.feature`](bdd/trust.feature) | TRUST-01..05, TRUST-06 (KYC theo ngưỡng), TRUST-07 (đối soát sổ cái kép), TRUST-08 (không lưu private key) | MP-801..808 |
 | [`ops.feature`](bdd/ops.feature) | OPS-01..06 | MP-106, MP-107, MP-611, MP-901, MP-904, MP-905 |
+| [`dossier.feature`](bdd/dossier.feature) | DOSSIER-01 (upload + gửi duyệt), DOSSIER-02 (không phải PDF), DOSSIER-03 (studio không tự duyệt), DOSSIER-04 (public vẫn watermark), DOSSIER-05 (cần email + mã), DOSSIER-06 (không dò được danh sách mời), DOSSIER-07 (chặn email), DOSSIER-08 (hết hạn theo thời điểm), DOSSIER-09 (kill switch), DOSSIER-10 (truy ngược watermark), DOSSIER-11 (upload mới phải duyệt lại), DOSSIER-12 (hồ sơ công khai không lộ link) | MP-1001..1007 |
 
 ## 5. Won't (v1) — ghi lại để không quên
 
@@ -279,3 +307,4 @@ Mỗi kịch bản BDD có ID và được tham chiếu ở đây. CI (`scripts/
 | MP-W4 | Fiat on-ramp bằng thẻ | Chargeback + quy định | Khi có đối tác licensed |
 | MP-W5 | Governance DAO cho treasury | Chưa có cộng đồng đủ lớn; multisig đủ tốt | Sau 12 tháng vận hành |
 | MP-W6 | Marketplace bán bond thứ cấp trước graduation | Vấn đề pháp lý phức tạp | Sau legal opinion |
+| MP-W7 | Render PDF thành ảnh ở server để đốt watermark vào pixel | Tốn storage/CPU, mất text layer; overlay đủ cho mục tiêu "truy được nguồn" | Khi có ≥ 5 vụ rò rỉ, hoặc khi nhà đầu tư yêu cầu ([ADR-0018](../08-adr/ADR-0018-document-drm-posture.md)) |

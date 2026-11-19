@@ -37,3 +37,15 @@ Thuật ngữ dùng trong toàn bộ tài liệu. Khi tài liệu và glossary l
 | **Fitness function** | Test tự động bảo vệ một thuộc tính kiến trúc (VD: không cycle dependency, docs khớp schema). | — |
 | **PDAs** | Program Derived Addresses — tài khoản deterministic do program sở hữu. | — |
 | **Token-2022** | Chuẩn SPL token mở rộng: transfer hook, permanent delegate, non-transferable. | — |
+## Hồ sơ dự án (M11)
+
+| Thuật ngữ | Nghĩa chính xác trong MetaPump |
+|---|---|
+| **Dossier** | Tài liệu của studio cho một game (white paper công nghệ, kiến trúc, pitch deck…), có vòng đời duyệt riêng |
+| **Share link** | Đường dẫn `/v/{token}` để người ngoài xem dossier. Ba chế độ: `public` / `email` / `private` |
+| **Watermark động** | Dòng chữ in lên mọi trang, riêng cho **từng lượt xem**: `email · thời điểm · mã phiên`. Dùng để truy nguồn rò rỉ |
+| **Mã phiên (watermark id)** | `WM-XXXX-XXXX`. Bỏ ký tự dễ đọc nhầm `0/O/1/I`. Là khoá để tra ngược |
+| **Kill switch** | Thu hồi **mọi** link còn sống của một dossier trong một thao tác |
+| **Allowlist / blocklist** | Danh sách email được mời / bị chặn. Blocklist thắng mọi chế độ, kể cả `public` |
+| **Pixel-burn** | Cách bảo vệ mạnh hơn: render PDF thành ảnh và đốt watermark vào pixel. **Chưa làm ở v1** ([ADR-0018](../08-adr/ADR-0018-document-drm-posture.md)) |
+| **Nói đúng về giới hạn** | Không có cách chặn screenshot trên web. MetaPump hứa *truy được nguồn rò rỉ*, **không** hứa *không copy được* |

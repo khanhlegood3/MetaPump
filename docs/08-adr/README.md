@@ -22,6 +22,7 @@
 | [0015](ADR-0015-opensource-stack.md) | Không fork portal open-source, tự viết core | Accepted (chờ ký) | Delivery, pháp lý |
 | [0016](ADR-0016-license-compliance.md) | **Thay Redis→Valkey, MinIO→R2** | **Proposed — blocking S2** | Hạ tầng, pháp lý |
 | [0017](ADR-0017-anchor-version.md) | **Nâng Anchor 0.30.1 → 0.32.x** | **Proposed — quyết trước S6** | On-chain |
+| [0018](ADR-0018-document-drm-posture.md) | **Bảo vệ tài liệu: overlay watermark trước, pixel-burn sau** | **Proposed — chờ chủ dự án** | M11, chi phí, pháp lý |
 
 ## Cách thêm ADR
 

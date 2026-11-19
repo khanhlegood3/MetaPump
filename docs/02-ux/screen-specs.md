@@ -204,6 +204,40 @@
 ## SCR-32 · Trust Reports
 `GET /v1/public/transparency`, `GET /v1/ops/dora` — transparency report (takedown, ban, token flag, dispute) theo quý; DORA metrics; doc-drift status; uptime.
 
+
+## SCR-33 · Dossier Manager (Studio)
+`GET /v1/studios/{id}/dossiers`, `POST /v1/studios/{id}/dossiers`, `POST /v1/dossiers/{id}/file`.
+Bảng tài liệu: loại · tiêu đề · số trang · trạng thái (`draft`/`in_review`/`live`/`rejected`) · số link đang sống · lượt xem 7 ngày.
+Nút "Tạo tài liệu", "Upload PDF", "Gửi duyệt". Khi `rejected` hiện lý do của moderator ngay trên dòng.
+Upload hiển thị tiến trình + sau khi xong hiện **SHA-256** và số trang để studio tự đối chiếu với file gốc.
+States: chưa có file ⇒ "Gửi duyệt" disabled kèm lý do; file > 40MB ⇒ báo trước khi upload; sai định dạng ⇒ lỗi nêu rõ "chỉ nhận PDF".
+
+## SCR-34 · Dossier Share Control (Studio)
+`POST /v1/dossiers/{id}/links`, `GET /v1/dossiers/{id}/links`, `POST /v1/dossier-links/{id}/revoke`,
+`POST /v1/dossiers/{id}/revoke-all`, `GET /v1/dossiers/{id}/analytics`.
+Form tạo link: chế độ (public/email/private) · passcode · hạn dùng · số lượt tối đa · danh sách email mời · cho tải xuống (mặc định tắt).
+**Link chỉ hiện một lần** trong khối màu, kèm câu "DB chỉ lưu hash — mất là tạo lại", và nút copy.
+Bảng link đang sống: nhãn · chế độ · lượt xem/giới hạn · hết hạn · nút "Thu hồi".
+Nút đỏ **"Thu hồi tất cả link"** có xác nhận 2 bước (gõ tên tài liệu) — dùng khi bị rò rỉ.
+Panel analytics: lượt xem · người xem riêng biệt · thời gian đọc TB · bảng theo trang (thanh bar) · bảng theo link.
+States: tài liệu chưa `live` ⇒ toàn bộ form bị chặn với lý do "chờ duyệt"; link đã thu hồi ⇒ dòng mờ + nhãn "đã thu hồi".
+
+## SCR-35 · Dossier Viewer (có cổng + watermark)
+`GET /v1/dossier-share/{token}` → quyết định cổng; `POST .../verify`; `POST .../verify-code`; `POST .../open`; `GET /v1/dossier-file/{view_token}`.
+Ba trạng thái cổng:
+1. **public** — vào thẳng.
+2. **email** — nhập email → nhận mã 6 số → nhập mã.
+3. **private** — như trên, nhưng email phải có trong danh sách mời; email lạ nhận **cùng một thông điệp** như email không tồn tại (không lộ danh sách).
+Viewer: PDF nhúng, **không** nút tải, không toolbar tải/in. Mỗi trang phủ watermark lặp: `email · thời điểm · mã phiên`, xoay chéo, opacity thấp nhưng đọc được.
+Footer cố định: mã phiên + email người xem. Banner giải thích **giới hạn thật**: "chặn copy tuyệt đối là không thể trên web — mục tiêu là mọi bản rò đều truy được".
+States: passcode sai ⇒ lỗi tại chỗ, không đếm vào giới hạn lượt xem; link hết hạn ⇒ trang riêng "link đã hết hạn", không hiện tên tài liệu; phiên đóng ⇒ file không phục vụ nữa.
+
+## SCR-36 · Dossier Moderation & Trace (Trust)
+`GET /v1/moderation/dossiers`, `POST /v1/dossiers/{id}/decision`, `GET /v1/dossier-views/trace?watermark_id=`.
+Hàng đợi duyệt: tài liệu `in_review`, có preview trang đầu, loại, studio, thời gian chờ SLA.
+Form quyết định: duyệt / từ chối (bắt buộc lý do ≥ 20 ký tự).
+Tab **Truy vết**: nhập mã `WM-XXXX-XXXX` từ ảnh bị rò ⇒ ra email · link (nhãn, chế độ) · thời điểm mở · số giây đã đọc · các trang đã xem. Mỗi lần tra hiện cảnh báo "hành động này được ghi audit".
+
 ---
 
 ## Traceability screen → flow → story
@@ -227,3 +261,8 @@
 | SCR-15 | — | MP-807 |
 | SCR-20…29 | F5 | MP-201…211, 801, 804, 805 |
 | SCR-30…32 | F6 | MP-801…803, 905 |
+| SCR-33 | F5 | MP-1001, 1002 |
+| SCR-34 | F5 | MP-1003, 1005, 1007 |
+| SCR-35 | F5 | MP-1004 |
+| SCR-36 | F6 | MP-1002, 1006 |
+| SCR-37 | F1 | MP-1001 |

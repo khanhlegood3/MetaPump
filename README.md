@@ -37,11 +37,13 @@ Tài liệu là **living docs**: mỗi gate là một PR, mỗi quyết định 
 
 **Tài liệu kiến trúc (C4)**: [`c4-model.md`](docs/10-architecture/c4-model.md) — Context L1, Container L2, Component L3, Code L4 + [deploy view](docs/10-architecture/deployment.md) + [dynamic views](docs/10-architecture/dynamic-views.md) (6 luồng có thứ tự gọi, timeout, điểm fail).
 
+**Demo chạy thật (M11)**: [`demo/docsend/`](demo/docsend/README.md) — hồ sơ dự án kiểu DocSend: upload PDF, duyệt, link `public`/`email`/`private`, watermark theo phiên, kill switch, truy vết nguồn rò rỉ. **Zero-dependency**, 51 test.
+
 **Tài liệu gọi vốn**: [`docs/11-whitepaper/whitepaper-vi.md`](docs/11-whitepaper/whitepaper-vi.md) — white paper có 5W1H, SWOT/TOWS, kinh tế đơn vị, và mục *"điều chúng tôi KHÔNG hứa"*.
 
 **Tài liệu open-source**: [`docs/10-opensource/`](docs/10-opensource/README.md) — audit 23 repo (stars/license/archived thật từ GitHub API), quyết định dùng/đọc/không-dùng. Kèm [`scripts/audit-opensource.sh`](scripts/audit-opensource.sh) để kiểm lại mỗi quý.
 
-Phụ lục bắt buộc cho Solana: [`docs/05-contracts/`](docs/05-contracts/) (kiến trúc program, PDA graph, tokenomics, threat model on-chain), [`docs/09-tokenomics/`](docs/09-tokenomics/) (thiết kế chống bot/xả) và [`docs/08-adr/`](docs/08-adr/) (**17 ADR** nền tảng).
+Phụ lục bắt buộc cho Solana: [`docs/05-contracts/`](docs/05-contracts/) (kiến trúc program, PDA graph, tokenomics, threat model on-chain), [`docs/09-tokenomics/`](docs/09-tokenomics/) (thiết kế chống bot/xả) và [`docs/08-adr/`](docs/08-adr/) (**18 ADR** nền tảng).
 
 **Bảng ký gate (HITL — bắt buộc trước khi coi phase là xong):** [`docs/gates/`](docs/gates/README.md) · [P01](docs/gates/P01-signoff.md) · [P02](docs/gates/P02-signoff.md) · [P03](docs/gates/P03-signoff.md) · [P04](docs/gates/P04-signoff.md) · [P05](docs/gates/P05-signoff.md) · [P06](docs/gates/P06-signoff.md)
 
@@ -93,7 +95,7 @@ docs/                     Living documentation (nguồn sự thật duy nhất)
   05-contracts/           Solana design: program map, tokenomics, account layouts
   06-nfr/                 P05 — NFR, WAF gap report, STRIDE threat model
   07-delivery/            P06 — roadmap, CI/CD, observability, runbook, test strategy
-  08-adr/                 Architecture Decision Records (ADR-0001 … ADR-0017)
+  08-adr/                 Architecture Decision Records (ADR-0001 … ADR-0018)
   09-tokenomics/          Thiết kế chống bot / chống xả (anti-abuse design)
   10-architecture/        **C4 model L1–L4**, deploy view, dynamic views
   10-opensource/          Audit open-source: dùng gì, đọc gì, không đụng gì
@@ -140,7 +142,7 @@ Chín fitness function — mỗi cái mã hoá một luật, không phải "nice
 |---|---|
 | [`check_links.py`](scripts/check_links.py) | Link nội bộ trỏ file không tồn tại |
 | [`check_anchors.py`](scripts/check_anchors.py) | Link đúng file nhưng `#mục` không tồn tại |
-| [`check_bdd.py`](scripts/check_bdd.py) | 67 kịch bản BDD không có ID / ID trùng / không được truy vết |
+| [`check_bdd.py`](scripts/check_bdd.py) | 79 kịch bản BDD không có ID / ID trùng / không được truy vết |
 | [`check_req_mapping.py`](scripts/check_req_mapping.py) | REQ trong PRD không map sang story nào (yêu cầu mồ côi) |
 | [`check_sprint_allocation.py`](scripts/check_sprint_allocation.py) | Story không nằm trong sprint nào, hoặc điểm lệch backlog |
 | [`check_traceability.py`](scripts/check_traceability.py) | Screen không có endpoint, hoặc operationId mồ côi |
