@@ -24,14 +24,14 @@
 ## Mục lục
 
 1. [Vấn đề](#1-vấn-đề) — vì sao game tốt vẫn chết
-2. [Giải pháp](#2-giải-pháp) — version là đơn vị
+2. [Giải pháp](#2-giải-pháp) — version là đơn vị; ngành game KHÔNG có quy ước version ([§2.1b](#21b-ngành-game-không-có-quy-ước-version-cố-định--và-đó-chính-là-lỗ-hổng))
 3. [5W1H](#3-5w1h) — What / Why / Who / Where / When / How
 4. [SWOT](#4-swot)
 5. [Vì sao điều này mới](#5-vì-sao-điều-này-mới) — đối chiếu 6 mô hình
 6. [Mô hình kinh doanh](#6-mô-hình-kinh-doanh)
 7. [Kinh tế đơn vị](#7-kinh-tế-đơn-vị)
 8. [Lộ trình & cột mốc](#8-lộ-trình--cột-mốc)
-9. [Rủi ro & cách tự khoá tay](#9-rủi-ro--cách-tự-khoá-tay)
+9. [Rủi ro & cách tự khoá tay](#9-rủi-ro--cách-tự-khoá-tay) — gồm 4 nguyên tắc hiến pháp ([§9.2b](#92b-bốn-nguyên-tắc-hiến-pháp--không-phải-khẩu-hiệu-mà-là-cấu-trúc))
 10. [Đội ngũ & nguồn lực](#10-đội-ngũ--nguồn-lực)
 11. [Điều chúng tôi KHÔNG hứa](#11-điều-chúng-tôi-không-hứa)
 12. [Phụ lục: bằng chứng](#12-phụ-lục-bằng-chứng)
@@ -208,6 +208,60 @@ Mỗi version có **bốn thứ riêng biệt**:
 | **Dữ liệu thật** | VPH, D1/D7 retention, crash rate, theo version | Để nhà đầu tư có mốc đánh giá |
 | **Version Bond** | Đợt tài trợ cộng đồng cho bản đó | Để cộng đồng đặt tiền vào bản họ tin |
 | **Escrow theo milestone** | Tiền giải ngân từng phần khi đạt mốc | Để không ai rút hết rồi bỏ đi |
+
+### 2.1b Ngành game KHÔNG có quy ước version cố định — và đó chính là lỗ hổng
+
+Câu hỏi đáng hỏi nhất về mô hình của MetaPump là: *nếu trình duyệt và hệ điều hành đã có
+quy ước số phiên bản cố định, sao ngành game không có?* Trả lời trung thực: **ngành game
+cố ý không có**, và chính khoảng trống đó là thứ MetaPump khai thác.
+
+**Bốn hệ thống có quy ước thật, để so sánh:**
+
+| Hệ thống | Quy ước | Ai cưỡng chế | Có ngữ nghĩa chất lượng? |
+|---|---|---|---|
+| **Trình duyệt** (Chrome/Chromium) | `MAJOR.MINOR.BUILD.PATCH` — 4 phần, ví dụ `137.0.7151.56` | Google, theo lịch 6–7 tuần | **Không.** `MAJOR` là *lịch phát hành*, không phải mức độ thay đổi |
+| **Hệ điều hành** (Windows, macOS, iOS, Android) | `MAJOR.MINOR` + số build nội bộ | Nhà sản xuất | **Không.** macOS 10.15 → 11.0 là đổi tên thương mại, không phải đổi kiến trúc |
+| **Google Play / App Store** | `versionName` tự do + `versionCode` **số nguyên tăng nghiêm ngặt** | **Có — cửa hàng từ chối upload** | **Không.** `versionCode` chỉ cần *lớn hơn*, không cần *tốt hơn* |
+| **Ngành game (PC/console)** | Mỗi studio một kiểu. `1.0` = gold master, patch `1.1`, `1.2`… | **Không ai** | **Không.** Không có tổ chức nào định nghĩa "1.0 nghĩa là gì" |
+
+**Ba điểm quan trọng nhất từ bảng trên:**
+
+**① Ngay cả nơi có luật cứng nhất, luật đó cũng không nói gì về chất lượng.**
+Google Play là nơi duy nhất *cưỡng chế* bằng cách từ chối upload — nhưng nó chỉ kiểm
+`versionCode` có **tăng** hay không. Một bản cập nhật làm game tệ đi vẫn được chấp nhận,
+miễn số lớn hơn số cũ. Đây là điểm khác biệt cốt lõi: **luật hiện có bảo đảm "mới hơn",
+MetaPump bảo đảm "tốt hơn".** Hai thứ đó không liên quan.
+
+**② Ngành game cố ý không chuẩn hoá, vì chuẩn hoá sẽ bất lợi cho họ.**
+Nếu có một chuẩn quốc tế định nghĩa `v2.0` là "thay đổi lớn về cơ chế", thì một studio
+phát hành bản sửa lỗi rồi dán nhãn `v2.0` để marketing sẽ bị bắt lỗi công khai. Giữ mờ
+nghĩa là **giữ quyền tự định nghĩa**. Với người mua, sự mờ này là bất lợi thuần tuý.
+
+**③ Poki cũng không ngoại lệ — và đây là chỗ gần nhất với mô hình của chúng tôi.**
+Poki có khái niệm "Version" trong bảng điều khiển nhà phát triển: studio bấm *Upload New
+Version* để nộp bản mới, và bản mới **phải qua lại đúng quy trình QA như lần đầu**. Đó là
+**cổng chất lượng thật**, không phải nhãn trang trí. Nhưng Poki dừng ở đó: các bản đã qua
+cổng **không có số liệu so sánh công khai** giữa bản trước và bản sau, và **không có vốn
+gắn vào từng bản**. Nói cách khác, Poki có *cổng* nhưng không có *thị trường* cho kết quả
+của cổng đó.
+
+**Vậy MetaPump thêm đúng hai thứ còn thiếu:**
+
+| Thiếu gì | Ai đã có | MetaPump thêm |
+|---|---|---|
+| Số version **bất biến, kiểm chứng được** | Google Play (`versionCode` tăng) | Băm `SHA-256` của cả gói build, ghi on-chain ⇒ không chỉ "mới hơn" mà **chứng minh được đúng bản nào đã chạy** |
+| **Ngữ nghĩa chất lượng** cho số version | Không ai | `v(n)` phải **thắng `v(n-1)`** bằng đấu mù trên người chơi thật, nếu không thì không mở được chặng vốn tiếp theo |
+| **Hệ quả kinh tế** gắn với số version | Không ai | Mỗi version có bond riêng; bản tệ hơn **không huy động được** vốn mới |
+
+> **Cách nói chính xác nhất, và chúng tôi giữ đúng câu này:** MetaPump **không phát minh
+> ra cách đánh số phiên bản** — chúng tôi dùng lại quy ước `MAJOR.MINOR.PATCH` mà ngành đã
+> quen. Cái mới là **gắn ngữ nghĩa chất lượng và hệ quả kinh tế vào con số đó**, và
+> **cưỡng chế nó bằng hợp đồng** thay vì bằng niềm tin.
+
+**Hệ quả trực tiếp lên sản phẩm** — cổng nộp bài của portal hiện đã cưỡng chế đúng nguyên
+tắc này ở tầng mã: bản nộp bị **từ chối** nếu số phiên bản không lớn hơn bản đang có
+(`version_older`, `version_same`), và mỗi bản nộp phải khai **đúng bản gốc nó phát triển
+từ đó** (`base_sha256`). Không khai được thì không nộp được.
 
 ### 2.2 Ba cơ chế tạo nên hào kinh tế
 
@@ -569,6 +623,89 @@ Virtuals là bằng chứng: họ chọn mở rộng thay vì siết, và có **
 > *"Chúng tôi không hứa sẽ không bao giờ nới điều kiện. Chúng tôi làm cho việc đó không thể làm một mình,
 > không thể làm nhanh, và sau 90 ngày là không thể làm nữa."*
 
+### 9.2b Bốn nguyên tắc hiến pháp — không phải khẩu hiệu, mà là cấu trúc
+
+§9.2 nói *cách* làm cho việc nới trở nên khó. Mục này nói **bốn điều không được viết
+lại**, kể cả bởi người sáng lập, kể cả khi doanh thu đang chậm. Mỗi điều được chọn vì
+nó chặn đúng một cách tự huỷ cụ thể mà các nền tảng tương tự đã dùng để tự huỷ.
+
+#### ① Tách quyền kinh doanh khỏi quyền kiểm định
+
+Bộ phận tăng trưởng doanh thu **không có quyền**: sửa ngưỡng Player Fit, sửa điểm
+Arena, hay sửa danh sách ví đạt PoPW.
+
+*Vì sao:* đây là nguyên tắc tách ban biên tập khỏi phòng quảng cáo trong toà soạn, và
+tách khối thẩm định tín dụng khỏi khối kinh doanh trong ngân hàng. Nơi nào hai khối này
+chung một người ký, nơi đó bị bán rẻ. Cụ thể hoá ở tầng mã: ngưỡng Gate nằm trong
+`GATE_TABLE` có version và test khoá, không phải biến cấu hình đọc từ môi trường.
+
+#### ② Bất biến luật chơi cho dự án đang chạy
+
+Tham số đường cong, trần mua, và thời hạn hoàn tiền của một bond **chốt cứng lúc bond
+mở** (`terms_hash` trên Solana). Ngay cả ban quản trị cũng **không thể sửa giữa đường**
+mà không đổi được hash đó — và đổi hash là việc công khai, không phải việc cấu hình.
+
+*Vì sao:* đây là chỗ `escrow` khác `config`. Một escrow có thể bị rút bằng admin key là
+escrow **trên danh nghĩa**. Chốt bằng hash nghĩa là muốn lừa phải lừa **công khai**.
+
+#### ③ Minh bạch hoá bằng chứng — để thị trường tự giám sát
+
+Mỗi lần mở một chặng vốn, các con số dùng để quyết định **được ghi công khai**: VPH
+trung bình, tỷ lệ phiên giữ chân, tỷ lệ thắng Arena, và **mã băm của báo cáo**. Ai
+cũng đọc được.
+
+*Vì sao:* nếu sàn hạ chuẩn mà không ai kiểm được, quy tắc ① và ② chỉ là giấy. Ghi hash
+lên chain nghĩa là một người ngoài có thể **tự tính lại** từ dữ liệu thô và phát hiện
+lệch. Đây là cách duy nhất để "đừng hạ chuẩn" không phải lời hứa.
+
+#### ④ KPI Bắc Đẩu (North Star) không được là "số token đã tạo"
+
+KPI duy nhất của CEO: **khối lượng giao dịch và tổng giờ chơi thật của các game sống
+trên 90 ngày** (M2–M4+).
+
+*Vì sao:* đây là nguyên tắc quan trọng nhất, và là nguyên tắc bị vi phạm nhiều nhất
+trong ngành. Nếu KPI là "số token đã tạo", thì hạ chuẩn là cách **tăng KPI nhanh nhất** —
+và bộ máy khuyến khích sẽ tự làm điều đó, không cần ai xấu tính. Chọn KPI chỉ tăng được
+bằng cách làm **nhiều game tốt hơn** là bước duy nhất định hình hành vi thật.
+
+> **Bảng kiểm để đọc lại mỗi quý** — nếu bất kỳ ô nào trả lời KHÔNG, mô hình đã bị nới
+> và chữ "đầu tiên" ở câu mở không còn đúng:
+>
+> | Câu hỏi | Nếu KHÔNG |
+> |---|---|
+> | Người sửa ngưỡng Gate có độc lập với người hưởng doanh thu? | ① đã hỏng |
+> | Hash điều khoản bond có đổi mà không công bố? | ② đã hỏng |
+> | Dữ liệu thô của mọi lần mở chặng có đọc được từ ngoài? | ③ đã hỏng |
+> | KPI đang chạy có phải "số game tốt hơn" thay vì "số token đã tạo"? | ④ đã hỏng |
+
+### 9.2c Cám dỗ sẽ đến vào tháng thứ 3–6 — và câu trả lời phải viết trước
+
+Một mục rủi ro thường chỉ nói "rủi ro là X". Mục này ghi rõ **câu sẽ được nói trong
+phòng họp**, và câu trả lời. Viết trước vì lúc đó sẽ có người nói rất hợp lý:
+
+> *"Tháng này chỉ có ít game vượt được cổng nên phí tăng chậm. Hay mình hạ ngưỡng chơi
+> thử xuống, giảm số trận Arena, hoặc mở cho ví lớn mua tự do ngay giờ đầu để doanh số
+> tháng này tăng?"*
+
+**Câu trả lời bắt buộc: KHÔNG.** Ba lý do, xếp theo mức độ nghiêm trọng:
+
+**① Thứ chúng tôi bán không phải "chỗ tạo token" — mà là "chứng nhận niềm tin".**
+Tạo một token trên Solana tốn chưa tới $2; ai cũng làm được. Thứ khiến một nhà đầu tư
+dám bỏ tiền vào một bond là **niềm tin rằng con số đằng sau nó không làm giả được**.
+Hạ ngưỡng là **pha nước lã vào rượu để bán được nhiều chai hơn**: quý này lãi to, quý
+sau mất thương hiệu, và **không lấy lại được** — vì thứ bị mất chính là thứ đang bán.
+
+**② Nới cổng đưa chúng tôi vào vùng chết chiến lược.** Nếu nới, MetaPump **quá lỏng**
+để bảo vệ nhà đầu tư nghiêm túc, nhưng vẫn **quá rườm rà** so với một launchpad
+không cổng trong mắt người lướt sóng 5 phút. Mất cả hai tệp khách hàng cùng lúc. Đây
+không phải rủi ro lý thuyết — đó chính là vị trí Virtuals đang đứng, với 85% agent chết.
+
+**③ Có cách tăng doanh thu không cần chạm vào cổng.** Muốn nhiều game qua cổng hơn thì
+**nâng chất lượng studio**, không hạ xà ngang: báo cáo playtest nhanh, công cụ chỉ ra
+người chơi bỏ đi ở phút thứ mấy, SDK gắn trong 10 phút. Muốn doanh thu mỗi game lớn hơn
+thì **kéo dài tuổi thọ game đã qua cổng**: mùa giải, phí thanh khoản trên DEX, doanh thu
+quảng cáo. Cả hai đều khó hơn hạ ngưỡng — và đó chính là lý do chúng đúng.
+
 ### 9.3 Ba rủi ro phải có người nhận
 
 | # | Rủi ro | Ai chịu | Điều kiện dừng |
@@ -677,6 +814,10 @@ Mỗi tuyên bố trong white paper này có một artifact kiểm chứng đư�
 | Arkham: 0,52% tốt nghiệp ở nhóm ví tạo nhiều nhất (2025) | 138.885 token, 729 tốt nghiệp | `medium.com/@porwalabhay830301` |
 | Poki 2025: 625M người chơi, 1 tỷ lượt/tháng, 227 game mới | Phỏng vấn đồng sáng lập, 2/2026 | `mobidictum.com` · `techfundingnews.com` |
 | Poki: 100M người chơi/tháng, 1.500 tựa, 600+ studio | Số tự công bố của Poki, 2026 | `developers.poki.com` · lưu ý: phân tích độc lập đặt MAU ~30M |
+| **Ngành game không có quy ước version cố định** | Stack Exchange GameDev, 2013–2015; thực tiễn studio | `gamedev.stackexchange.com/q/48325` · `gamedev.stackexchange.com/q/108199` — "no standard… there is no such thing as a best practice" |
+| **Chrome dùng `MAJOR.MINOR.BUILD.PATCH`, MAJOR là lịch phát hành** | Chromium release docs | `chromium.org/getting-involved/dev-channel` · Wikipedia *Chromium (web browser)* |
+| **Google Play bắt buộc `versionCode` tăng nghiêm ngặt, không bắt buộc `versionName` tăng** | Google Play policy, 2026 | `appcircle.io/use-cases/android-app-versioning` · `uxcam.com/blog/app-versioning-best-practices` |
+| **Poki có "Version" + Upload New Version, phải qua lại QA** | Poki For Developers docs, 2026 | `sdk.poki.com/what-is-p4d` · `sdk.poki.com/releaseprocess` |
 | Bot round-trip lỗ 8,92% | Mô phỏng S1 | [`sim/RESULTS.md`](../../sim/RESULTS.md) |
 | Curve không arbitrage | 1.000 kịch bản | [`sim/differential_curve_test.py`](../../sim/differential_curve_test.py) |
 | Chi phí $1.230/tháng | Bảng hạ tầng | [`deployment §8`](../10-architecture/deployment.md) |
