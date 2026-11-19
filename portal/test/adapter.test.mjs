@@ -235,9 +235,15 @@ describe('adapter Vercel — asset, CSP và khung xem PDF', () => {
     });
   });
 
-  test('tệp PDF phải có CSP RIÊNG, không bị CSP trang chặn plugin', async () => {
-    // CSP `default-src 'self'` bị áp lên chính tài liệu PDF trong <iframe> và
-    // chặn khung xem của Chrome ⇒ chỉ hiện icon giấy trắng.
+  test('tệp PDF KHÔNG được mang CSP — kể cả CSP "riêng cho PDF"', async () => {
+    // Đã sai HAI lần ở đúng chỗ này:
+    //   1. CSP của trang (`default-src 'self'`) áp lên PDF ⇒ chặn plugin.
+    //   2. Thêm CSP "riêng": `default-src 'none'; object-src 'self';
+    //      plugin-types application/pdf` ⇒ VẪN trắng. `default-src 'none'`
+    //      chặn plugin, `plugin-types` đã bị gỡ khỏi CSP3, và khung xem PDF
+    //      nội bộ không có origin để khớp `'self'`.
+    // Kết luận: đúng là KHÔNG có CSP. Tài liệu được bảo vệ bằng view token,
+    // cổng mã và watermark — không phải bằng CSP trên tệp PDF.
     await withAdapter(
       { PORTAL_DB: ':memory:', DATABASE_URL: undefined, PORTAL_DOSSIER_SEED: '1', PORTAL_DOSSIER_TOKEN: TOKEN, PORTAL_DOSSIER_PASSCODE: 'khanhle' },
       async (base) => {
@@ -247,9 +253,8 @@ describe('adapter Vercel — asset, CSP và khung xem PDF', () => {
         })).json();
         const r = await fetch(`${base}/api/doc/file/${opened.view_token}`);
         assert.equal(r.status, 200);
-        const csp = r.headers.get('content-security-policy') || '';
-        assert.match(csp, /object-src 'self'/, 'PDF phải cho phép plugin');
-        assert.doesNotMatch(csp, /script-src/, 'không mang CSP của trang sang tài liệu PDF');
+        assert.equal(r.headers.get('content-security-policy'), null,
+          'CSP trên tệp PDF chặn khung xem của Chrome ⇒ phải bỏ hẳn');
         // Vẫn phải chặn nhúng từ site khác.
         assert.equal(r.headers.get('x-frame-options'), 'SAMEORIGIN');
       },
@@ -356,5 +361,71 @@ describe('mô phỏng router Vercel — vercel.json thật sự định tuyến 
     } finally {
       for (const [k, v] of Object.entries(saved)) { if (v === undefined) delete process.env[k]; else process.env[k] = v; }
     }
+  });
+});
+
+/* ------------------------------------------------------------------------ *
+ * Lỗi từ ảnh Console lần thứ tư: portal sập vì members rỗng, cổng tài liệu
+ * trả 403 khi mã ĐÚNG, và khung PDF vẫn trắng.
+ * ------------------------------------------------------------------------ */
+
+describe('adapter Vercel — cổng tài liệu và khung xem PDF', () => {
+  const T = 'kiem-tra-cong-tai-lieu-24-ky-tu';
+  const baseEnv = {
+    PORTAL_DB: ':memory:', DATABASE_URL: undefined,
+    PORTAL_DOSSIER_SEED: '1', PORTAL_DOSSIER_TOKEN: T, PORTAL_DOSSIER_PASSCODE: 'khanhle',
+  };
+  const open = (base, passcode) => fetch(`${base}/api/doc/${T}/open`, {
+    method: 'POST', headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ passcode }),
+  });
+
+  test('mở ĐÚNG mã nhiều lần không được bị khoá (chống dò chỉ đếm lần SAI)', async () => {
+    // Bản cũ tăng bộ đếm ở MỌI lần thử ⇒ nhà đầu tư mở 9 lần trong 10 phút bị
+    // 429 dù chưa từng nhập sai. Đo trên production: lượt 1 đúng, lượt 2 sai,
+    // lượt 3 đúng — bộ đếm đã là 3 và sẽ khoá người dùng hợp lệ.
+    await withAdapter(baseEnv, async (base) => {
+      for (let i = 1; i <= 10; i += 1) {
+        const r = await open(base, 'khanhle');
+        assert.equal(r.status, 200, `lần mở ĐÚNG thứ ${i} phải 200, không được 429`);
+      }
+    });
+  });
+
+  test('dò SAI mã vẫn phải bị chặn — nới lỗi trên không được phá chống dò', async () => {
+    await withAdapter(baseEnv, async (base) => {
+      let blocked = false;
+      for (let i = 0; i < 12; i += 1) {
+        const r = await open(base, `sai-${i}`);
+        if (r.status === 429) { blocked = true; break; }
+      }
+      assert.ok(blocked, 'sai mã liên tiếp phải bị 429');
+    });
+  });
+
+  test('tệp PDF KHÔNG được mang CSP chặn plugin xem PDF', async () => {
+    // `default-src 'self'` (hoặc 'none') áp lên tài liệu PDF trong <iframe> sẽ
+    // chặn khung xem của Chrome ⇒ trang trắng, chỉ còn icon giấy.
+    await withAdapter(baseEnv, async (base) => {
+      const opened = await (await open(base, 'khanhle')).json();
+      const r = await fetch(`${base}/api/doc/file/${opened.view_token}`);
+      assert.equal(r.status, 200);
+      assert.equal(r.headers.get('content-security-policy'), null,
+        'PDF không được mang CSP — nó chặn plugin xem PDF');
+      assert.equal(r.headers.get('x-frame-options'), 'SAMEORIGIN', 'vẫn chặn nhúng site khác');
+      assert.match(r.headers.get('content-type'), /application\/pdf/);
+    });
+  });
+
+  test('/api/meta phải nói ra lỗi nạp dữ liệu thay vì để client sập', async () => {
+    await withAdapter(baseEnv, async (base) => {
+      const meta = await (await fetch(`${base}/api/meta`)).json();
+      assert.ok('seed_error' in meta, '/api/meta phải có trường seed_error để chẩn đoán từ xa');
+      assert.equal(meta.seed_error, null, 'seed chạy được thì seed_error phải null');
+      // Portal có thành viên để đăng nhập — nếu không, client sập ở `target.id`.
+      const members = await (await fetch(`${base}/api/members`)).json();
+      assert.ok(Array.isArray(members.items) && members.items.length > 0,
+        'phải có thành viên, nếu không portal không có ai để đăng nhập');
+    });
   });
 });
