@@ -3,8 +3,9 @@
 
 | | |
 |---|---|
-| **Phiên bản đặc tả** | `yp-1.1` · 2026-11-18 — thêm [§2.4](#24-quản-trị-nâng-cấp--đặc-tả-cơ-chế-immutable-sau-90-ngày) (quản trị nâng cấp) + I13 |
-| **Thay đổi so với 1.0** | Đóng dòng ⚠️ ở Phụ lục A: đặc tả `SetAuthority(None)`; phát hiện mâu thuẫn `trade_fee_bps` (§2.4.7) |
+| **Phiên bản đặc tả** | `yp-1.2` · 2026-11-18 |
+| **Thay đổi 1.0 → 1.1** | Thêm [§2.4](#24-quản-trị-nâng-cấp--đặc-tả-cơ-chế-immutable-sau-90-ngày) (quản trị nâng cấp) + I13; phát hiện mâu thuẫn `trade_fee_bps` (§2.4.7) |
+| **Thay đổi 1.1 → 1.2** | **Sửa lỗi do chính YP gây ra:** §6.1 ghi split `10/25/30/35` — bốn con số **không có nguồn**. Nay đúng nguồn chuẩn tắc: `M0 30% → M1 40% → M2 30%`, mảng 4 là tối đa. Thêm biên `early_exit_fee_bps ∈ [0,800]` vào §5.1 |
 | **Trạng thái** | `Design — not deployed` · xem [§14](#14-những-gì-chưa-đặc-tả-và-chưa-có-code) |
 | **Đối tượng đọc** | Kỹ sư on-chain, kiểm toán viên, người review hợp đồng |
 | **Không dành cho** | Nhà đầu tư — đọc [`whitepaper-vi.md`](whitepaper-vi.md) thay thế |
@@ -439,6 +440,9 @@ f_exit(h, launch, now) =
 > Một ví mua ở giây thứ 5 rồi bán ở giây thứ 100 trả 4%. Đây chính là hành vi
 > snipe-and-dump cần chặn.
 
+**Biên:** `early_exit_fee_bps ∈ [0, 800]`, tức **0% đến 8%** — không phải 12%.
+Mức mặc định 400 bps (4%). Vượt biên ⇒ `E_PARAM_OUT_OF_BOUNDS` tại `register_launch`.
+
 ### 5.2 Tier
 
 | Tier | `verified_minutes_total` | Hệ số thưởng | Miễn phí thoát sớm |
@@ -473,16 +477,33 @@ trong epoch đầu, không chỉ trên lý thuyết.
 
 ## 6. Escrow và milestone
 
-### 6.1 Bốn milestone
+### 6.1 Milestone và tỷ lệ giải ngân
 
 `sum(payout_bps) == 10000` là bất biến I5, kiểm tại `register_launch`.
 
-| Mã | Điều kiện verify | Mặc định |
-|---|---|---|
-| M0 | version `Live` trên registry | 10% |
-| M1 | traction milestone đo được | 25% |
-| M2 | traction milestone cao hơn | 30% |
-| M3 | Global release | 35% |
+**Cấu hình mặc định — ba milestone có vốn** (nguồn: PRD `REQ-M5-006` và
+[`tokenomics.md §5`](../05-contracts/tokenomics.md)):
+
+| Mã | Điều kiện verify | `payout_bps` | % |
+|---|---|---|---|
+| M0 | version `Live` trên registry | 3000 | 30% |
+| M1 | traction milestone đo được | 4000 | 40% |
+| M2 | retention đo được | 3000 | 30% |
+| M3 | Global release — **tùy chọn**, mặc định `0` | 0 | 0% |
+| | | **10000** | **100%** |
+
+`register_launch` nhận `[MilestoneInit; 4]` — tức **tối đa bốn** milestone. Cấu
+hình mặc định để phần tử thứ tư ở `payout_bps = 0`, nên vẫn thoả `sum == 10000`.
+Một *Version Bond* tuỳ chỉnh có thể chia lại, miễn tổng bằng 10000 và M0 vẫn phải
+là điều kiện hoàn tiền.
+
+> **Sửa ở YP-1.2 — một lỗi do chính tài liệu này gây ra.** YP-1.0 ghi bốn mức
+> `10% / 25% / 30% / 35%`. **Bốn con số đó không có nguồn nào trong repo** — chúng
+> được viết ra khi soạn YP, không trích từ PRD hay `tokenomics.md`. Nguồn chuẩn tắc
+> là `REQ-M5-006` (ba milestone: build live, traction, retention) và bảng ở
+> `tokenomics.md §5` (30/40/30). Đây đúng là loại lỗi mà §1 của tài liệu này nói
+> không được tồn tại, và nó chỉ lộ ra khi phải đối chiếu chéo để viết phần đầu
+> white paper.
 
 ### 6.2 Giải ngân
 

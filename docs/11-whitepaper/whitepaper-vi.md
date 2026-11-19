@@ -2,7 +2,9 @@
 
 ## Phiên bản game là đơn vị của tài sản
 
-**Tài liệu gọi vốn · v1.0 · tháng 11/2026**
+**Tài liệu gọi vốn · v1.1 · tháng 11/2026**
+
+*Thay đổi ở v1.1: thêm [phần đầu "Bốn nguyên tử"](#bốn-nguyên-tử-công-nghệ--kinh-tế-một-đơn-vị-duy-nhất) — khung khái niệm hoá toàn bộ mô hình, kèm bảng đối chiếu nơi bản nháp lệch đặc tả.*
 
 ---
 
@@ -21,8 +23,107 @@
 
 ---
 
+## Bốn nguyên tử công nghệ — kinh tế, một đơn vị duy nhất
+
+MetaPump hợp nhất **4 nguyên tử** xoay quanh đơn vị duy nhất là **Phiên bản** (`version`).
+Mỗi nguyên tử giải quyết một thất bại khác nhau, và **chúng chỉ có nghĩa khi đứng cạnh nhau**:
+registry không có gate thì vô dụng, gate không có registry thì không biết gate cho bản nào.
+
+### ① Immutable Version Registry — Sổ cái Phiên bản Bất biến
+
+Mỗi bản build HTML5 gắn với một định danh **không thể sửa**:
+
+| Thuộc tính | Cơ chế | Có trong đặc tả? |
+|---|---|---|
+| Mã băm bản gốc cha (`base_sha256`) | bản nộp phải khai nó đến từ bản nào | ✅ [`game-handoff.mjs`](../../portal/lib/game-handoff.mjs) — `base_mismatch` |
+| Từ chối nếu không tăng số phiên bản | `compare(mới, cũ) ≤ 0` ⇒ `version_older` / `version_same` | ✅ đã hiện thực |
+| Đóng dấu `SHA-256` lên Solana | `bundle_hash` trong `VersionAccount` | ✅ [YP §7.1](../11-whitepaper/yellowpaper-vi.md#71-danh-tính-version) |
+| Chạy trên **miền cô lập riêng** | iframe sandbox `allow-scripts`, **không** `allow-same-origin`; CSP nghiêm | ✅ PRD `REQ-M3-001` (Must) |
+| Đo **Build Diff** — tỷ lệ thay đổi thực chất | *chưa có đặc tả* | ⚠️ **định hướng, chưa đặc tả** |
+
+> ⚠️ **Build Diff chưa có đặc tả.** Đây là chỉ số hấp dẫn — nó trả lời "bản này thay
+> đổi thật bao nhiêu phần trăm" thay vì tin vào số phiên bản studio tự đặt. Nhưng
+> **chưa ai định nghĩa nó đo cái gì**: diff theo dòng mã? theo byte? theo tính năng?
+> Một bản refactor 80% mã mà không đổi gì người chơi cảm nhận sẽ bị chấm "thay đổi
+> lớn" — đúng nhưng vô nghĩa về mặt chất lượng. Ghi ở đây như **định hướng**, không
+> phải tính năng đã có.
+
+### ② Verified Play Version Rating — Định giá Chất lượng theo Phiên bản
+
+Điểm số gắn với **bản cụ thể**, và chỉ người chơi thật mới có trọng số:
+
+| Thành phần | Cơ chế | Trạng thái |
+|---|---|---|
+| Chỉ người chơi thật được chấm có trọng số | PoPW ≥ 10 phút / 24h qua play gate | ✅ [YP §4.1](../11-whitepaper/yellowpaper-vi.md#41-play-gate) |
+| Neo Merkle root lên chuỗi **mỗi giờ** | `anchor_rating_root`, `hour_index` không cho back-date | ✅ [YP §7.2](../11-whitepaper/yellowpaper-vi.md#72-neo-rating--anchor_rating_root) |
+| **Không ai sửa được điểm — kể cả cổng game** | root on-chain, `rating_count` đơn điệu | ✅ đây là điểm mạnh thật |
+| Phễu Playtest → Player Fit 500 → Web Fit | canary 5% traffic / 48h trước khi live | ⚠️ PRD có canary, **chưa có ngưỡng 500** |
+| **Blind Version Duel** — đấu mù `v(n)` vs `v(n-1)` | *chưa có đặc tả* | ⚠️ **định hướng, chưa đặc tả** |
+
+> ⚠️ **Blind Version Duel và ngưỡng "500 lượt" chưa có trong đặc tả.** Ý tưởng đúng
+> chỗ: so sánh mù hai phiên bản là cách duy nhất đo "bản mới có tốt hơn thật không"
+> mà không bị thiên lệch do người chơi biết mình đang chơi bản nào. Nhưng cần định
+> nghĩa: bao nhiêu lượt thì đủ tin, ai chấm, chống gian lận ra sao, và xử lý thế nào
+> khi kết quả hoà. **Chưa có mục nào trong PRD hay Yellow Paper định nghĩa việc này.**
+
+### ③ Version-Gated Bonding Curve, Version Bond & Fair Ragequit
+
+Vốn cộng đồng nằm on-chain và chỉ mở theo **dữ liệu thật**:
+
+| Cơ chế | Con số chuẩn tắc | Nguồn |
+|---|---|---|
+| Escrow giải ngân theo milestone | **M0 30% → M1 40% → M2 30%** | PRD `REQ-M5-006` · `tokenomics.md §5` |
+| *Version Bond* tuỳ chỉnh mỗi bản cập nhật | `[MilestoneInit; 4]`, tổng phải = 10000 bps | [`instructions.md` B1](../05-contracts/instructions.md) |
+| Thanh khoản lên DEX khi xong milestone cuối | LP seed **5% của phần sau graduation fee** | `tokenomics.md` · sim 3.7294 SOL |
+| Ragequit khi studio bỏ dở | hoàn theo tỷ lệ, **trừ 3%** phí giao dịch đã trả | sim S5, `refund = escrow × 0.97` |
+
+**Ba chỗ bản nháp ghi khác đặc tả — và đặc tả đúng:**
+
+| Bản nháp | Thực tế | Vì sao |
+|---|---|---|
+| `M1: 15% → M2: 33% → M3: 53% → M4: 70%` | `M0 30% → M1 40% → M2 30%` | Ba milestone có vốn, không phải bốn. Mảng 4 phần tử là **tối đa**, phần thứ tư mặc định 0 bps |
+| Ragequit **0% phí phạt** | **trừ 3%** | 3% là phí giao dịch đã trả cho đường cong, không phải phạt. Gọi "0% phạt" mà vẫn thu 3% là nói sai |
+| Chuyển DEX ở **0% chênh lệch giá** | **chưa có cơ chế đảm bảo** | LP được seed từ 5% proceeds; giá do thị trường quyết. Chưa có mục nào trong đặc tả hứa "0% chênh lệch" |
+
+> **Phần đúng và đáng giá nhất của ③:** *"chỉ mở theo từng cột mốc nghiệm thu dữ liệu
+> thật"*. Đó chính xác là thiết kế — và nó là thứ khiến "lời hứa của studio" trở thành
+> điều kiện cưỡng chế được.
+
+### ④ On-Chain Play-Gate & Anti-Snipe Flywheel
+
+| Cơ chế | Con số | Trạng thái |
+|---|---|---|
+| Dấu chân chơi thật nằm trong smart contract | `play_gate_minutes = 10` trong 24h đầu | ✅ [YP §4.1](../11-whitepaper/yellowpaper-vi.md#41-play-gate) |
+| Không lách qua RPC | kiểm trong `buy`, không ở UI | ✅ đã đặc tả |
+| Epoch cap | global 10% · mỗi ví 5% curve / 600s | ✅ [YP §4.2](../11-whitepaper/yellowpaper-vi.md#42-hai-epoch-cap--vì-sao-cần-cả-hai) |
+| Phí thoát sớm | **4% mặc định**, biên **0–8%** | ✅ `early_exit_fee_bps ∈ [0, 800]` |
+| Bot mua-bán chớp nhoáng **lỗ ròng chắc chắn** | **−8,92%** trên 1 SOL | ✅ sim S1, assertion `net_bot < 0.95` |
+
+> **Chỗ bản nháp ghi "4% đến 12%":** biên thực tế là **0–800 bps = 0–8%**. Nếu muốn
+> 12% thì phải sửa `early_exit_fee_bps` bound trong [`instructions.md`](../05-contracts/instructions.md)
+> và chạy lại mô phỏng — hiện tại 12% sẽ bị `E_PARAM_OUT_OF_BOUNDS` từ chối.
+
+Mỗi bước trong flywheel đều đo được: bot lỗ **−8,92%** ⇒ phần lỗ đó chảy vào quỹ
+thưởng người chơi thật. Đây không phải khẩu hiệu — nó là một assertion trong CI.
+
+---
+
+> ### Luận điểm đầu tư trong 1 câu
+>
+> *AI đã kéo chi phí sản xuất một bản game HTML5 về gần bằng 0, biến **kiểm định chất
+> lượng theo phiên bản (Version Curation)** và **phân bổ vốn gắn với giờ chơi thật
+> (Gate-First Capital Formation)** thành nút thắt cổ chai đắt giá nhất thập kỷ tới —
+> và MetaPump sở hữu trọn vẹn nút thắt đó.*
+>
+> **Điều câu này KHÔNG nói:** rằng nút thắt đó đã được chứng minh là đắt giá. Đó là
+> **luận điểm**, không phải dữ kiện. MetaPump hiện có đặc tả đầy đủ, một mô phỏng chạy
+> lại được, và **chưa có chương trình nào trên mainnet** — xem [YP §14](../11-whitepaper/yellowpaper-vi.md#14-những-gì-chưa-đặc-tả-và-chưa-có-code).
+
+---
+
 ## Mục lục
 
+0. [**Bốn nguyên tử công nghệ — kinh tế**](#bốn-nguyên-tử-công-nghệ--kinh-tế-một-đơn-vị-duy-nhất) — đọc trước nếu chỉ có 3 phút
 1. [Vấn đề](#1-vấn-đề) — vì sao game tốt vẫn chết
 2. [Giải pháp](#2-giải-pháp) — version là đơn vị; ngành game KHÔNG có quy ước version ([§2.1b](#21b-ngành-game-không-có-quy-ước-version-cố-định--và-đó-chính-là-lỗ-hổng))
 3. [5W1H](#3-5w1h) — What / Why / Who / Where / When / How

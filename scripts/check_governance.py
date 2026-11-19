@@ -27,6 +27,9 @@ YP = ROOT / "docs" / "11-whitepaper" / "yellowpaper-vi.md"
 SEC = ROOT / "docs" / "05-contracts" / "security.md"
 INST = ROOT / "docs" / "05-contracts" / "instructions.md"
 ADR7 = ROOT / "docs" / "08-adr" / "ADR-0007-program-upgrade-policy.md"
+PRD = ROOT / "docs" / "01-requirements" / "PRD-metapump.md"
+TOK = ROOT / "docs" / "05-contracts" / "tokenomics.md"
+SIM = ROOT / "sim" / "tokenomics_sim.py"
 
 FAILS: list[str] = []
 OKS = 0
@@ -175,8 +178,107 @@ def check_no_undocumented_authority() -> None:
     need(len(money) >= 10, f"có ≥10 instruction chuyển tiền được đặc tả (được {len(money)})")
 
 
+# ── 6. Milestone payout: split mặc định phải khớp PRD + tokenomics ─────────
+def check_milestone_split() -> None:
+    """Bắt đúng loại lỗi đã xảy ra ở YP-1.0: bốn con số 10/25/30/35 được viết
+    ra khi soạn tài liệu, không trích từ nguồn nào.
+
+    Nguồn chuẩn tắc: PRD REQ-M5-006 (ba milestone: build live, traction,
+    retention) và bảng ở tokenomics.md §5 (30/40/30). Đây là kiểm CHÉO: nếu
+    một trong ba tài liệu đổi split mà hai tài liệu kia không đổi, phải đỏ.
+    """
+    print("\n=== §6.1 Milestone split: PRD ↔ tokenomics ↔ YP ===")
+    prd, tok, yp = PRD.read_text(), TOK.read_text(), YP.read_text()
+
+    # PRD nói BA milestone
+    need(bool(re.search(r"3 milestone mặc định", prd)),
+         "PRD REQ-M5-006 nói '3 milestone mặc định'")
+    need("M0 build live" in prd and "M1 traction" in prd,
+         "PRD nêu đúng M0 build live / M1 traction")
+
+    # tokenomics ghi 30/40/30
+    m = re.findall(r"M(\d) \((\d+)%\)", tok)
+    found = {k: int(v) for k, v in m}
+    need(found.get("0") == 30, f"tokenomics M0 = 30% (thấy {found.get('0')})")
+    need(found.get("1") == 40, f"tokenomics M1 = 40% (thấy {found.get('1')})")
+    need(found.get("2") == 30, f"tokenomics M2 = 30% (thấy {found.get('2')})")
+    need(sum(found.values()) == 100,
+         f"tokenomics 30+40+30 = 100 (thấy {sum(found.values())})")
+
+    # YP phải khớp tokenomics, và phải ghi bps
+    for code, bps in (("0", 3000), ("1", 4000), ("2", 3000)):
+        need(re.search(rf"\| M{code} \|[^|]*\| {bps} \|", yp) is not None,
+             f"YP M{code} = {bps} bps")
+    need(re.search(r"\| M3 \|[^|]*\| 0 \|", yp) is not None,
+         "YP M3 = 0 bps (tuỳ chọn, mặc định tắt)")
+    need("10000" in yp, "YP nêu tổng 10000 bps")
+
+    # Không được tái xuất hiện split vô nguồn TRONG BẢNG.
+    # Lưu ý: chuỗi "10% / 25% / 30% / 35%" CÓ được xuất hiện trong ghi chú giải
+    # thích lỗi cũ — đó là dấu vết có chủ đích của YP-1.2. Chỉ cấm nó trong
+    # bảng payout, tức là cấm dùng nó làm số liệu thật.
+    table = yp.split("### 6.1")[1].split("### 6.2")[0]
+    table_body = "\n".join(
+        ln for ln in table.splitlines() if ln.strip().startswith("|"))
+    for bad in ("10%", "25%", "35%"):
+        if re.search(rf"\| *{bad} *\|", table_body):
+            need(False, f"bảng §6.1 còn mức {bad} không có nguồn")
+            break
+    else:
+        need(True, "bảng §6.1 không còn mức vô nguồn (10/25/35)")
+    need("10% / 25% / 30% / 35%" in yp,
+         "YP còn giữ dấu vết lỗi cũ trong ghi chú (để người sau biết đã sửa gì)")
+
+    # instructions.md khai mảng 4 phần tử — dung hoà được với 3 milestone có vốn
+    inst = INST.read_text()
+    need("[MilestoneInit; 4]" in inst,
+         "instructions.md khai [MilestoneInit; 4] (tối đa 4, không phải 'có 4 mức vốn')")
+    need("tối đa bốn" in yp or "tối đa 4" in yp,
+         "YP nói rõ mảng 4 là TỐI ĐA, không phải 4 mức vốn")
+
+
+# ── 7. Ba con số dễ bị viết sai khi làm tài liệu tiếp thị ──────────────────
+def check_promotional_numbers() -> None:
+    """Phí ragequit, biên exit fee, và tỷ lệ LP — ba con số bị viết sai trong
+    bản nháp phần đầu white paper (0% phí, 4–12%, '0% chênh lệch giá').
+
+    Kiểm ở đây vì chúng là loại số mà người viết tài liệu tiếp thị hay làm tròn
+    theo hướng có lợi. Sai một trong ba là tài liệu nói khác hợp đồng.
+    """
+    print("\n=== Số tiếp thị vs số trong đặc tả ===")
+    inst, tok, yp = INST.read_text(), TOK.read_text(), YP.read_text()
+
+    # (a) Biên exit fee: đặc tả cho [0, 800] bps = tối đa 8%, KHÔNG phải 12%
+    need("early_exit_fee_bps ∈ [0, 800]" in inst,
+         "biên exit fee là [0, 800] bps = 0–8%")
+    need("800" in yp and "8%" in yp,
+         "YP nêu biên 800 bps / 8%")
+    if re.search(r"4%[^\n]{0,10}(đến|→|-)\s*12%", yp):
+        need(False, "YP ghi '4% đến 12%' — vượt biên 800 bps, không có nguồn")
+    else:
+        need(True, "YP không có '4% đến 12%' (vượt biên)")
+
+    # (b) Ragequit: trừ 3% phí, KHÔNG phải 0%
+    need("0.97" in SIM.read_text(),
+         "sim S5 tính refund = escrow × 0.97 (tức trừ 3%)")
+    need("3%" in yp, "YP nêu mức trừ 3% khi hoàn tiền")
+    if re.search(r"Ragequit[^\n]{0,30}0% phí", yp):
+        need(False, "YP ghi ragequit '0% phí' — sai, sim trừ 3%")
+    else:
+        need(True, "YP không ghi ragequit '0% phí'")
+
+    # (c) LP: 5% của phần SAU graduation fee, không phải 5% của proceeds
+    need("(G - fee) * c.liquidity_bps" in (ROOT / "scripts" / "check_yellowpaper_math.py").read_text()
+         or "(proceeds − fee) · 500" in yp or "(G - fee)" in yp,
+         "LP = 5% của (proceeds − fee), không phải 5% của proceeds")
+    if re.search(r"0% chênh lệch giá", yp):
+        need(False, "YP ghi '0% chênh lệch giá' — chưa có cơ chế đảm bảo điều đó")
+    else:
+        need(True, "YP không hứa '0% chênh lệch giá'")
+
+
 def main() -> int:
-    for f in (YP, SEC, INST, ADR7):
+    for f in (YP, SEC, INST, ADR7, PRD, TOK, SIM):
         if not f.exists():
             print(f"❌ thiếu file: {f}")
             return 1
@@ -184,6 +286,8 @@ def main() -> int:
     check_setauthority()
     check_preconditions()
     check_fee_contradiction()
+    check_milestone_split()
+    check_promotional_numbers()
     check_no_undocumented_authority()
 
     print()
