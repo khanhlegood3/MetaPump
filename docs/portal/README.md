@@ -286,6 +286,54 @@ và không bị tầng biên chèn header. Mỗi lỗi có một test trong
 | `POST /api/doc/<token>/open` trả **403 dù mã đúng** | `throttle()` tăng bộ đếm ở **mọi** lần thử, kể cả lần **thành công** ⇒ mở 9 lần/10 phút là bị khoá | Tách `assertNotThrottled()` (chỉ kiểm) và `recordFailure()` (chỉ ghi khi **sai**). Chống dò mã phải đếm lần sai |
 | Trang tài liệu trắng, chỉ thấy watermark và icon giấy | Vẫn còn CSP trên tệp PDF: `default-src 'none'` chặn plugin; `plugin-types` đã bị gỡ khỏi CSP3; khung xem nội bộ không có origin để khớp `'self'` | **Không đặt CSP lên tệp PDF.** Dùng `res.removeHeader('content-security-policy')`. Bảo vệ bằng view token + cổng mã + watermark |
 
+### Bàn giao studio: vòng 1.0 → 2.0 → Staging 1
+
+**Playground là môi trường development của dev và studio — không phải sản phẩm
+cho người chơi cuối.** Portal giữ bản 1.0; studio K nhận source, sửa, nộp 2.0;
+Portal Admin duyệt để bản 2.0 lên Staging 1.
+
+| Bước | Ai làm | Đường đi | Ghi vào đâu |
+|---|---|---|---|
+| 1. Ban hành gói 1.0 | dev hoặc PO | `GET /api/games/:id/source` | `game_handoffs` (`kind='issued'`, `sha256`) |
+| 2. Studio tải, sửa | studio K | — | — |
+| 3. Studio nộp 2.0 | studio K | `POST /api/games/:id/submissions` | `game_handoffs` (`kind='submission'`, `status='in_review'`) |
+| 4. CI kiểm hình thức | GitHub Actions | `.github/workflows/studio-handoff.yml` | nhận xét trên PR |
+| 5. Duyệt lên Staging 1 | **chỉ Portal Admin** | `POST /api/submissions/:id/decide` | `status='approved'`, `decided_by`, `decided_at` |
+
+**Không có bước nào tự động đưa bản nộp lên staging.** CI xanh chỉ nghĩa là
+"hình thức hợp lệ"; câu "có được lên staging không" do người trả lời, và câu
+trả lời được ghi kèm tên người đó.
+
+**Bốn thứ không được sai, mỗi thứ một test:**
+
+1. `base_sha256` phải khớp gói portal đã bàn giao. Không có bước này thì
+   "version 2.0" chỉ là lời khai.
+2. Nộp lại **y nguyên** gói gốc mà chỉ đổi số phiên bản ⇒ `identical_to_base`.
+3. Người nộp ≠ người duyệt. PO cũng không tự duyệt bản mình nộp.
+4. AI không duyệt, kể cả khi vai trò là `po` — nguyên tắc HITL.
+
+**Bản chưa duyệt không đổi `current_version`.** Đã kiểm: nộp xong version vẫn
+là 1.0, chỉ sau khi Portal Admin bấm Duyệt mới thành 2.0.
+
+**Game khung không có nút tải.** Năm game chưa có engine trả `409 no_source`
+kèm lý do, thay vì một ZIP rỗng khiến studio tưởng mình làm hỏng bước nào.
+
+### ZIP tự viết — không thêm dependency
+
+`buildZip()` dựng ZIP **không nén** (method 0, stored) trong ~60 dòng. Lý do:
+nén cần zlib, mà không có cách đồng bộ gọn trong mọi môi trường chạy được ở
+đây; tệp nguồn cỡ chục KB nên không nén không phải vấn đề. Test kiểm bằng
+`unzip -t` của hệ điều hành — **không tự kiểm bằng mắt**, vì một ZIP sai định
+dạng vẫn "trông giống" ZIP.
+
+### Bài học: đừng ghi đè tệp đã có người dùng
+
+Tệp này ban đầu định đặt tên `portal/lib/handoff.mjs`. Tệp đó **đã tồn tại**
+và lo việc khác (sinh tên nhánh, commit message, PR template). Tôi ghi đè mất
+nó; `git checkout` cứu lại được nhưng đây là lỗi quy trình: **phải `ls` thư
+mục trước khi tạo tệp mới trong thư mục có sẵn**. Tên đúng là
+`game-handoff.mjs`.
+
 ### Đăng nhập Google + PO duyệt vai trò
 
 **Luồng:** user bấm "Đăng nhập bằng Google" → Google xác thực → ta ghi thành viên

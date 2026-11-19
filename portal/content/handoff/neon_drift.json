@@ -1,0 +1,11 @@
+{
+  "game_id": "neon_drift",
+  "game_name": "Neon Drift",
+  "version": "1.0",
+  "sha256": "d3b1195131111fd02e2610d8917d8033b5bb87a4e55ed5f502fd5926564e49a9",
+  "file_count": 3,
+  "bytes": 15018,
+  "target_env": "staging1",
+  "issued_by": "portal",
+  "note": "Bản ghi bàn giao 1.0. Nộp 2.0 phải khai base_sha256 = sha256 này."
+}

@@ -1,0 +1,113 @@
+name: studio-handoff
+
+# CỔNG TỰ ĐỘNG CHO BẢN NỘP CỦA STUDIO.
+#
+# Studio K mở PR chứa `studio/<tên-studio>/manifest.json`. Workflow này kiểm
+# hình thức gói nộp và ĐĂNG NHẬN XÉT lên PR. Nó KHÔNG merge, KHÔNG duyệt, và
+# KHÔNG deploy — đó là việc của Portal Admin trên portal.
+#
+# VÌ SAO KHÔNG TỰ DEPLOY: đưa code của bên ngoài lên môi trường chạy được mà
+# không có người duyệt là đúng thứ mà cả hệ thống quyền này tồn tại để chặn.
+# CI chỉ trả lời "hình thức có hợp lệ không"; câu "có được lên staging không"
+# do người trả lời, và câu trả lời được ghi lại kèm tên người đó.
+
+on:
+  pull_request:
+    paths:
+      - 'studio/**/manifest.json'
+      - 'portal/content/handoff/**'
+      - 'portal/lib/game-handoff.mjs'
+      - 'scripts/check_studio_submission.mjs'
+      - '.github/workflows/studio-handoff.yml'
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '22' }
+
+      - name: Tìm manifest studio nộp
+        id: find
+        run: |
+          set -euo pipefail
+          # Mỗi studio một thư mục. Lấy TẤT CẢ manifest có trong PR — một PR
+          # chứa nhiều bản nộp là chuyện bình thường, và bỏ sót cái thứ hai là
+          # để một bản không được kiểm đi qua.
+          files=$(git ls-files 'studio/*/manifest.json' || true)
+          if [ -z "$files" ]; then
+            echo "Không có studio/*/manifest.json trong PR này — bỏ qua."
+            echo "any=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "any=true" >> "$GITHUB_OUTPUT"
+          echo "files<<EOF" >> "$GITHUB_OUTPUT"
+          echo "$files" >> "$GITHUB_OUTPUT"
+          echo "EOF" >> "$GITHUB_OUTPUT"
+          echo "Tìm thấy:"; echo "$files"
+
+      - name: Kiểm từng bản nộp
+        if: steps.find.outputs.any == 'true'
+        id: check
+        run: |
+          set -uo pipefail
+          failed=0
+          report="# Kết quả kiểm bản nộp studio\n\n"
+          report+="Cổng này chỉ kiểm **hình thức** gói nộp. Nó không duyệt và không deploy.\n\n"
+          report+="| Bản nộp | Kết quả | Chi tiết |\n|---|---|---|\n"
+
+          while IFS= read -r m; do
+            [ -z "$m" ] && continue
+            # game id lấy từ tên thư mục: studio/<tên>/... Giữ đúng quy ước.
+            game=$(node -e "
+              const m = require('fs').readFileSync('$m','utf8');
+              try { process.stdout.write(JSON.parse(m).game || ''); } catch { process.stdout.write(''); }
+            ")
+            if [ -z "$game" ]; then
+              report+="| \`$m\` | ❌ | Không đọc được trường \"game\" trong manifest |\n"
+              failed=1
+              continue
+            fi
+
+            out=$(node scripts/check_studio_submission.mjs --game "$game" --manifest "$m" --json 2>&1)
+            if [ $? -eq 0 ]; then
+              from=$(echo "$out" | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>{const j=JSON.parse(s);console.log(j.from_version+' → '+j.to_version)})")
+              report+="| \`$m\` | ✅ đạt hình thức | $game: $from → **chờ Portal Admin duyệt** |\n"
+            else
+              reason=$(echo "$out" | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>{try{const j=JSON.parse(s);console.log(j.message)}catch{console.log(s.slice(0,200))}})")
+              report+="| \`$m\` | ❌ không đạt | $reason |\n"
+              failed=1
+            fi
+          done <<< "${{ steps.find.outputs.files }}"
+
+          report+="\n---\n"
+          report+="**Bước tiếp theo:** Portal Admin (Game Portal Admin) mở "
+          report+="https://metapump.vercel.app/#play và bấm **Duyệt lên Staging 1**. "
+          report+="Không có đường nào tự động đưa bản nộp lên staging.\n"
+
+          {
+            echo "report<<REPORT_EOF"
+            printf '%b' "$report"
+            echo "REPORT_EOF"
+          } >> "$GITHUB_OUTPUT"
+
+          printf '%b' "$report" >> "$GITHUB_STEP_SUMMARY"
+          exit $failed
+
+      - name: Đăng nhận xét lên PR
+        if: steps.find.outputs.any == 'true' && always()
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const report = steps.check.outputs.report;
+            if (!report) return;
+            await github.rest.issues.createComment({
+              ...context.repo,
+              issue_number: context.issue.number,
+              body: report,
+            });
