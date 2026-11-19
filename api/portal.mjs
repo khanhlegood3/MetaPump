@@ -24,22 +24,36 @@
  *   • Function nguội sau ~vài phút ⇒ không được giữ state nào ngoài DB.
  */
 import { Readable } from 'node:stream';
-import { createPortalServer } from '../server.mjs';
+import { createPortalServer } from '../portal/server.mjs';
 
 /**
  * Cache instance theo tiến trình. Vercel tái dùng container ấm, nên lần gọi
  * thứ hai không phải mở lại DB (mỗi lần mở Postgres ~200–400 ms).
  */
 let cached = null;
+let inflight = null;
 
+/**
+ * Dựng portal một lần cho mỗi tiến trình ấm.
+ *
+ * BẪY ĐÃ MẮC: bản trước cache `cached.promise = Promise.resolve(cached)` —
+ * gán một Promise đã resolve vào chính object đã cache, nên lần gọi thứ hai
+ * đọc `cached.promise` của object CŨ. Nếu lần đầu lỗi, mọi request sau vẫn
+ * nhận đúng lỗi đó mãi mãi, kể cả khi nguyên nhân đã được sửa.
+ *
+ * Bản này: chỉ cache khi dựng THÀNH CÔNG. Lỗi thì không cache, lần sau thử lại.
+ * `inflight` gộp các request đến cùng lúc để không mở nhiều pool song song.
+ */
 async function getServer() {
-  if (!cached) {
-    cached = await createPortalServer({ env: process.env });
-    // Không listen: server chỉ dùng để phát sự kiện 'request'.
-    // Bắt lỗi khởi tạo để lần gọi sau thử lại thay vì cache một Promise hỏng.
-    cached.promise = Promise.resolve(cached);
+  if (cached) return cached;
+  if (!inflight) {
+    inflight = (async () => {
+      const app = await createPortalServer({ env: process.env });
+      cached = app;
+      return app;
+    })().finally(() => { inflight = null; });
   }
-  return cached.promise;
+  return inflight;
 }
 
 /** Chuyển body đã đọc sẵn của Vercel thành stream để `readBody` dùng lại được. */
@@ -74,6 +88,19 @@ export default async function handler(req, res) {
     }));
     return;
   }
-  reqWithBody(req, req.body);
-  app.server.emit('request', req, res);
+  // Vercel đọc body sẵn CHỈ khi request là JSON/form. Với trường hợp còn lại
+  // `req.body` là undefined — nếu ta thay stream bằng buffer rỗng, `readJson`
+  // đọc được `{}` và mọi POST âm thầm mất dữ liệu. Nên chỉ thay khi có body.
+  if (req.body !== undefined && req.body !== null) reqWithBody(req, req.body);
+
+  try {
+    app.server.emit('request', req, res);
+  } catch (err) {
+    console.error('[vercel] lỗi khi xử lý request:', err);
+    if (!res.headersSent) {
+      res.statusCode = 500;
+      res.setHeader('content-type', 'application/json; charset=utf-8');
+      res.end(JSON.stringify({ error: 'internal_error', message: 'Lỗi hệ thống' }));
+    }
+  }
 }
