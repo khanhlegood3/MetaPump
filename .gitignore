@@ -42,3 +42,6 @@ __pycache__/
 # Demo runtime data (SQLite + uploaded file)
 demo/docsend/data/
 demo/docsend/uploads/
+
+# Portal: SQLite cục bộ (sinh lại được bằng seed, không commit)
+portal/data/

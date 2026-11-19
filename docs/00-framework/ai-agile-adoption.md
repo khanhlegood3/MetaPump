@@ -97,6 +97,28 @@ Một gate chỉ được ký khi **tất cả** mục dưới đây pass. Gate 
 
 **SLA gate:** ≤ 24 giờ. Quá SLA ⇒ tự động escalate, không tự động approve.
 
+### 4.1 Portal kiểm các mục này thay bạn
+
+Checklist trên là **nguồn sự thật**. Cổng [portal](../../portal/) đọc thẳng nó và biến thành bảng bấm được cho người không đọc code:
+
+| | |
+|---|---|
+| Mã nguồn | [`portal/lib/gates.mjs`](../../portal/lib/gates.mjs) |
+| Ràng buộc | [`scripts/check_portal_gates.py`](../../scripts/check_portal_gates.py) — fail nếu lệch tài liệu một chữ, sai số mục, sai owner, sai SLA |
+| Ai ký | Chỉ **Project Owner**. AI không bao giờ ký, kể cả khi mang vai trò maintainer |
+| Ký khi nào | Chỉ khi **100%** mục đạt. Mục chưa chạy (`null`) **không** tính là đạt. Không có "ký tạm" |
+| Ghi lại gì | Tên người ký + thời điểm + commit ref; mỗi cổng đúng một bản ghi |
+
+Ba trạng thái mỗi mục — phân biệt được "chưa ai chạy" và "chạy và hỏng":
+
+| Trạng thái | Nghĩa |
+|---|---|
+| `true` | Có bằng chứng chạy được (tên script hoặc ghi chú) |
+| `false` | Đã chạy và hỏng |
+| `null` | **Chưa ai chạy** |
+
+Xem [docs/portal](../portal/README.md) để biết cách vận hành.
+
 ---
 
 ## 5. Nhịp Scrum AI-native (sprint 2 tuần)

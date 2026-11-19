@@ -1,0 +1,725 @@
+/**
+ * Portal — tầng giao diện. Không có luật nghiệp vụ ở đây.
+ *
+ * Nguyên tắc: nếu UI và server bất đồng về quyền, SERVER đúng. UI chỉ ẩn nút
+ * cho đỡ bấm nhầm; mọi hành động vẫn bị kiểm lại ở server bằng `can()`.
+ */
+// Import TƯƠNG ĐỐI, không phải '/assets/...': trình duyệt giải theo URL của module
+// (cũng ra /assets/games/...), còn test jsdom chạy file này trực tiếp bằng Node
+// nên cần đường dẫn tương đối. Một dòng đổi, hai môi trường đều đúng.
+import { createGame } from './games/neon-drift.mjs';
+import { mountNeonDrift } from './games/neon-drift.render.mjs';
+
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+const state = {
+  me: null,
+  actions: [],
+  members: [],
+  issues: [],
+  gates: null,
+  meta: null,
+  filters: { q: '', kind: '', type: '', gate: '' },
+  sessions: [],
+  currentGame: 'neon_drift',
+};
+
+/* ------------------------------------------------------------------- api */
+
+async function api(path, { method = 'GET', body } = {}) {
+  const res = await fetch(path, {
+    method,
+    headers: body ? { 'content-type': 'application/json' } : {},
+    body: body ? JSON.stringify(body) : undefined,
+    credentials: 'same-origin',
+  });
+  const text = await res.text();
+  let data = null;
+  try { data = text ? JSON.parse(text) : null; } catch { data = { message: text.slice(0, 200) }; }
+  if (!res.ok) {
+    const err = new Error((data && (data.message || data.error)) || `HTTP ${res.status}`);
+    err.status = res.status;
+    throw err;
+  }
+  return data;
+}
+
+function toast(msg, kind = '') {
+  const el = document.createElement('div');
+  el.className = `toast ${kind}`;
+  el.textContent = msg;
+  $('#toasts').appendChild(el);
+  setTimeout(() => el.remove(), 4200);
+}
+
+const can = (a) => state.actions.includes(a);
+
+/* ----------------------------------------------------------------- boot */
+
+async function boot() {
+  const [members, meta] = await Promise.all([api('/api/members'), api('/api/meta')]);
+  state.members = members.items;
+  state.meta = meta;
+
+  const chip = $('#mode-chip');
+  const live = meta.github_mode === 'live';
+  chip.classList.add(live ? 'live' : 'sim');
+  $('#mode-text').textContent = live ? 'GitHub thật' : 'GitHub mô phỏng';
+  chip.title = meta.note;
+  $('#foot-mode').textContent = live
+    ? `GitHub: đang gọi thật → ${meta.repo}`
+    : 'GitHub: mô phỏng (chưa đặt PORTAL_GITHUB=live + GITHUB_TOKEN trên server)';
+
+  const sel = $('#actor-select');
+  sel.innerHTML = state.members.map((m) => {
+    const tag = m.kind === 'ai' ? ' · AI' : '';
+    const role = { po: 'Project Owner', maintainer: 'Maintainer', dev: 'Dev', ai_agent: 'AI Agent Dev', business: 'Business' }[m.role] || m.role;
+    return `<option value="${esc(m.id)}">${esc(m.name)} — ${esc(role)}${tag}</option>`;
+  }).join('');
+
+  const saved = localStorage.getItem('mp_actor');
+  const target = state.members.find((m) => m.id === saved) || state.members.find((m) => m.role === 'po') || state.members[0];
+  sel.value = target.id;
+  await login(target.id);
+
+  sel.addEventListener('change', () => login(sel.value));
+
+  await refreshAll();
+}
+
+async function login(memberId) {
+  const r = await api('/api/login', { method: 'POST', body: { member_id: memberId } });
+  state.me = r.actor;
+  state.actions = r.actions;
+  localStorage.setItem('mp_actor', memberId);
+  paintActor();
+}
+
+function paintActor() {
+  const a = state.me;
+  if (!a) return;
+  const av = $('#me-avatar');
+  av.textContent = a.kind === 'ai' ? '✦' : a.name.trim().charAt(0).toUpperCase();
+  av.className = `avatar ${a.kind === 'ai' ? 'ai' : ''} ${a.role === 'po' ? 'po' : ''}`;
+  av.title = `${a.name} · ${a.role}`;
+  $('#btn-new-issue').disabled = !can('issue.create');
+  $('#btn-new-issue').title = can('issue.create') ? '' : 'Vai trò của bạn không tạo được issue (chỉ đọc và bình luận).';
+}
+
+async function refreshAll() {
+  const [issues, gates, activity] = await Promise.all([
+    api('/api/issues'), api('/api/gates'), api('/api/activity'),
+  ]);
+  state.issues = issues.items;
+  state.gates = gates;
+  renderOverview(activity.items);
+  renderBoard();
+  renderGates();
+  paintActor();
+}
+
+/* -------------------------------------------------------------- overview */
+
+function renderOverview(activity) {
+  const g = state.gates;
+  const issues = state.issues;
+  const aiCount = issues.filter((i) => i.author_kind === 'ai').length;
+  const open = issues.filter((i) => i.status !== 'done').length;
+  const bugs = issues.filter((i) => i.type === 'bug').length;
+
+  const signed = g.gates.filter((x) => x.signed).length;
+  $('#kpi-grid').innerHTML = [
+    { l: 'Cổng đã ký', v: `${signed}<small>/${g.total}</small>`, f: `${g.percent}% mục checklist đạt` },
+    { l: 'Mục đang đỏ', v: String(g.gates.reduce((a, x) => a + x.failed + x.notRun, 0)), f: 'chưa đạt hoặc chưa chạy — đều tính là chưa xong' },
+    { l: 'Việc đang mở', v: String(open), f: `${bugs} bug · ${aiCount} issue do AI tạo` },
+    { l: 'Cổng đang chặn', v: String(g.blockedBy.length), f: g.blockedBy.join(' · ') || 'không có' },
+  ].map((k) => `
+    <div class="kpi">
+      <div class="label">${esc(k.l)}</div>
+      <div class="value">${k.v}</div>
+      <div class="foot">${esc(k.f)}</div>
+    </div>`).join('');
+
+  $('#gate-rail').innerHTML = g.gates.map((x) => {
+    const st = x.signed ? 'signed' : (x.failed || x.notRun) ? 'blocked' : 'ready';
+    const cls = st === 'signed' ? '' : x.failed ? 'bad' : 'warn';
+    return `
+      <button class="gate-chip" data-state="${st}" data-gate="${x.gate}" title="${esc(x.name)}">
+        <div class="top">
+          <span class="gid">${x.gate}</span>
+          <span class="badge ${x.signed ? 'ok' : x.failed ? 'bad' : 'warn'}">${x.signed ? 'đã ký' : x.failed ? `${x.failed} lỗi` : `${x.notRun} chưa chạy`}</span>
+        </div>
+        <div class="gname">${esc(x.name)}</div>
+        <div class="bar ${cls}"><i style="width:${x.percent}%"></i></div>
+        <div class="tiny muted" style="margin-top:5px;">${x.passed}/${x.total} mục</div>
+      </button>`;
+  }).join('');
+  $$('#gate-rail .gate-chip').forEach((b) => b.addEventListener('click', () => {
+    showView('gates');
+    setTimeout(() => {
+      const card = $(`.gate-card[data-gate="${b.dataset.gate}"]`);
+      if (card) { card.classList.add('open'); card.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+    }, 60);
+  }));
+
+  // người đọc không cần đọc code: mỗi mục đỏ là một câu "vì sao chưa xong"
+  const blockers = [];
+  for (const x of g.gates) {
+    for (const it of x.items) {
+      if (it.pass === false) blockers.push({ kind: 'bad', t: it.text, d: `${x.gate} · ${it.evidence || 'không có bằng chứng'} · người chịu: ${esc(x.owner)}` });
+      else if (it.pass === null) blockers.push({ kind: 'warn', t: it.text, d: `${x.gate} · chưa ai chạy kiểm tra này` });
+    }
+  }
+  $('#blocked-count').textContent = `${blockers.length} mục`;
+  $('#blockers').innerHTML = blockers.length
+    ? blockers.slice(0, 9).map((b) => `<div class="blocker"><div class="mark ${b.kind}">${b.kind === 'bad' ? '!' : '?'}</div>
+        <div><div class="t">${esc(b.t)}</div><div class="d">${esc(b.d)}</div></div></div>`).join('')
+    : '<div class="empty">Không có mục nào đang chặn.</div>';
+
+  $('#feed').innerHTML = activity.length ? activity.map((e) => {
+    const who = state.members.find((m) => m.id === e.actor_id);
+    return `<div class="feed-item">
+      <div class="ico">${e.actor_kind === 'ai' ? '✦' : '·'}</div>
+      <div class="what"><b>${esc(e.issue_key)}</b> — ${esc(humanAction(e.action))}
+        ${e.detail ? `<span class="muted">· ${esc(e.detail)}</span>` : ''}
+        <span class="muted">· ${esc(who ? who.name : e.actor_id)}</span></div>
+      <div class="when">${esc(ago(e.created_at))}</div>
+    </div>`;
+  }).join('') : '<div class="empty">Chưa có hoạt động.</div>';
+
+  // "ai đang làm gì" — gộp theo người, kể cả AI
+  const byActor = new Map();
+  for (const i of state.issues) {
+    if (!i.assignee_id) continue;
+    if (!byActor.has(i.assignee_id)) byActor.set(i.assignee_id, []);
+    byActor.get(i.assignee_id).push(i);
+  }
+  const rows = [...byActor.entries()].map(([id, list]) => {
+    const m = state.members.find((x) => x.id === id);
+    return { m, list };
+  }).filter((r) => r.m);
+  $('#who-does-what').innerHTML = rows.length ? rows.map(({ m, list }) => `
+    <div class="blocker">
+      <div class="avatar ${m.kind === 'ai' ? 'ai' : ''} ${m.role === 'po' ? 'po' : ''}" style="margin-top:0;">${m.kind === 'ai' ? '✦' : esc(m.name.charAt(0))}</div>
+      <div style="flex:1;">
+        <div class="t">${esc(m.name)} <span class="badge ${m.kind === 'ai' ? 'ai' : m.role === 'po' ? 'po' : ''}">${roleLabel(m.role)}</span></div>
+        <div class="d">${list.map((i) => `<span class="mono">${esc(i.issue_key)}</span> ${esc(i.status)}`).join(' · ')}</div>
+      </div>
+    </div>`).join('') : '<div class="empty">Chưa có việc nào được giao.</div>';
+}
+
+const roleLabel = (r) => ({ po: 'Project Owner', maintainer: 'Maintainer', dev: 'Dev', ai_agent: 'AI Agent Dev', business: 'Business' }[r] || r);
+
+function humanAction(a) {
+  const map = {
+    'issue.created': 'tạo issue',
+    'status.changed': 'đổi trạng thái',
+    'pr.opened.live': 'mở PR (thật)',
+    'pr.opened.simulated': 'mở PR (mô phỏng)',
+    'branch.created.live': 'tạo nhánh (thật)',
+    'branch.created.simulated': 'tạo nhánh (mô phỏng)',
+    'pr.reviewed': 'duyệt PR',
+  };
+  if (a.startsWith('gate.signed.')) return `ký cổng ${a.split('.').pop()}`;
+  return map[a] || a;
+}
+
+function ago(iso) {
+  const d = (Date.now() - new Date(iso).getTime()) / 1000;
+  if (d < 60) return 'vừa xong';
+  if (d < 3600) return `${Math.floor(d / 60)} phút`;
+  if (d < 86400) return `${Math.floor(d / 3600)} giờ`;
+  return `${Math.floor(d / 86400)} ngày`;
+}
+
+/* ----------------------------------------------------------------- board */
+
+function renderBoard() {
+  const gateSel = $('#f-gate');
+  if (gateSel.options.length <= 1) {
+    gateSel.innerHTML = '<option value="">Mọi cổng</option>' +
+      ['P01', 'P02', 'P03', 'P04', 'P05', 'P06'].map((g) => `<option value="${g}">${g}</option>`).join('');
+  }
+
+  const f = state.filters;
+  const list = state.issues.filter((i) => {
+    if (f.kind && i.author_kind !== f.kind) return false;
+    if (f.type && i.type !== f.type) return false;
+    if (f.gate && i.gate !== f.gate) return false;
+    if (f.q && !(`${i.issue_key} ${i.title}`.toLowerCase().includes(f.q.toLowerCase()))) return false;
+    return true;
+  });
+
+  const cols = [
+    { id: 'backlog', name: 'Chờ làm' },
+    { id: 'in_progress', name: 'Đang làm' },
+    { id: 'in_review', name: 'Chờ duyệt' },
+    { id: 'done', name: 'Xong' },
+  ];
+
+  $('#board').innerHTML = cols.map((c) => {
+    const items = list.filter((i) => i.status === c.id || (c.id === 'backlog' && i.status === 'blocked'));
+    return `<div>
+      <div class="col-head"><span class="nm">${c.name}</span><span class="n">${items.length}</span></div>
+      ${items.length ? items.map(issueCard).join('') : '<div class="empty" style="padding:14px;">trống</div>'}
+    </div>`;
+  }).join('');
+
+  $$('#board .issue').forEach((el) => el.addEventListener('click', () => openIssue(el.dataset.key)));
+}
+
+function issueCard(i) {
+  const ai = i.author_kind === 'ai';
+  return `<article class="issue" data-key="${esc(i.issue_key)}" data-kind="${ai ? 'ai' : 'human'}" data-type="${esc(i.type)}" data-status="${esc(i.status)}" tabindex="0" role="button">
+    <div class="k">${esc(i.issue_key)}</div>
+    <div class="t">${esc(i.title)}</div>
+    <div class="meta">
+      ${ai ? '<span class="badge ai">AI tạo</span>' : ''}
+      ${i.type === 'bug' ? '<span class="badge bad">bug</span>' : ''}
+      ${i.gate ? `<span class="badge">${esc(i.gate)}</span>` : ''}
+      ${i.branch ? '<span class="badge info">có nhánh</span>' : ''}
+      ${i.pr_number ? `<span class="badge ${i.checks_green ? 'ok' : 'warn'}">PR #${i.pr_number}</span>` : ''}
+      ${i.ai_confidence ? `<span class="badge ai">tin cậy: ${esc(i.ai_confidence)}</span>` : ''}
+    </div>
+  </article>`;
+}
+
+/* ---------------------------------------------------------------- drawer */
+
+let drawerOpenKey = null;
+
+async function openIssue(key) {
+  drawerOpenKey = key;
+  const { issue, events, branches } = await api(`/api/issues/${key}`);
+  $('#drawer-key').textContent = `${issue.issue_key} · ${issue.type} · ${issue.module || 'no module'}`;
+  $('#drawer-title').textContent = issue.title;
+
+  const ai = issue.author_kind === 'ai';
+  const author = state.members.find((m) => m.id === issue.author_id);
+
+  let handoff = null;
+  try { handoff = await api(`/api/issues/${key}/handoff`); } catch { /* không có quyền */ }
+
+  const body = $('#drawer-body');
+  body.innerHTML = `
+    <div class="row wrap" style="margin-bottom:16px;">
+      <span class="badge ${ai ? 'ai' : ''}">${ai ? 'AI tạo' : 'người tạo'}</span>
+      <span class="badge">${esc(issue.status)}</span>
+      ${issue.gate ? `<span class="badge info">${esc(issue.gate)}</span>` : ''}
+      ${issue.module ? `<span class="badge">${esc(issue.module)}</span>` : ''}
+      ${issue.ai_confidence ? `<span class="badge warn">tin cậy ${esc(issue.ai_confidence)}</span>` : ''}
+    </div>
+
+    <div class="field"><label>Chuyện gì</label><div class="v quote">${esc(issue.body || '—')}</div></div>
+    <div class="field"><label>Nghiệm thu</label><div class="v">${esc(issue.acceptance || '—')}</div></div>
+    <div class="row" style="gap:22px;margin-bottom:18px;">
+      <div><div class="eyebrow">Người tạo</div><div class="v">${esc(author ? author.name : issue.author_id)}</div></div>
+      ${issue.prompt_ref ? `<div><div class="eyebrow">Prompt đã dùng</div><div class="v mono tiny">${esc(issue.prompt_ref)}</div></div>` : ''}
+      ${issue.reviewed_by ? `<div><div class="eyebrow">Đã duyệt bởi</div><div class="v">${esc(nameOf(issue.reviewed_by))}</div></div>` : ''}
+    </div>
+
+    ${handoff ? renderHandoff(handoff) : ''}
+
+    <div class="field" style="margin-top:20px;">
+      <label>Nhánh &amp; PR</label>
+      ${branches.length ? branches.map((b) => `
+        <div class="row" style="justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line);">
+          <span class="mono small">${esc(b.name)}</span>
+          <span class="badge ${b.mode === 'live' ? 'ok' : 'warn'}">${b.mode}${b.sha ? ` · ${esc(String(b.sha).slice(0, 7))}` : ''}</span>
+        </div>`).join('') : '<div class="tiny muted">chưa có nhánh</div>'}
+    </div>
+
+    <div class="field">
+      <label>Lịch sử</label>
+      <div class="timeline">${events.map((e) => {
+        const who = state.members.find((m) => m.id === e.actor_id);
+        return `<div class="tl" data-kind="${e.actor_kind === 'ai' ? 'ai' : who && who.role === 'po' ? 'po' : ''}">
+          <div class="pt"></div>
+          <div><div class="a"><b>${esc(humanAction(e.action))}</b> · ${esc(who ? who.name : e.actor_id)}</div>
+          <div class="w">${esc(new Date(e.created_at).toLocaleString('vi-VN'))}${e.detail ? ` · ${esc(e.detail)}` : ''}</div></div>
+        </div>`;
+      }).join('')}</div>
+    </div>
+
+    <div class="row wrap" style="gap:8px;border-top:1px solid var(--line);padding-top:16px;">
+      <button class="btn primary" id="btn-branch" ${can('branch.create') && handoff && handoff.ready ? '' : 'disabled'}>Tạo nhánh GitHub</button>
+      <button class="btn" id="btn-pr" ${can('pr.open') ? '' : 'disabled'}>Mở PR</button>
+      <button class="btn" id="btn-review" ${can('pr.review') && issue.author_id !== (state.me && state.me.id) ? '' : 'disabled'}>Duyệt (review)</button>
+      <div class="spacer"></div>
+      <button class="btn danger" id="btn-merge" ${can('pr.merge') ? '' : 'disabled'} title="Portal không merge — bấm để xem còn thiếu gì">Kiểm điều kiện merge</button>
+    </div>
+    <p class="tiny muted" style="margin-top:10px;">
+      Ba nút đầu gọi API thật nếu server đang ở chế độ GitHub thật; nếu không, chúng chạy ở chế độ mô phỏng
+      với cùng hình dạng dữ liệu trả về. Nút thứ tư không bao giờ merge — xem giải thích ở tab Phân quyền.
+    </p>
+  `;
+
+  if (handoff) wireCopyButtons();
+  $('#btn-branch').onclick = () => doBranch(issue.issue_key);
+  $('#btn-pr').onclick = () => doPr(issue.issue_key);
+  $('#btn-review').onclick = () => doReview(issue.issue_key);
+  $('#btn-merge').onclick = () => doMergeCheck(issue.issue_key);
+
+  $('#backdrop').classList.add('open');
+  $('#drawer').classList.add('open');
+}
+
+const nameOf = (id) => (state.members.find((m) => m.id === id) || {}).name || id;
+
+function renderHandoff(h) {
+  return `
+    <div class="card tight" style="background:var(--bg-2);margin-bottom:18px;">
+      <div class="card-h" style="margin-bottom:10px;">
+        <div>
+          <span class="eyebrow">Gói bàn giao</span>
+          <div class="small muted" style="margin-top:2px;">
+            ${h.ready ? 'Đủ điều kiện (DoR) — chạy được ngay' : `Chưa đủ: ${esc(h.problems.join('; '))}`}
+          </div>
+        </div>
+        <span class="badge ${h.ready ? 'ok' : 'warn'}">${h.ready ? 'sẵn sàng' : 'thiếu'}</span>
+      </div>
+
+      <div class="handoff-block">
+        <div class="cap"><span class="eyebrow">Tên nhánh</span></div>
+        <pre class="code">${esc(h.branch)}</pre>
+        <button class="copy" data-copy="${esc(h.branch)}">copy</button>
+      </div>
+
+      <div class="handoff-block">
+        <div class="cap"><span class="eyebrow">Commit message</span></div>
+        <pre class="code">${esc(h.commit)}</pre>
+        <button class="copy" data-copy="${esc(h.commit)}">copy</button>
+      </div>
+
+      <div class="handoff-block">
+        <div class="cap"><span class="eyebrow">Lệnh chạy</span></div>
+        <pre class="code">${esc(h.commands.join('\n'))}</pre>
+        <button class="copy" data-copy="${esc(h.commands.join('\n'))}">copy</button>
+      </div>
+      <p class="tiny muted">Nhánh sinh tự động luôn chứa mã issue — server kiểm lại trước khi tạo, nên không thể sinh nhánh lạc.</p>
+    </div>`;
+}
+
+function wireCopyButtons() {
+  $$('#drawer-body .copy').forEach((b) => {
+    b.onclick = async () => {
+      try {
+        await navigator.clipboard.writeText(b.dataset.copy);
+        b.classList.add('done'); b.textContent = 'đã copy';
+        setTimeout(() => { b.classList.remove('done'); b.textContent = 'copy'; }, 1600);
+      } catch {
+        toast('Trình duyệt chặn clipboard — bôi đen và Ctrl+C.', 'bad');
+      }
+    };
+  });
+}
+
+async function doBranch(key) {
+  try {
+    const r = await api(`/api/issues/${key}/branch`, { method: 'POST', body: {} });
+    toast(`Đã tạo nhánh (${r.github.mode}): ${r.branch.name}`, r.github.mode === 'live' ? 'good' : '');
+    await refreshAll(); await openIssue(key);
+  } catch (e) { toast(e.message, 'bad'); }
+}
+
+async function doPr(key) {
+  try {
+    const r = await api(`/api/issues/${key}/pr`, { method: 'POST', body: {} });
+    toast(`PR #${r.number} (${r.mode})`, r.mode === 'live' ? 'good' : '');
+    await refreshAll(); await openIssue(key);
+  } catch (e) { toast(e.message, 'bad'); }
+}
+
+async function doReview(key) {
+  try {
+    await api(`/api/issues/${key}/review`, { method: 'POST', body: {} });
+    toast('Đã duyệt.', 'good');
+    await refreshAll(); await openIssue(key);
+  } catch (e) { toast(e.message, 'bad'); }
+}
+
+async function doMergeCheck(key) {
+  try {
+    await api(`/api/issues/${key}/merge`, { method: 'POST', body: {} });
+  } catch (e) { toast(e.message, 'bad'); }
+}
+
+function closeDrawer() {
+  $('#backdrop').classList.remove('open');
+  $('#drawer').classList.remove('open');
+  drawerOpenKey = null;
+}
+
+/* ----------------------------------------------------------------- gates */
+
+function renderGates() {
+  const g = state.gates;
+  $('#gate-list').innerHTML = g.gates.map((x) => `
+    <div class="gate-card ${x.signed ? 'signed' : ''}" data-gate="${x.gate}">
+      <div class="gate-card-head" data-toggle>
+        <div class="gate-big">${x.gate}</div>
+        <div style="flex:1;">
+          <div class="row" style="gap:8px;">
+            <h3>${esc(x.name)}</h3>
+            ${x.signed ? '<span class="badge ok">đã ký</span>' : x.failed ? `<span class="badge bad">${x.failed} mục lỗi</span>` : `<span class="badge warn">${x.notRun} chưa chạy</span>`}
+          </div>
+          <div class="tiny muted" style="margin-top:3px;">người chịu: ${esc(x.owner)}</div>
+          <div class="row" style="gap:10px;margin-top:7px;">
+            <div class="bar ${x.signed ? '' : x.failed ? 'bad' : 'warn'}" style="flex:1;"><i style="width:${x.percent}%"></i></div>
+            <span class="mono tiny muted">${x.passed}/${x.total}</span>
+          </div>
+        </div>
+      </div>
+      <div class="gate-body">
+        ${x.items.map((it) => `
+          <div class="check" data-pass="${it.pass === null ? 'null' : it.pass}">
+            <div class="box">${it.pass === true ? '✓' : it.pass === false ? '!' : ''}</div>
+            <div>
+              <div class="txt"><span class="cid">${it.id}</span>${esc(it.text)}</div>
+              ${it.evidence ? `<div class="ev">${esc(it.evidence)}</div>` : (it.pass === null ? '<div class="ev">chưa chạy kiểm tra</div>' : '')}
+            </div>
+            <div>${it.auto ? `<span class="badge info">${esc(it.auto)}</span>` : '<span class="badge">thủ công</span>'}</div>
+          </div>`).join('')}
+
+        <div class="sign-block ${x.signed ? 'done' : x.ready ? 'ready' : ''}">
+          ${x.signed
+            ? `<div class="row"><span class="badge ok">đã ký</span>
+                 <span class="small">${esc(nameOf(x.signedBy))} · ${esc(new Date(x.signedAt).toLocaleString('vi-VN'))}</span></div>`
+            : x.ready
+              ? `<div class="row wrap" style="justify-content:space-between;">
+                   <div><div class="small"><b>Đủ điều kiện ký.</b> Chỉ Project Owner ký được.</div>
+                   <div class="tiny muted">Ký là hành động có tên, có thời điểm, không rút lại âm thầm được.</div></div>
+                   <button class="btn primary" data-sign="${x.gate}" ${state.me && state.me.role === 'po' ? '' : 'disabled'}>Ký cổng ${x.gate}</button>
+                 </div>`
+              : `<div class="small muted">Chưa ký được — còn ${x.total - x.passed} mục chưa đạt.
+                 Không có "ký tạm".</div>`}
+        </div>
+      </div>
+    </div>`).join('');
+
+  $$('#gate-list .gate-card-head').forEach((h) => h.addEventListener('click', () => h.parentElement.classList.toggle('open')));
+  $$('#gate-list [data-sign]').forEach((b) => b.addEventListener('click', async (ev) => {
+    ev.stopPropagation();
+    try {
+      await api(`/api/gates/${b.dataset.sign}/sign`, { method: 'POST', body: { note: 'ký từ portal' } });
+      toast(`Đã ký cổng ${b.dataset.sign}`, 'good');
+      const gates = await api('/api/gates');
+      state.gates = gates;
+      renderGates();
+      renderOverview([]);
+      const card = $(`.gate-card[data-gate="${b.dataset.sign}"]`);
+      if (card) card.classList.add('open');
+    } catch (e) { toast(e.message, 'bad'); }
+  }));
+}
+
+/* ------------------------------------------------------------- playground */
+
+const GAMES = [
+  { id: 'neon_drift', name: 'Neon Drift', studio: 'Linh Games', version: 'v1.5.0', stars: '4.06', playable: true, icon: '◈' },
+  { id: 'bubble_tactics', name: 'Bubble Tactics', studio: '—', version: 'v2.1.0', stars: '4.32', icon: '◉' },
+  { id: 'paper_kingdom', name: 'Paper Kingdom', studio: '—', version: 'v0.9.4', stars: '3.74', icon: '▤' },
+  { id: 'rush_hour_9', name: 'Rush Hour 9', studio: '—', version: 'v3.0.1', stars: '4.51', icon: '⬢' },
+  { id: 'tile_zen', name: 'Tile Zen', studio: '—', version: 'v1.2.3', stars: '4.18', icon: '▦' },
+  { id: 'mecha_brawl', name: 'Mecha Brawl', studio: '—', version: 'v0.4.0', stars: '3.12', icon: '✖' },
+];
+
+let drift = null;
+
+function renderGames() {
+  $('#game-list').innerHTML = GAMES.map((g) => `
+    <div class="game-item ${g.playable ? 'playable' : ''}" data-game="${g.id}" aria-selected="${g.id === state.currentGame}">
+      <div class="game-ico">${g.icon}</div>
+      <div>
+        <div class="game-nm">${esc(g.name)}</div>
+        <div class="game-meta">${esc(g.version)} · ★${esc(g.stars)}${g.studio !== '—' ? ` · ${esc(g.studio)}` : ''}</div>
+      </div>
+      <span class="badge ${g.playable ? 'ok' : ''}">${g.playable ? 'chơi' : 'khung'}</span>
+    </div>`).join('');
+
+  $$('#game-list .game-item').forEach((el) => el.addEventListener('click', () => {
+    const g = GAMES.find((x) => x.id === el.dataset.game);
+    if (!g.playable) {
+      toast(`${g.name} mới là khung — chưa có engine. Bấm để xem nó cần gì.`, '');
+      $$('#game-list .game-item').forEach((n) => n.setAttribute('aria-selected', 'false'));
+      el.setAttribute('aria-selected', 'true');
+      return;
+    }
+    $$('#game-list .game-item').forEach((n) => n.setAttribute('aria-selected', 'false'));
+    el.setAttribute('aria-selected', 'true');
+  }));
+}
+
+function mountPlay() {
+  const canvas = $('#stage');
+  if (!canvas || drift) return;
+  const game = createGame({ seed: Date.now() % 100000 });
+  drift = { game, ...mountNeonDrift({ canvas, game, onFrame: paintHud, onEvent: onGameEvent }) };
+  drift.start();
+  paintHud(game.state);
+}
+
+function paintHud(s) {
+  $('#hud-score').textContent = s.score;
+  $('#hud-shards').textContent = s.shards;
+  $('#hud-lives').textContent = s.lives;
+  $('#hud-dist').textContent = Math.round(s.distance * 100);
+  $('#hud-best').textContent = s.best;
+}
+
+function onGameEvent(e) {
+  if (e.type === 'run.end') {
+    const session = { score: e.score, shards: e.shards, distance: e.distance, at: new Date().toISOString() };
+    state.sessions.unshift(session);
+    state.sessions = state.sessions.slice(0, 6);
+    renderSessions();
+    toast(`Hết lượt — ${e.score} điểm. Đã ghi vào tiến độ.`, 'good');
+  }
+}
+
+function renderSessions() {
+  const el = $('#sessions');
+  if (!state.sessions.length) { el.textContent = 'chưa có phiên nào'; return; }
+  el.innerHTML = state.sessions.map((s) => `
+    <div class="row" style="justify-content:space-between;padding:3px 0;">
+      <span class="mono">${s.score} điểm · ${s.shards} shard</span>
+      <span>${esc(new Date(s.at).toLocaleTimeString('vi-VN'))}</span>
+    </div>`).join('');
+}
+
+/* ---------------------------------------------------------------- access */
+
+const PERM_ROWS = [
+  ['issue.create', 'Tạo issue / báo bug', ['business', 'dev', 'ai_agent', 'maintainer', 'po']],
+  ['branch.create', 'Tạo nhánh GitHub', ['dev', 'ai_agent', 'maintainer', 'po']],
+  ['pr.open', 'Mở PR', ['dev', 'ai_agent', 'maintainer', 'po']],
+  ['pr.review', 'Duyệt PR', ['maintainer', 'po']],
+  ['pr.merge', 'Merge', ['po']],
+  ['gate.sign', 'Ký cổng chất lượng', ['po']],
+  ['issue.close', 'Đóng issue', ['po']],
+  ['business.view', 'Xem checklist tiến độ', ['business', 'dev', 'ai_agent', 'maintainer', 'po']],
+  ['audit.read', 'Xem log kiểm toán', ['maintainer', 'po']],
+];
+const ROLES = [
+  ['business', 'Business'], ['dev', 'Dev'], ['ai_agent', 'AI Agent'], ['maintainer', 'Maintainer'], ['po', 'Owner'],
+];
+
+function renderAccess() {
+  const head = `<thead><tr><th>Hành động</th>${ROLES.map(([, n]) => `<th style="text-align:center;">${n}</th>`).join('')}</tr></thead>`;
+  const rows = PERM_ROWS.map(([, label, roles]) => `
+    <tr>
+      <td>${esc(label)}</td>
+      ${ROLES.map(([r]) => {
+    const yes = roles.includes(r);
+    const ai = r === 'ai_agent' && yes && ['pr.review', 'pr.merge', 'gate.sign', 'issue.close'].includes(label);
+    return `<td class="c ${yes ? 'yes' : 'no'}">${yes ? '✓' : '·'}</td>`;
+  }).join('')}
+    </tr>`).join('');
+  const extra = `
+    <tr><td class="muted small" colspan="${ROLES.length + 1}" style="padding-top:14px;">
+      Dấu ✓ là quyền theo vai trò. Nhưng vai trò chưa đủ: AI Agent Dev có quyền <span class="mono">pr.review</span>
+      theo bảng, và vẫn bị chặn ở tầng hàm vì <span class="mono">actor.kind === 'ai'</span>.
+      Quyền thực tế là giao của <b>vai trò</b> và <b>bản chất chủ thể</b>.
+    </td></tr>`;
+  $('#perm-matrix').innerHTML = head + '<tbody>' + rows + extra + '</tbody>';
+}
+
+/* ------------------------------------------------------------------ nav */
+
+function showView(name) {
+  $$('.view').forEach((v) => { v.hidden = v.id !== `view-${name}`; });
+  $$('#tabs button').forEach((b) => {
+    if (b.dataset.view === name) b.setAttribute('aria-current', 'page');
+    else b.removeAttribute('aria-current');
+  });
+  if (name === 'play') { mountPlay(); renderGames(); renderSessions(); }
+  if (name === 'access') renderAccess();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+$$('#tabs button').forEach((b) => b.addEventListener('click', () => showView(b.dataset.view)));
+$('#drawer-close').onclick = closeDrawer;
+$('#backdrop').onclick = closeDrawer;
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && drawerOpenKey) closeDrawer(); });
+
+$('#f-search').oninput = (e) => { state.filters.q = e.target.value; renderBoard(); };
+$('#f-kind').onchange = (e) => { state.filters.kind = e.target.value; renderBoard(); };
+$('#f-type').onchange = (e) => { state.filters.type = e.target.value; renderBoard(); };
+$('#f-gate').onchange = (e) => { state.filters.gate = e.target.value; renderBoard(); };
+
+$('#btn-new-issue').onclick = () => openNewIssue();
+$('#btn-play').onclick = () => { if (!drift) mountPlay(); drift.game.start(); };
+
+function openNewIssue() {
+  $('#drawer-key').textContent = 'Issue mới';
+  $('#drawer-title').textContent = 'Báo việc hoặc báo bug';
+  $('#drawer-body').innerHTML = `
+    <div class="field">
+      <label>Loại</label>
+      <select id="ni-type" style="width:100%;background:var(--surface);border:1px solid var(--line-2);padding:8px;border-radius:6px;">
+        <option value="feature">Tính năng</option>
+        <option value="bug">Bug</option>
+        <option value="chore">Việc phụ</option>
+      </select>
+    </div>
+    <div class="field"><label>Tiêu đề (≥ 8 ký tự)</label>
+      <input id="ni-title" style="width:100%;background:var(--surface);border:1px solid var(--line-2);padding:8px;border-radius:6px;" placeholder="Ví dụ: Nút chia sẻ không phản hồi trên Safari"></div>
+    <div class="field"><label>Chuyện gì xảy ra</label>
+      <textarea id="ni-body" rows="4" style="width:100%;background:var(--surface);border:1px solid var(--line-2);padding:8px;border-radius:6px;"></textarea></div>
+    <div class="field"><label>Nghiệm thu thế nào là xong</label>
+      <textarea id="ni-acc" rows="3" style="width:100%;background:var(--surface);border:1px solid var(--line-2);padding:8px;border-radius:6px;"></textarea></div>
+    <div class="row" style="gap:12px;">
+      <div class="field" style="flex:1;"><label>Cổng</label>
+        <select id="ni-gate" style="width:100%;background:var(--surface);border:1px solid var(--line-2);padding:8px;border-radius:6px;">
+          <option value="">—</option>${['P01', 'P02', 'P03', 'P04', 'P05', 'P06'].map((g) => `<option>${g}</option>`).join('')}
+        </select></div>
+      <div class="field" style="flex:1;"><label>Module</label>
+        <select id="ni-module" style="width:100%;background:var(--surface);border:1px solid var(--line-2);padding:8px;border-radius:6px;">
+          ${['M0', 'M1', 'M2', 'M3', 'M4', 'M5', 'M6', 'M7', 'M8', 'M9', 'M10', 'M11', 'M12'].map((m) => `<option>${m}</option>`).join('')}
+        </select></div>
+    </div>
+    ${state.me && state.me.kind === 'ai' ? `
+      <div class="field"><label>Mức tin cậy (bắt buộc với AI khi báo bug)</label>
+        <select id="ni-conf" style="width:100%;background:var(--surface);border:1px solid var(--line-2);padding:8px;border-radius:6px;">
+          <option value="">—</option><option value="low">low</option><option value="medium">medium</option><option value="high">high</option>
+        </select></div>
+      <div class="field"><label>Prompt đã dùng</label>
+        <input id="ni-prompt" style="width:100%;background:var(--surface);border:1px solid var(--line-2);padding:8px;border-radius:6px;" placeholder="prompts/....md"></div>` : ''}
+    <div class="row" style="justify-content:flex-end;gap:8px;border-top:1px solid var(--line);padding-top:16px;">
+      <button class="btn ghost" id="ni-cancel">Huỷ</button>
+      <button class="btn primary" id="ni-save">Tạo issue</button>
+    </div>`;
+
+  $('#ni-cancel').onclick = closeDrawer;
+  $('#ni-save').onclick = async () => {
+    const payload = {
+      type: $('#ni-type').value,
+      title: $('#ni-title').value,
+      body: $('#ni-body').value,
+      acceptance: $('#ni-acc').value,
+      gate: $('#ni-gate').value || null,
+      module: $('#ni-module').value,
+      ai_confidence: $('#ni-conf') ? ($('#ni-conf').value || null) : null,
+      prompt_ref: $('#ni-prompt') ? ($('#ni-prompt').value || null) : null,
+    };
+    try {
+      const created = await api('/api/issues', { method: 'POST', body: payload });
+      toast(`Đã tạo ${created.issue_key}`, 'good');
+      closeDrawer();
+      await refreshAll();
+    } catch (e) { toast(e.message, 'bad'); }
+  };
+
+  $('#backdrop').classList.add('open');
+  $('#drawer').classList.add('open');
+}
+
+/* ----------------------------------------------------------------- start */
+
+boot().catch((e) => {
+  console.error(e);
+  document.body.innerHTML = `<div style="padding:48px;font-family:ui-monospace,monospace;color:#fb7185;">
+    Không khởi động được portal: ${esc(e.message)}</div>`;
+});

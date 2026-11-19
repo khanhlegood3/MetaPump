@@ -1,0 +1,90 @@
+name: portal
+# Fitness function cho portal đóng góp mở. Đây là code chạy thật và cấp quyền
+# tạo nhánh/PR trên repo thật ⇒ phải tự chứng minh bằng test, không dựa vào review mắt.
+on:
+  pull_request:
+    paths: ['portal/**', 'docs/portal/**', 'docs/08-adr/ADR-0019*', 'scripts/check_portal_*.py', 'scripts/check_portal_ui.mjs', '.github/workflows/portal.yml']
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '22' }
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.11' }
+
+      - name: Node có node:sqlite?
+        run: |
+          node -e "require('node:sqlite'); console.log('node:sqlite OK')" \
+            || { echo "❌ Cần Node >= 22.5 (node:sqlite)"; exit 1; }
+
+      - name: Syntax toàn bộ mã portal
+        run: |
+          for f in portal/*.mjs portal/lib/*.mjs portal/public/*.js portal/public/games/*.mjs portal/test/*.mjs; do
+            node --check "$f" || exit 1
+          done
+          echo "OK"
+
+      - name: Test lõi (quyền, bàn giao, GitHub, store, server, game)
+        run: node --test "portal/test/*.test.mjs"
+
+      - name: Checklist cổng phải KHỚP tài liệu framework §4
+        run: python3 scripts/check_portal_gates.py
+
+      - name: Install jsdom (chỉ cần cho kiểm tra DOM thật)
+        run: npm install --no-save --no-audit --no-fund jsdom
+
+      - name: jsdom phải thật sự có mặt
+        # Nếu thiếu, script kiểm UI sẽ thoát 0 với nhãn SKIP ⇒ job xanh mà không
+        # kiểm gì. Khẳng định trước để nhánh bỏ qua không thể xảy ra trong CI.
+        run: node -e "console.log('jsdom:', require.resolve('jsdom').slice(0, 40))"
+
+      - name: Kiểm giao diện thật bằng jsdom
+        env: { PORTAL_UI_REQUIRE: '1' }
+        run: node scripts/check_portal_ui.mjs
+
+      - name: Không commit dữ liệu runtime
+        run: |
+          if git ls-files portal | grep -E '(data/|\.db$|\.db-wal$|\.db-shm$)'; then
+            echo "❌ Không được commit DB portal"; exit 1
+          fi
+          echo "OK"
+
+      - name: Không có token/secret trong mã portal
+        run: |
+          # Token GitHub phải đọc từ env, không bao giờ có giá trị literal trong mã.
+          # Bắt cả mẫu `ghp_`, `github_pat_`, và gán cứng trông giống token.
+          if grep -rnE --include='*.mjs' --include='*.js' --include='*.html' \
+               '(ghp_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,})' portal/ ; then
+            echo "❌ Có token literal trong portal/"; exit 1
+          fi
+          if grep -rnE 'GITHUB_TOKEN\s*[:=]\s*["'"'"'][^"'"'"']{8,}["'"'"']' portal/ ; then
+            echo "❌ Có GITHUB_TOKEN gán cứng"; exit 1
+          fi
+          echo "OK"
+
+      - name: Không dùng email thật trong seed/fixture
+        run: |
+          # Cùng luật với demo/docsend: test data phải dùng domain ví dụ.
+          # Chỉ quét mã nguồn — `portal/data/` (DB SQLite, đã gitignore) là binary.
+          if grep -rnoE --include='*.mjs' --include='*.js' --include='*.html' --include='*.css' \
+               '[a-z0-9._%+-]+@(gmail|yahoo|hotmail|outlook)\.[a-z]+' portal/ ; then
+            echo "❌ Dùng email thật trong portal (dùng example.org)"; exit 1
+          fi
+          echo "OK"
+
+      - name: Portal không có đường merge
+        run: |
+          # Bất biến thiết kế quan trọng nhất. Nếu ai thêm hàm merge vào adapter
+          # hoặc route merge thật, job này phải đỏ.
+          if grep -rnE 'export (async )?function merge|gh pr merge|pullRequestMerge|mergePullRequest' portal/lib portal/server.mjs ; then
+            echo "❌ Portal không được có khả năng merge PR"; exit 1
+          fi
+          echo "OK — không có hàm/route merge"

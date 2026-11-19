@@ -1,0 +1,337 @@
+#!/usr/bin/env node
+/**
+ * Kiểm giao diện portal thật bằng jsdom + server thật.
+ *
+ * Không mock DOM tay: chạy đúng `app.js` mà trình duyệt chạy, trên server thật,
+ * rồi bấm từng nút và so kết quả. Nếu một nút chết, hàm này fail.
+ *
+ * Chạy: npm i --no-save jsdom && node scripts/check_portal_ui.mjs
+ * CI không có jsdom ⇒ thoát 0 kèm cảnh báo SKIP (giống check_prototype.mjs).
+ */
+import { spawn } from 'node:child_process';
+import path from 'node:path';
+import fs from 'node:fs';
+import os from 'node:os';
+import { pathToFileURL } from 'node:url';
+
+const ROOT = path.resolve(import.meta.dirname, '..');
+
+let JSDOM, VirtualConsole;
+try {
+  ({ JSDOM, VirtualConsole } = await import('jsdom'));
+} catch {
+  // Trong CI, bỏ qua KHÔNG được coi là đạt: một job "xanh" vì không kiểm gì là
+  // kiểu test dối tệ nhất. Đặt PORTAL_UI_REQUIRE=1 để biến thiếu jsdom thành lỗi.
+  if (process.env.PORTAL_UI_REQUIRE === '1') {
+    console.error('❌ Thiếu jsdom nhưng PORTAL_UI_REQUIRE=1 — không được phép bỏ qua.');
+    process.exit(1);
+  }
+  console.log('⚠️  SKIP check_portal_ui — thiếu jsdom (npm i --no-save jsdom)');
+  process.exit(0);
+}
+
+const errors = [];
+const results = [];
+const ok = (name) => results.push({ ok: true, name });
+const bad = (name, why) => { results.push({ ok: false, name, why }); };
+
+function assert(cond, name, why = '') {
+  if (cond) ok(name); else bad(name, why);
+}
+
+/* ---------------------------------------------------------- start server */
+
+const port = 8791;
+const srv = spawn(process.execPath, ['portal/server.mjs'], {
+  cwd: ROOT,
+  env: { ...process.env, PORT: String(port), PORTAL_DB: ':memory:', PORTAL_GITHUB: 'simulate' },
+  stdio: ['ignore', 'pipe', 'pipe'],
+});
+const srvLog = [];
+srv.stdout.on('data', (d) => srvLog.push(String(d)));
+srv.stderr.on('data', (d) => srvLog.push(String(d)));
+
+const base = `http://127.0.0.1:${port}`;
+for (let i = 0; i < 60; i++) {
+  try {
+    const r = await fetch(base + '/api/meta');
+    if (r.ok) break;
+  } catch { /* chờ */ }
+  await new Promise((r) => setTimeout(r, 150));
+}
+
+const cleanup = () => { try { srv.kill('SIGTERM'); } catch { /* ignore */ } };
+process.on('exit', cleanup);
+
+/* --------------------------------------------------------------- jsdom */
+
+const vc = new VirtualConsole();
+vc.on('jsdomError', (e) => {
+  const m = String(e.message);
+  // jsdom không thực thi <script type="module"> (module links không được hỗ trợ).
+  // Đó là giới hạn của jsdom, không phải lỗi của trang — app.js được nạp thủ công bên dưới.
+  if (/Could not load link|module/.test(m)) return;
+  errors.push('jsdomError: ' + m);
+});
+vc.on('error', (...a) => errors.push('console.error: ' + a.join(' ')));
+
+const html = await (await fetch(base + '/')).text();
+
+const dom = new JSDOM(html, {
+  url: base + '/',
+  runScripts: 'dangerously',
+  resources: 'usable',
+  pretendToBeVisual: true,
+  virtualConsole: vc,
+});
+
+// jsdom không có canvas 2D: cấp stub đủ để renderer không nổ.
+const ctxStub = new Proxy({}, {
+  get: (t, k) => {
+    if (k === 'canvas') return { width: 1280, height: 720 };
+    if (k === 'createLinearGradient' || k === 'createRadialGradient') {
+      return () => ({ addColorStop() {} });
+    }
+    if (k === 'measureText') return () => ({ width: 10 });
+    return () => {};
+  },
+  set: () => true,
+});
+dom.window.HTMLCanvasElement.prototype.getContext = () => ctxStub;
+
+// fetch: jsdom window không có fetch ⇒ chuyển tiếp sang Node fetch kèm cookie.
+// Giữ tham chiếu tới fetch GỐC trước khi ghi đè, nếu không sẽ đệ quy vô hạn.
+const nodeFetch = globalThis.fetch.bind(globalThis);
+let cookieJar = '';
+dom.window.fetch = async (input, init = {}) => {
+  const url = typeof input === 'string' ? input : input.url;
+  const abs = url.startsWith('http') ? url : base + url;
+  const headers = { ...(init.headers || {}) };
+  if (cookieJar) headers.cookie = cookieJar;
+  const res = await nodeFetch(abs, { ...init, headers });
+  const sc = res.headers.get('set-cookie');
+  if (sc) cookieJar = sc.split(';')[0];
+  const text = await res.text();
+  return {
+    ok: res.ok, status: res.status,
+    headers: { get: (k) => res.headers.get(k) },
+    text: async () => text,
+    json: async () => JSON.parse(text),
+  };
+};
+dom.window.localStorage.clear();
+dom.window.Element.prototype.scrollIntoView = () => {};
+dom.window.scrollTo = () => {};
+
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const w = dom.window;
+const $ = (s) => w.document.querySelector(s);
+const $$ = (s) => [...w.document.querySelectorAll(s)];
+
+/**
+ * NẠP app.js THẬT vào jsdom.
+ *
+ * jsdom không chạy `<script type="module">`, nên nếu chỉ chờ thì mọi kiểm tra
+ * dưới đây sẽ "đạt" trên một trang trống — đúng kiểu test dối. Thay vào đó ta
+ * lấy CSS và các import qua HTTP thật (để kiểm luôn MIME + đường dẫn), rồi
+ * chạy app.js như module trong đúng window của jsdom.
+ */
+const css = await (await fetch(base + '/assets/app.css')).text();
+const style = w.document.createElement('style');
+style.textContent = css;
+w.document.head.appendChild(style);
+
+const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'portal-ui-'));
+for (const f of ['app.js', 'games/neon-drift.mjs', 'games/neon-drift.render.mjs']) {
+  const res = await fetch(`${base}/assets/${f}`);
+  if (!res.ok) throw new Error(`không tải được /assets/${f}: ${res.status}`);
+  const ct = res.headers.get('content-type') || '';
+  if (!/javascript/.test(ct)) throw new Error(`/assets/${f} trả MIME sai: ${ct}`);
+  fs.mkdirSync(path.join(tmpDir, path.dirname(f)), { recursive: true });
+  fs.writeFileSync(path.join(tmpDir, f), await res.text());
+}
+
+// app.js viết cho trình duyệt ⇒ cấp các global của jsdom trước khi import.
+globalThis.document = w.document;
+globalThis.window = w;
+// `navigator` trong Node 22 chỉ có getter ⇒ dùng defineProperty.
+Object.defineProperty(globalThis, 'navigator', { value: w.navigator, configurable: true });
+globalThis.localStorage = w.localStorage;
+globalThis.fetch = w.fetch;
+globalThis.requestAnimationFrame = w.requestAnimationFrame.bind(w);
+globalThis.cancelAnimationFrame = w.cancelAnimationFrame.bind(w);
+globalThis.MouseEvent = w.MouseEvent;
+globalThis.Event = w.Event;
+
+try {
+  await import(pathToFileURL(path.join(tmpDir, 'app.js')).href);
+} catch (e) {
+  bad('app.js nạp được', e.message);
+}
+
+// boot() gọi API ⇒ chờ KPI xuất hiện
+for (let i = 0; i < 120 && !$('#kpi-grid')?.children.length; i++) await wait(100);
+if (!$('#kpi-grid')?.children.length) {
+  bad('app.js boot xong', 'KPI rỗng sau 12s — xem lỗi console bên dưới');
+}
+
+/* ------------------------------------------------------------------ test */
+
+assert($('#mode-chip')?.textContent.includes('mô phỏng'), 'chip chế độ hiển thị "mô phỏng"', $('#mode-chip')?.textContent);
+assert($('#actor-select').options.length >= 5, 'chọn được ≥ 5 thành viên', String($('#actor-select').options.length));
+assert($('#kpi-grid').children.length === 4, 'có 4 thẻ KPI', String($('#kpi-grid').children.length));
+assert($('#gate-rail').children.length === 6, 'có 6 ô cổng', String($('#gate-rail').children.length));
+
+const kpiText = $('#kpi-grid').textContent;
+assert(/\d/.test(kpiText), 'KPI có số thật (không phải "…")', kpiText.slice(0, 40));
+assert(!kpiText.includes('NaN') && !kpiText.includes('undefined'), 'KPI không có NaN/undefined');
+
+// ---------- chuyển tab ----------
+for (const view of ['board', 'gates', 'play', 'access', 'overview']) {
+  const btn = $$('#tabs button').find((b) => b.dataset.view === view);
+  btn.dispatchEvent(new w.MouseEvent('click', { bubbles: true }));
+  await wait(120);
+  const sect = $(`#view-${view}`);
+  assert(sect && !sect.hidden, `tab "${view}" mở được`);
+}
+
+// ---------- board ----------
+$$('#tabs button').find((b) => b.dataset.view === 'board').dispatchEvent(new w.MouseEvent('click', { bubbles: true }));
+await wait(150);
+const cards = $$('#board .issue');
+assert(cards.length >= 8, 'board vẽ được thẻ issue', String(cards.length));
+assert($$('#board .issue[data-kind="ai"]').length >= 1, 'thẻ do AI tạo có đánh dấu riêng');
+
+// lọc theo "chỉ AI tạo"
+const fk = $('#f-kind');
+fk.value = 'ai';
+fk.dispatchEvent(new w.Event('change', { bubbles: true }));
+await wait(80);
+const aiOnly = $$('#board .issue');
+assert(aiOnly.length > 0 && aiOnly.every((c) => c.dataset.kind === 'ai'), 'lọc "chỉ AI tạo" đúng', String(aiOnly.length));
+fk.value = '';
+fk.dispatchEvent(new w.Event('change', { bubbles: true }));
+await wait(80);
+
+// tìm kiếm
+const fs_ = $('#f-search');
+fs_.value = 'watermark';
+fs_.dispatchEvent(new w.Event('input', { bubbles: true }));
+await wait(80);
+assert($$('#board .issue').length >= 1, 'tìm theo chữ ra kết quả');
+fs_.value = 'zzz-khong-ton-tai';
+fs_.dispatchEvent(new w.Event('input', { bubbles: true }));
+await wait(80);
+assert($$('#board .issue').length === 0, 'tìm không ra thì board trống (không hiện sai)');
+fs_.value = '';
+fs_.dispatchEvent(new w.Event('input', { bubbles: true }));
+await wait(80);
+
+// ---------- drawer: mở issue ----------
+cards[0]?.dispatchEvent(new w.MouseEvent('click', { bubbles: true }));
+for (let i = 0; i < 40 && !$('#drawer').classList.contains('open'); i++) await wait(60);
+assert($('#drawer').classList.contains('open'), 'bấm thẻ mở drawer');
+assert($('#drawer-title').textContent.length > 5, 'drawer có tiêu đề thật', $('#drawer-title').textContent);
+for (let i = 0; i < 40 && !$('#drawer-body .handoff-block'); i++) await wait(60);
+assert(!!$('#drawer-body .handoff-block'), 'drawer hiện gói bàn giao (tên nhánh + lệnh)');
+const branchTxt = $('#drawer-body .handoff-block pre')?.textContent || '';
+assert(/^(feat|fix|chore|refactor|docs|test|perf|ai)\/[a-z]+-\d+/.test(branchTxt), 'tên nhánh đúng quy ước', branchTxt);
+
+$('#drawer-close').dispatchEvent(new w.MouseEvent('click', { bubbles: true }));
+await wait(120);
+assert(!$('#drawer').classList.contains('open'), 'nút ✕ đóng drawer');
+
+// ---------- tạo issue (PO) ----------
+const poOpt = [...$('#actor-select').options].find((o) => o.textContent.includes('Project Owner'));
+$('#actor-select').value = poOpt.value;
+$('#actor-select').dispatchEvent(new w.Event('change', { bubbles: true }));
+await wait(400);
+
+const before = $$('#board .issue').length;
+$('#btn-new-issue').dispatchEvent(new w.MouseEvent('click', { bubbles: true }));
+await wait(120);
+assert(!!$('#ni-title'), 'nút "báo việc" mở form');
+$('#ni-title').value = 'Kiểm thử tự động: nút tạo issue từ jsdom';
+$('#ni-body').value = 'Tạo trong check_portal_ui.mjs';
+$('#ni-acc').value = 'Issue xuất hiện trên board sau khi tạo.';
+$('#ni-gate').value = 'P02';
+$('#ni-save').dispatchEvent(new w.MouseEvent('click', { bubbles: true }));
+await wait(700);
+assert(!$('#drawer').classList.contains('open'), 'lưu xong thì đóng form');
+const after = $$('#board .issue').length;
+assert(after === before + 1, 'issue mới xuất hiện trên board', `${before} → ${after}`);
+
+// ---------- đổi sang business: không được tạo issue ----------
+const bizOpt = [...$('#actor-select').options].find((o) => o.textContent.includes('Business'));
+$('#actor-select').value = bizOpt.value;
+$('#actor-select').dispatchEvent(new w.Event('change', { bubbles: true }));
+await wait(400);
+assert($('#btn-new-issue').disabled, 'business bị khoá nút tạo issue');
+assert($('#me-avatar').className.includes('avatar'), 'avatar cập nhật theo người');
+
+// ---------- gates ----------
+$$('#tabs button').find((b) => b.dataset.view === 'gates').dispatchEvent(new w.MouseEvent('click', { bubbles: true }));
+await wait(200);
+assert($$('#gate-list .gate-card').length === 6, 'vẽ 6 cổng');
+assert($$('#gate-list .check').length === 25, 'tổng 25 mục checklist (khớp tài liệu)', String($$('#gate-list .check').length));
+const head = $('#gate-list .gate-card-head');
+head.dispatchEvent(new w.MouseEvent('click', { bubbles: true }));
+await wait(80);
+assert(head.parentElement.classList.contains('open'), 'bấm đầu cổng mở danh sách mục');
+
+// business không thấy nút ký (hoặc nút bị disabled)
+const signBtn = $$('#gate-list [data-sign]')[0];
+assert(!signBtn || signBtn.disabled, 'business không ký được cổng');
+
+// PO: cổng đã đủ mục thì ký được
+const poOpt2 = [...$('#actor-select').options].find((o) => o.textContent.includes('Project Owner'));
+$('#actor-select').value = poOpt2.value;
+$('#actor-select').dispatchEvent(new w.Event('change', { bubbles: true }));
+await wait(400);
+$$('#tabs button').find((b) => b.dataset.view === 'gates').dispatchEvent(new w.MouseEvent('click', { bubbles: true }));
+await wait(200);
+$$('#gate-list .gate-card-head').forEach((h) => {
+  if (!h.parentElement.classList.contains('open')) h.dispatchEvent(new w.MouseEvent('click', { bubbles: true }));
+});
+await wait(120);
+const signable = $$('#gate-list .sign-block.ready [data-sign]');
+assert(signable.length === 0, 'không cổng nào đủ điều kiện ký (dữ liệu thật còn mục đỏ)', String(signable.length));
+
+// ---------- playground ----------
+$$('#tabs button').find((b) => b.dataset.view === 'play').dispatchEvent(new w.MouseEvent('click', { bubbles: true }));
+await wait(300);
+assert($$('#game-list .game-item').length === 6, 'playground liệt kê 6 game');
+assert($$('#game-list .game-item.playable').length === 1, 'đúng 1 game chơi được');
+$('#btn-play').dispatchEvent(new w.MouseEvent('click', { bubbles: true }));
+await wait(400);
+assert($('#hud-lives').textContent === '3', 'bắt đầu lại thì đủ 3 mạng', $('#hud-lives').textContent);
+assert(/\d+/.test($('#hud-score').textContent), 'HUD hiện điểm số');
+
+// ---------- access ----------
+$$('#tabs button').find((b) => b.dataset.view === 'access').dispatchEvent(new w.MouseEvent('click', { bubbles: true }));
+await wait(200);
+const rows = $$('#perm-matrix tbody tr');
+assert(rows.length >= 9, 'bảng phân quyền có ≥ 9 hàng', String(rows.length));
+const mergeRow = rows.find((r) => r.textContent.includes('Merge'));
+const cells = [...mergeRow.querySelectorAll('td.c')];
+assert(cells[cells.length - 1].textContent.includes('✓'), 'chỉ cột Owner có ✓ ở hàng Merge');
+assert(cells.slice(0, -1).every((c) => !c.textContent.includes('✓')), 'không vai trò nào khác có ✓ ở hàng Merge');
+
+/* -------------------------------------------------------------- report */
+
+if (errors.length) {
+  const filtered = errors.filter((e) => !/Not implemented: navigation|Could not parse CSS/.test(e));
+  if (filtered.length) bad('không có lỗi runtime trong console', filtered.slice(0, 4).join(' | '));
+  else ok('không có lỗi runtime trong console');
+} else ok('không có lỗi runtime trong console');
+
+const failed = results.filter((r) => !r.ok);
+for (const r of results) console.log(`${r.ok ? '  ✓' : '  ✗'} ${r.name}${r.ok ? '' : `  ← ${r.why}`}`);
+console.log(`\n${results.length - failed.length}/${results.length} kiểm tra UI đạt`);
+if (failed.length) {
+  console.log('\nlog server (200 dòng cuối):');
+  console.log(srvLog.join('').split('\n').slice(-40).join('\n'));
+}
+try { fs.rmSync(tmpDir, { recursive: true, force: true }); } catch { /* ignore */ }
+cleanup();
+process.exit(failed.length ? 1 : 0);
