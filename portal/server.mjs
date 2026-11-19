@@ -162,6 +162,11 @@ export async function createPortalServer({
     res.writeHead(204, { 'cache-control': 'public, max-age=86400' });
     res.end();
   });
+  // Chỉ phục vụ tên tệp phẳng trong public/, danh sách trắng theo đúng các tệp
+  // đang có. Không dùng `/:file` chung vì sẽ nuốt cả `/portal`.
+  for (const f of ['app.css', 'app.js', 'dossier.css', 'dossier.js']) {
+    route('GET', `/${f}`, (ctx) => serve(ctx, f));
+  }
   route('GET', '/assets/:file', (ctx) => {
     if (!/^[a-z0-9._-]+$/i.test(ctx.params.file)) throw new HttpError(404, 'not_found', 'Không tìm thấy');
     return serve(ctx, ctx.params.file);
@@ -621,6 +626,14 @@ export async function createPortalServer({
       'content-disposition': `inline; filename="${doc.filename}"`,
       'x-content-type-options': 'nosniff',
       'x-frame-options': 'SAMEORIGIN',
+      // CSP RIÊNG cho tệp PDF, ghi đè CSP của trang.
+      //
+      // BẪY ĐÃ MẮC: CSP toàn cục `default-src 'self'` bị trình duyệt áp lên
+      // CHÍNH tài liệu PDF khi nó được nhúng vào <iframe>. Khung xem PDF của
+      // Chrome cần plugin/`frame-src`; bị chặn nên chỉ hiện icon giấy trắng,
+      // người xem tưởng tài liệu hỏng. Tệp PDF là nội dung nhúng không có
+      // script — CSP nào cũng vô nghĩa ở đây, và để trống mới là ĐÚNG.
+      'content-security-policy': "default-src 'none'; object-src 'self'; plugin-types application/pdf",
     });
     res.end(buf);
   });
@@ -724,8 +737,19 @@ export async function createPortalServer({
     const url = new URL(req.url, 'http://localhost');
     const pathname = decodeURIComponent(url.pathname).replace(/\/+$/, '') || '/';
 
+    // CSP: giữ CHẶT script (không inline, không eval). Nới ĐÚNG MỘT chỗ là
+    // style, và nới vì lý do kỹ thuật không tránh được:
+    //   • `background-image` của watermark là data-URL dài sinh LÚC CHẠY từ mã
+    //     phiên ⇒ không thể có hash tĩnh, và CSP không cho hash áp lên thuộc
+    //     tính style.
+    //   • app.js/dossier.js đặt vị trí/thanh tiến độ bằng `.style` trực tiếp;
+    //     chuyển hết sang class tĩnh là việc lớn mà lợi ích an ninh ~0: script
+    //     vẫn bị chặn inline nên không ai chèn được style qua XSS.
+    // `frame-src` phải cho phép 'self' để khung xem PDF tải được.
     res.setHeader('content-security-policy',
-      "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'self'");
+      "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; "
+      + "img-src 'self' data:; frame-src 'self'; connect-src 'self'; "
+      + "base-uri 'none'; form-action 'self'; frame-ancestors 'self'");
     res.setHeader('referrer-policy', 'no-referrer');
     res.setHeader('x-content-type-options', 'nosniff');
 
