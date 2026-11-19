@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MetaPump · Portal đóng góp mở</title>
+<link rel="stylesheet" href="/assets/app.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23b8f24a'/><text x='16' y='23' font-size='19' font-family='monospace' font-weight='bold' text-anchor='middle' fill='%230a1405'>M</text></svg>">
+</head>
+<body>
+
+<header class="top">
+  <div class="shell">
+    <div class="brand">
+      <div class="brand-mark">M</div>
+      <div>
+        <div class="brand-name">MetaPump</div>
+        <div class="brand-sub">Portal đóng góp mở</div>
+      </div>
+    </div>
+
+    <nav class="tabs" id="tabs">
+      <button data-view="overview" aria-current="page">Tổng quan</button>
+      <button data-view="board">Việc &amp; Bug</button>
+      <button data-view="gates">Cổng chất lượng</button>
+      <button data-view="play">Playground</button>
+      <button data-view="access">Phân quyền</button>
+    </nav>
+
+    <div class="spacer"></div>
+
+    <span class="chip" id="mode-chip" title="Trạng thái kết nối GitHub">
+      <span class="dot"></span><span id="mode-text">…</span>
+    </span>
+
+    <div class="actor">
+      <select id="actor-select" aria-label="Chọn người dùng (demo)">
+        <option>Đang tải…</option>
+      </select>
+      <div class="avatar" id="me-avatar">?</div>
+    </div>
+  </div>
+</header>
+
+<main class="shell">
+
+  <!-- ===================================================== TỔNG QUAN -->
+  <section class="view" id="view-overview">
+    <div class="page-head">
+      <span class="eyebrow">Trạng thái chương trình · đọc thẳng từ repo</span>
+      <h1>Dự án đang ở đâu</h1>
+      <p>Mọi con số dưới đây lấy từ checklist của AI-Agile Framework
+        (<span class="mono">docs/00-framework</span>) và từ dữ liệu issue thật trong portal.
+        Không có số nào được nhập tay để trông đẹp hơn.</p>
+    </div>
+
+    <div class="kpi-grid" id="kpi-grid"></div>
+
+    <div class="card" style="margin-bottom:16px;">
+      <div class="card-h">
+        <div>
+          <span class="eyebrow">Sáu cổng · P01 → P06</span>
+          <h2 style="margin-top:4px;">Cổng nào đang chặn</h2>
+        </div>
+        <span class="tiny muted">Bấm một cổng để xem từng mục</span>
+      </div>
+      <div class="gate-rail" id="gate-rail"></div>
+    </div>
+
+    <div class="grid" style="grid-template-columns: 1.15fr .85fr;">
+      <div class="card">
+        <div class="card-h">
+          <h2>Đang chặn tiến độ</h2>
+          <span class="badge warn" id="blocked-count">…</span>
+        </div>
+        <div id="blockers"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-h">
+          <h2>Hoạt động gần đây</h2>
+          <span class="tiny muted">tự cập nhật</span>
+        </div>
+        <div class="feed" id="feed"></div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:16px;">
+      <div class="card-h">
+        <h2>Ai đang làm gì</h2>
+        <span class="tiny muted">người và AI được ghi như nhau</span>
+      </div>
+      <div id="who-does-what"></div>
+    </div>
+  </section>
+
+  <!-- ================================================== VIỆC & BUG -->
+  <section class="view" id="view-board" hidden>
+    <div class="page-head">
+      <span class="eyebrow">Backlog công khai</span>
+      <h1>Việc &amp; Bug</h1>
+      <p>Issue do người và AI tạo đều nằm ở đây, có nhãn riêng để người duyệt biết
+        cái nào do máy đề xuất. Mỗi issue tạo được nhánh GitHub và PR ngay từ thẻ của nó.</p>
+    </div>
+
+    <div class="filters">
+      <input id="f-search" type="search" placeholder="Tìm theo mã hoặc tiêu đề…" aria-label="Tìm issue">
+      <select id="f-kind" aria-label="Lọc theo nguồn tạo">
+        <option value="">Mọi nguồn</option>
+        <option value="ai">Chỉ AI tạo</option>
+        <option value="human">Chỉ người tạo</option>
+      </select>
+      <select id="f-type" aria-label="Lọc theo loại">
+        <option value="">Mọi loại</option>
+        <option value="feature">Tính năng</option>
+        <option value="bug">Bug</option>
+        <option value="chore">Việc phụ</option>
+      </select>
+      <select id="f-gate" aria-label="Lọc theo cổng"></select>
+      <div class="spacer"></div>
+      <button class="btn primary" id="btn-new-issue">+ Báo việc / báo bug</button>
+    </div>
+
+    <div class="board" id="board"></div>
+  </section>
+
+  <!-- ================================================ CỔNG CHẤT LƯỢNG -->
+  <section class="view" id="view-gates" hidden>
+    <div class="page-head">
+      <span class="eyebrow">AI-Agile Framework §4 · checklist có người chịu trách nhiệm</span>
+      <h1>Cổng chất lượng</h1>
+      <p>Đây là bản dịch trực tiếp của <span class="mono">docs/00-framework/ai-agile-adoption.md §4</span>
+        thành thứ bấm được. Một mục chỉ "đạt" khi có bằng chứng chạy được — không phải khi ai đó thấy ổn.
+        Project Owner là người duy nhất ký được cổng, và chỉ ký được khi mọi mục đều đạt.</p>
+    </div>
+    <div id="gate-list"></div>
+  </section>
+
+  <!-- ==================================================== PLAYGROUND -->
+  <section class="view" id="view-play" hidden>
+    <div class="page-head">
+      <span class="eyebrow">Playground · dùng để đo tiến độ, không phải sản phẩm</span>
+      <h1>Chơi thử</h1>
+      <p><b>Neon Drift</b> chạy engine thật: va chạm, điểm, combo, kết thúc lượt đều tính bằng code.
+        Năm game còn lại mới là khung — chúng cho biết cái gì <i>sẽ</i> được làm, không phải đã làm.
+        Phiên chơi được gửi về portal để tiến độ gắn với thứ bấm được.</p>
+    </div>
+
+    <div class="play-grid">
+      <div>
+        <canvas id="stage" width="1280" height="720" aria-label="Khu vực chơi Neon Drift"></canvas>
+        <div class="hud">
+          <div><div class="h">Điểm</div><div class="n" id="hud-score">0</div></div>
+          <div><div class="h">Shard</div><div class="n" id="hud-shards">0</div></div>
+          <div><div class="h">Mạng</div><div class="n" id="hud-lives">3</div></div>
+          <div><div class="h">Quãng</div><div class="n" id="hud-dist">0</div></div>
+          <div><div class="h">Kỷ lục phiên</div><div class="n" id="hud-best">0</div></div>
+          <div class="spacer"></div>
+          <button class="btn sm" id="btn-play">Chạy / Chạy lại</button>
+        </div>
+      </div>
+
+      <div class="card tight">
+        <div class="card-h" style="margin-bottom:10px;">
+          <h3>Danh mục game</h3>
+          <span class="badge info">1 / 6 chơi được</span>
+        </div>
+        <div class="game-list" id="game-list"></div>
+        <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--line);">
+          <div class="eyebrow" style="margin-bottom:6px;">Phiên chơi gần đây</div>
+          <div id="sessions" class="tiny muted">chưa có phiên nào</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================================================== PHÂN QUYỀN -->
+  <section class="view" id="view-access" hidden>
+    <div class="page-head">
+      <span class="eyebrow">Mô hình quyền · không có superuser ẩn</span>
+      <h1>Ai được làm gì</h1>
+      <p>Năm vai trò. Project Owner là chốt chặn cuối ở mọi đường đi, và chính Owner cũng bị
+        ràng buộc: không tự duyệt việc của mình, không merge khi CI chưa xanh.
+        AI Agent Dev làm được gần như dev, trừ ba việc: duyệt, ký cổng, merge.</p>
+    </div>
+    <div class="card" style="overflow-x:auto;">
+      <table class="matrix" id="perm-matrix"></table>
+    </div>
+
+    <div class="grid" style="grid-template-columns:1fr 1fr;margin-top:16px;">
+      <div class="card">
+        <h3 style="margin-bottom:8px;">Ba luật không thể lách</h3>
+        <div class="blocker"><div class="mark bad">1</div><div>
+          <div class="t">AI không bao giờ merge, không ký cổng</div>
+          <div class="d">Kiểm ở tầng hàm <span class="mono">can()</span>, không phải ẩn nút trên giao diện.
+            Gọi thẳng API cũng bị từ chối.</div></div></div>
+        <div class="blocker"><div class="mark bad">2</div><div>
+          <div class="t">Owner là tác giả ⇒ phải có người khác duyệt</div>
+          <div class="d">Nếu không, một tài khoản bị lộ là đủ để đưa code lạ vào main.</div></div></div>
+        <div class="blocker"><div class="mark bad">3</div><div>
+          <div class="t">Cổng chỉ ký được khi 100% mục đạt</div>
+          <div class="d">Không có "ký tạm". Mục chưa chạy được tính là chưa đạt.</div></div></div>
+      </div>
+      <div class="card">
+        <h3 style="margin-bottom:8px;">Điều portal cố tình <i>không</i> làm</h3>
+        <p class="small muted" style="margin-bottom:10px;">
+          Những giới hạn này là quyết định thiết kế, không phải thiếu sót:
+        </p>
+        <div class="blocker"><div class="mark warn">·</div><div>
+          <div class="t">Không merge PR</div>
+          <div class="d">Portal không có đủ ngữ cảnh (conflict, branch protection, required reviews).
+            Nó nói "đủ điều kiện chưa", người merge trên GitHub.</div></div></div>
+        <div class="blocker"><div class="mark warn">·</div><div>
+          <div class="t">Không lưu token GitHub</div>
+          <div class="d">Token nằm trong biến môi trường của server. Portal không có ô nhập token.</div></div></div>
+        <div class="blocker"><div class="mark warn">·</div><div>
+          <div class="t">Không phải nguồn sự thật thứ hai</div>
+          <div class="d">GitHub vẫn là nguồn chính (Nguyên tắc 04). Portal là lớp đọc và điều phối.</div></div></div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer class="foot">
+  <div class="shell">
+    <span class="mono">MetaPump · portal đóng góp mở</span>
+    <span>·</span>
+    <span>Chuẩn: <span class="mono">docs/00-framework/ai-agile-adoption.md</span></span>
+    <span>·</span>
+    <span id="foot-mode">…</span>
+    <div class="spacer"></div>
+    <span class="tiny">Demo đăng nhập: chọn người ở góc phải. Production dùng GitHub OAuth + kiểm tổ chức.</span>
+  </div>
+</footer>
+
+<div class="drawer-backdrop" id="backdrop"></div>
+<aside class="drawer" id="drawer" role="dialog" aria-modal="true" aria-labelledby="drawer-title">
+  <div class="drawer-head">
+    <div style="flex:1;min-width:0;">
+      <div class="eyebrow" id="drawer-key">—</div>
+      <h2 id="drawer-title" style="margin-top:4px;">—</h2>
+    </div>
+    <button class="x-btn" id="drawer-close" aria-label="Đóng">✕</button>
+  </div>
+  <div class="drawer-body" id="drawer-body"></div>
+</aside>
+
+<div class="toast-wrap" id="toasts"></div>
+
+<script type="module" src="/assets/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,338 @@
+/**
+ * Lưu trữ portal — SQLite (`node:sqlite`), cùng cách tiếp cận với demo/docsend.
+ *
+ * Bảng:
+ *   members · issues · issue_events · branches · gates · gate_items · signoffs · sessions
+ *
+ * Bất biến:
+ *   • `gate_items.pass` là nguồn sự thật duy nhất của "checklist đã đạt chưa"
+ *   • `signoffs` chỉ ghi khi `can({action:'gate.sign'})` trả ok — không bypass
+ *   • `issue_events` là log quan sát được cho business user (không phải audit bảo mật)
+ */
+import { DatabaseSync } from 'node:sqlite';
+import crypto from 'node:crypto';
+import fs from 'node:fs';
+import path from 'node:path';
+
+const DDL = `
+CREATE TABLE IF NOT EXISTS members (
+  member_id   TEXT PRIMARY KEY,
+  name        TEXT NOT NULL,
+  email       TEXT,
+  role        TEXT NOT NULL CHECK (role IN ('business','dev','ai_agent','maintainer','po')),
+  kind        TEXT NOT NULL CHECK (kind IN ('human','ai')),
+  agent_name  TEXT,
+  active      INTEGER NOT NULL DEFAULT 1,
+  created_at  TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS issues (
+  issue_key    TEXT PRIMARY KEY,
+  type         TEXT NOT NULL CHECK (type IN ('feature','bug','chore')),
+  title        TEXT NOT NULL,
+  body         TEXT NOT NULL DEFAULT '',
+  acceptance   TEXT NOT NULL DEFAULT '',
+  status       TEXT NOT NULL DEFAULT 'backlog',
+  module       TEXT,
+  gate         TEXT,
+  area         TEXT,
+  labels       TEXT NOT NULL DEFAULT '[]',
+  author_id    TEXT NOT NULL REFERENCES members(member_id),
+  author_kind  TEXT NOT NULL,
+  assignee_id  TEXT,
+  points       INTEGER,
+  ai_confidence TEXT,
+  prompt_ref   TEXT,
+  branch       TEXT,
+  pr_url       TEXT,
+  pr_number    INTEGER,
+  checks_green INTEGER NOT NULL DEFAULT 0,
+  reviewed_by  TEXT,
+  created_at   TEXT NOT NULL,
+  updated_at   TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS issues_status ON issues(status);
+CREATE INDEX IF NOT EXISTS issues_gate ON issues(gate);
+CREATE TABLE IF NOT EXISTS issue_events (
+  event_id    INTEGER PRIMARY KEY AUTOINCREMENT,
+  issue_key   TEXT NOT NULL REFERENCES issues(issue_key),
+  actor_id    TEXT NOT NULL,
+  actor_kind  TEXT NOT NULL,
+  action      TEXT NOT NULL,
+  from_status TEXT,
+  to_status   TEXT,
+  detail      TEXT NOT NULL DEFAULT '',
+  created_at  TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS branches (
+  branch_id   INTEGER PRIMARY KEY AUTOINCREMENT,
+  issue_key   TEXT NOT NULL REFERENCES issues(issue_key),
+  name        TEXT NOT NULL UNIQUE,
+  actor_id    TEXT NOT NULL,
+  actor_kind  TEXT NOT NULL,
+  mode        TEXT NOT NULL,
+  sha         TEXT,
+  url         TEXT,
+  created_at  TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS gate_items (
+  gate_id   TEXT NOT NULL,
+  item_id   TEXT NOT NULL,
+  pass      INTEGER,
+  evidence  TEXT,
+  checked_by TEXT,
+  checked_at TEXT,
+  PRIMARY KEY (gate_id, item_id)
+);
+CREATE TABLE IF NOT EXISTS signoffs (
+  signoff_id INTEGER PRIMARY KEY AUTOINCREMENT,
+  gate_id    TEXT NOT NULL,
+  actor_id   TEXT NOT NULL,
+  actor_kind TEXT NOT NULL,
+  note       TEXT NOT NULL DEFAULT '',
+  commit_ref TEXT,
+  created_at TEXT NOT NULL
+);
+CREATE UNIQUE INDEX IF NOT EXISTS signoffs_one_per_gate ON signoffs(gate_id);
+CREATE TABLE IF NOT EXISTS sessions (
+  token_hash TEXT PRIMARY KEY,
+  member_id  TEXT NOT NULL REFERENCES members(member_id),
+  created_at TEXT NOT NULL,
+  expires_at TEXT NOT NULL
+);
+`;
+
+const now = () => new Date().toISOString();
+const sha = (s) => crypto.createHash('sha256').update(String(s)).digest('hex');
+
+export function openPortal({ dbPath = ':memory:' } = {}) {
+  if (dbPath !== ':memory:') fs.mkdirSync(path.dirname(dbPath), { recursive: true });
+  const db = new DatabaseSync(dbPath);
+  db.exec('PRAGMA foreign_keys = ON;');
+  db.exec(DDL);
+  return new Portal(db);
+}
+
+export class Portal {
+  constructor(db) { this.db = db; }
+
+  close() { this.db.close(); }
+
+  /* ------------------------------------------------------------- members */
+
+  /**
+   * Thêm thành viên, idempotent theo (tên, vai trò, loại).
+   *
+   * Dùng `ON CONFLICT(member_id) DO NOTHING` chứ KHÔNG dùng `INSERT OR IGNORE`:
+   * `OR IGNORE` nuốt LUÔN lỗi CHECK, nên một vai trò không tồn tại được thêm
+   * vào mà không ai biết (trả về null thay vì ném). Chỉ bỏ qua đúng một loại
+   * xung đột — trùng khoá — thì lỗi dữ liệu thật mới nổi lên.
+   */
+  addMember({ name, email = null, role, kind, agentName = null }) {
+    const id = `mem_${sha(name + role + kind).slice(0, 10)}`;
+    this.db.prepare(
+      `INSERT INTO members (member_id, name, email, role, kind, agent_name, created_at)
+       VALUES (?,?,?,?,?,?,?)
+       ON CONFLICT(member_id) DO NOTHING`
+    ).run(id, name, email, role, kind, agentName, now());
+    return this.getMember(id);
+  }
+
+  getMember(id) {
+    const r = this.db.prepare('SELECT * FROM members WHERE member_id = ?').get(id);
+    return r ? toActor(r) : null;
+  }
+
+  members() {
+    return this.db.prepare('SELECT * FROM members ORDER BY role, name').all().map(toActor);
+  }
+
+  /* -------------------------------------------------------------- issues */
+
+  nextKey(prefix = 'MP') {
+    const rows = this.db.prepare(
+      "SELECT issue_key FROM issues WHERE issue_key LIKE ? ORDER BY length(issue_key) DESC, issue_key DESC LIMIT 1"
+    ).all(`${prefix}-%`);
+    const last = rows[0]?.issue_key;
+    const n = last ? Number(String(last).split('-')[1]) : 0;
+    return `${prefix}-${String(n + 1).padStart(4, '0')}`;
+  }
+
+  createIssue(data) {
+    const key = data.key || this.nextKey(data.prefix);
+    const ts = now();
+    this.db.prepare(
+      `INSERT INTO issues (issue_key, type, title, body, acceptance, status, module, gate, area, labels,
+        author_id, author_kind, assignee_id, points, ai_confidence, prompt_ref, created_at, updated_at)
+       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`
+    ).run(
+      key, data.type, data.title, data.body || '', data.acceptance || '',
+      data.status || 'backlog', data.module || null, data.gate || null, data.area || null,
+      JSON.stringify(data.labels || []), data.author_id, data.author_kind,
+      data.assignee_id || null, data.points ?? null, data.ai_confidence || null,
+      data.prompt_ref || null, ts, ts,
+    );
+    this.addEvent({ issueKey: key, actorId: data.author_id, actorKind: data.author_kind, action: 'issue.created', toStatus: data.status || 'backlog' });
+    return this.getIssue(key);
+  }
+
+  getIssue(key) {
+    const r = this.db.prepare('SELECT * FROM issues WHERE issue_key = ?').get(key);
+    if (!r) return null;
+    return shapeIssue(r);
+  }
+
+  listIssues({ status, gate, module, assignee, authorKind, type } = {}) {
+    const w = []; const a = [];
+    if (status) { w.push('status = ?'); a.push(status); }
+    if (gate) { w.push('gate = ?'); a.push(gate); }
+    if (module) { w.push('module = ?'); a.push(module); }
+    if (assignee) { w.push('assignee_id = ?'); a.push(assignee); }
+    if (authorKind) { w.push('author_kind = ?'); a.push(authorKind); }
+    if (type) { w.push('type = ?'); a.push(type); }
+    const sql = `SELECT * FROM issues ${w.length ? 'WHERE ' + w.join(' AND ') : ''} ORDER BY created_at DESC`;
+    return this.db.prepare(sql).all(...a).map(shapeIssue);
+  }
+
+  updateIssue(key, patch) {
+    const allowed = ['status', 'assignee_id', 'branch', 'pr_url', 'pr_number', 'checks_green', 'reviewed_by', 'title', 'body', 'acceptance', 'labels', 'points'];
+    const sets = []; const args = [];
+    for (const [k, v] of Object.entries(patch)) {
+      if (!allowed.includes(k)) continue;
+      sets.push(`${k} = ?`);
+      args.push(k === 'labels' ? JSON.stringify(v) : v);
+    }
+    if (!sets.length) return this.getIssue(key);
+    sets.push('updated_at = ?'); args.push(now(), key);
+    this.db.prepare(`UPDATE issues SET ${sets.join(', ')} WHERE issue_key = ?`).run(...args);
+    return this.getIssue(key);
+  }
+
+  addEvent({ issueKey, actorId, actorKind, action, fromStatus = null, toStatus = null, detail = '' }) {
+    this.db.prepare(
+      `INSERT INTO issue_events (issue_key, actor_id, actor_kind, action, from_status, to_status, detail, created_at)
+       VALUES (?,?,?,?,?,?,?,?)`
+    ).run(issueKey, actorId, actorKind, action, fromStatus, toStatus, detail, now());
+  }
+
+  events(issueKey) {
+    return this.db.prepare('SELECT * FROM issue_events WHERE issue_key = ? ORDER BY event_id').all(issueKey);
+  }
+
+  recentEvents(limit = 30) {
+    return this.db.prepare(
+      `SELECT e.*, i.title FROM issue_events e JOIN issues i ON i.issue_key = e.issue_key
+       ORDER BY e.event_id DESC LIMIT ?`
+    ).all(limit);
+  }
+
+  /* ------------------------------------------------------------ branches */
+
+  addBranch({ issueKey, name, actorId, actorKind, mode, sha: commitSha = null, url = null }) {
+    // Cùng lý do như addMember: chỉ bỏ qua trùng tên nhánh, không bỏ qua lỗi FK.
+    this.db.prepare(
+      `INSERT INTO branches (issue_key, name, actor_id, actor_kind, mode, sha, url, created_at)
+       VALUES (?,?,?,?,?,?,?,?)
+       ON CONFLICT(name) DO NOTHING`
+    ).run(issueKey, name, actorId, actorKind, mode, commitSha, url, now());
+    this.updateIssue(issueKey, { branch: name });
+    const b = this.db.prepare('SELECT * FROM branches WHERE name = ?').get(name);
+    return b || null;
+  }
+
+  branches(issueKey) {
+    return this.db.prepare('SELECT * FROM branches WHERE issue_key = ? ORDER BY branch_id').all(issueKey);
+  }
+
+  /* --------------------------------------------------------------- gates */
+
+  gateItem(gateId, itemId) {
+    return this.db.prepare('SELECT * FROM gate_items WHERE gate_id = ? AND item_id = ?').get(gateId, itemId) || null;
+  }
+
+  gateResults(gateId) {
+    return this.db.prepare('SELECT * FROM gate_items WHERE gate_id = ?').all(gateId)
+      .map((r) => ({ id: r.item_id, pass: r.pass === null ? null : !!r.pass, evidence: r.evidence, at: r.checked_at, by: r.checked_by }));
+  }
+
+  setGateItem({ gateId, itemId, pass, evidence = '', by }) {
+    this.db.prepare(
+      `INSERT INTO gate_items (gate_id, item_id, pass, evidence, checked_by, checked_at)
+       VALUES (?,?,?,?,?,?)
+       ON CONFLICT(gate_id, item_id) DO UPDATE SET pass = excluded.pass, evidence = excluded.evidence,
+         checked_by = excluded.checked_by, checked_at = excluded.checked_at`
+    ).run(gateId, itemId, pass === null ? null : (pass ? 1 : 0), evidence, by, now());
+    return this.gateItem(gateId, itemId);
+  }
+
+  /**
+   * Bản ghi ký của một cổng, đã chuẩn hoá sang dạng `gateStatus` cần.
+   *
+   * Trả `signedBy`/`signedAt` thay vì `actor_id`/`created_at` thô: nếu trả thô,
+   * mọi nơi gọi `gateStatus(gateId, results, signoff)` sẽ im lặng coi như CHƯA
+   * KÝ — một cổng đã ký hiện trên giao diện là chưa ký. Đây đúng là lỗi đã xảy
+   * ra và được test bắt.
+   */
+  signoff(gateId) {
+    const r = this.db.prepare('SELECT * FROM signoffs WHERE gate_id = ?').get(gateId);
+    return r ? toSignoff(r) : null;
+  }
+
+  signoffs() {
+    return this.db.prepare('SELECT * FROM signoffs ORDER BY created_at DESC').all();
+  }
+
+  /** Toàn bộ bản ghi ký, dạng chuẩn hoá — dùng cho dashboard. */
+  signoffsShaped() {
+    return this.signoffs().map(toSignoff);
+  }
+
+  addSignoff({ gateId, actorId, actorKind, note = '', commitRef = null }) {
+    this.db.prepare(
+      `INSERT INTO signoffs (gate_id, actor_id, actor_kind, note, commit_ref, created_at)
+       VALUES (?,?,?,?,?,?)`
+    ).run(gateId, actorId, actorKind, note, commitRef, now());
+    return this.signoff(gateId);
+  }
+
+  /* ------------------------------------------------------------ sessions */
+
+  createSession(memberId, ttlHours = 12) {
+    const token = crypto.randomBytes(24).toString('base64url');
+    const exp = new Date(Date.now() + ttlHours * 3600_000).toISOString();
+    this.db.prepare('INSERT INTO sessions (token_hash, member_id, created_at, expires_at) VALUES (?,?,?,?)')
+      .run(sha(token), memberId, now(), exp);
+    return { token, expires_at: exp };
+  }
+
+  sessionActor(token) {
+    if (!token) return null;
+    const row = this.db.prepare('SELECT * FROM sessions WHERE token_hash = ?').get(sha(token));
+    if (!row) return null;
+    if (new Date(row.expires_at) <= new Date()) return null;
+    return this.getMember(row.member_id);
+  }
+}
+
+/** Chuẩn hoá một dòng issue: `key` là alias ngắn của `issue_key` cho tầng lib. */
+function shapeIssue(r) {
+  return { ...r, key: r.issue_key, labels: safeJson(r.labels, []), checks_green: !!r.checks_green };
+}
+
+function toSignoff(r) {
+  return {
+    gate_id: r.gate_id,
+    signedBy: r.actor_id,
+    signedAt: r.created_at,
+    actorKind: r.actor_kind,
+    note: r.note,
+    commitRef: r.commit_ref,
+  };
+}
+
+function toActor(r) {
+  return { id: r.member_id, name: r.name, email: r.email, role: r.role, kind: r.kind, agent_name: r.agent_name, active: !!r.active };
+}
+
+function safeJson(s, fallback) {
+  try { return JSON.parse(s); } catch { return fallback; }
+}

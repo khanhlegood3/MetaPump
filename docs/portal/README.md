@@ -1,0 +1,232 @@
+# Portal đóng góp mở + Playground
+
+Cửa vào cho người đóng góp bên ngoài MetaPump: nộp việc, nhận việc, tạo nhánh, và theo dõi tiến độ **mà không cần đọc mã nguồn**.
+
+- Mã nguồn: [`portal/`](../../portal/)
+- Chạy: `node portal/server.mjs` → `http://localhost:8890`
+- Test: `node --test "portal/test/*.test.mjs"` → **168 test**
+- Kiểm giao diện thật: `node scripts/check_portal_ui.mjs` → **39 kiểm tra**
+- Kiểm khớp tài liệu: `python3 scripts/check_portal_gates.py`
+
+> **Đây là công cụ phát triển, không phải sản phẩm.** User đã chốt: MetaPump **không tự làm game**. Playground chỉ để đo tiến độ bằng thứ bấm được, và nó nằm tách khỏi phạm vi sản phẩm (M0–M11). Game duy nhất chơi được là Neon Drift — dùng làm mẫu tích hợp SDK.
+
+---
+
+## 1. Vì sao có portal này
+
+Framework AI-Agile ở [docs/00-framework](../00-framework/ai-agile-adoption.md) định nghĩa 6 cổng P01→P06 với checklist có người chịu trách nhiệm. Vấn đề: checklist đó nằm trong một tệp Markdown. Ba hệ quả:
+
+| Vấn đề | Portal giải quyết thế nào |
+|---|---|
+| Không ai biết cổng nào đang chặn, vì sao | Dashboard đọc thẳng từ checklist; mỗi mục đỏ là một câu "vì sao chưa xong" |
+| Nhà đầu tư / business user không đọc được tiến độ | Màn hình tổng quan + thanh tiến độ, không cần đọc code |
+| "Đã duyệt" là một câu nói, không phải bằng chứng | Ký cổng chỉ được khi 100% mục đạt; ghi tên + thời điểm |
+
+Portal **không** thay GitHub. Nguyên tắc 04 của framework: GitHub là nguồn duy nhất. Portal là lớp đọc + điều phối; mọi issue, nhánh, PR nó tạo ra đều là artifact thật trên GitHub.
+
+---
+
+## 2. Phân quyền: 5 vai trò, và một ràng buộc nằm ngoài vai trò
+
+| Vai trò | Là ai | Làm được | Không làm được |
+|---|---|---|---|
+| `po` — Project Owner | Người quyết cuối (user) | Tất cả, gồm ký cổng và merge | Tự duyệt PR của mình; merge khi CI đỏ; ký cổng thiếu mục |
+| `maintainer` | Người duyệt kỹ thuật | Duyệt PR của người khác, đánh dấu checklist | Merge, ký cổng |
+| `dev` | Lập trình viên | Tạo issue, tạo nhánh, mở PR | Duyệt, merge, ký cổng |
+| `ai_agent` — AI Agent Dev | Claude Code, agent khác | Như `dev`, và **phải** khai prompt + mức tin cậy | **Duyệt, merge, ký cổng, đóng issue — bất kể vai trò** |
+| `business` | Business analyst, đối tác | Đọc, theo dõi checklist, bình luận | Tạo issue, tạo nhánh, mọi thao tác ghi |
+
+**Điểm quan trọng nhất:** quyền thực tế = giao của **vai trò** và **bản chất chủ thể**. Một AI được cấp vai trò `maintainer` vẫn bị chặn ở tầng hàm, và lý do từ chối là `ai_cannot_review` — chỉ đúng chỗ chặn, không phải `role_denied`.
+
+Kiểm chứng: `portal/test/policy.test.mjs` (54 test) và `portal/test/server.test.mjs` — có một thành viên `AI Reviewer` mang vai trò `maintainer`, `kind: 'ai'`, để chứng minh luật này là thật chứ không phải ẩn nút.
+
+### Ba luật không thể lách
+
+| Luật | Kiểm ở đâu | Test |
+|---|---|---|
+| AI không merge / ký cổng / đóng issue | `can()` kiểm **trước** khi kiểm vai trò | `ai_cannot_*` |
+| Owner là tác giả ⇒ cần người khác duyệt trước khi merge | `pr.merge` + `reviewed_by_other` | `po_self_merge_needs_review` |
+| Cổng chỉ ký khi 100% mục đạt | `gate.sign` + `checklist_incomplete` | `checklist_incomplete` |
+
+---
+
+## 3. Vòng làm việc của một người đóng góp
+
+```
+Báo việc  →  Portal sinh mã (MP-xxxx)
+          →  Portal sinh gói bàn giao: tên nhánh + commit message + lệnh gh
+          →  Dev/AI tạo nhánh (thật hoặc mô phỏng)
+          →  Code, commit, push
+          →  Mở PR (draft) — AI tạo PR thì phải ghi prompt_ref
+          →  Maintainer duyệt
+          →  PO merge TRÊN GITHUB (portal không merge)
+          →  PO đóng issue trong portal
+```
+
+### Gói bàn giao
+
+Portal sinh sẵn, dev bấm copy rồi chạy:
+
+```bash
+git switch -c feat/mp-1004-watermark-dong-theo-phien-xem
+git add -A && git commit -m 'feat(m11): Watermark động theo phiên xem' -m 'Refs: MP-1004'
+git push -u origin feat/mp-1004-watermark-dong-theo-phien-xem
+gh pr create --repo lexuankhanh1612/MetaPump --base main --head feat/mp-1004-... --body-file /tmp/pr-mp-1004.md
+```
+
+Quy ước tên nhánh: `<type>/<mã-issue-thường>-<slug>`. Issue do AI làm dùng tiền tố `ai/` để người duyệt thấy ngay. **Server kiểm lại** rằng tên nhánh chứa mã issue trước khi tạo — không thể sinh nhánh lạc.
+
+Slug cắt theo **ranh giới từ** (không cắt giữa từ), bỏ dấu tiếng Việt đúng (`Đặng` → `Dang`, không phải `dang`).
+
+### Definition of Ready — kiểm bằng máy, không bằng cảm giác
+
+Trước khi tạo nhánh, server bắt buộc issue phải có: mã, tiêu đề ≥ 8 ký tự, `gate`, `module`, tiêu chí nghiệm thu, và (nếu AI tạo) `prompt_ref`. Thiếu ⇒ HTTP 409 kèm danh sách thiếu.
+
+---
+
+## 4. Kết nối GitHub: mô phỏng mặc định, thật khi bật rõ ràng
+
+| Biến môi trường | Kết quả |
+|---|---|
+| *(không có gì)* | **Mô phỏng.** API trả cùng hình dạng dữ liệu, DB ghi lại, UI không đổi |
+| `GITHUB_TOKEN=...` (chỉ có token) | **Vẫn mô phỏng.** |
+| `GITHUB_TOKEN=...` + `PORTAL_GITHUB=live` | Gọi GitHub thật: tạo nhánh, mở PR **draft** |
+
+Đây là quyết định có chủ ý: một biến môi trường tình cờ có token **không đủ** để cấp quyền ghi ra ngoài. Phải bật bằng một cờ riêng. Quên ⇒ không có gì bị ghi nhầm.
+
+- Token **chỉ** đọc từ `process.env`, **không** nhận từ request, **không** trả về client, **không** ghi DB.
+- Portal **không có** ô nhập token. Không có route nào merge PR.
+- PR luôn tạo ở dạng `draft: true`.
+
+Kiểm chứng: `portal/test/github.test.mjs` (18 test) dùng `fetchImpl` giả — **không test nào chạm mạng**.
+
+---
+
+## 5. Cổng chất lượng: bản sao cơ học của tài liệu
+
+`portal/lib/gates.mjs` chứa đúng 25 mục của [docs/00-framework §4](../00-framework/ai-agile-adoption.md), nguyên văn.
+
+`scripts/check_portal_gates.py` đọc **cả hai bên** và fail nếu lệch một chữ, sai số mục, sai owner, hay sai SLA. Đây là cách duy nhất để "hiến pháp" không bị sản phẩm bỏ lại phía sau.
+
+| Cổng | Tên | Người chịu (theo tài liệu) | Số mục |
+|---|---|---|---:|
+| P01 | Requirement sign-off | Product Owner | 5 |
+| P02 | UX sign-off | PO + Lead Designer | 5 |
+| P03 | API + Data model sign-off | Tech Lead + Architect | 5 |
+| P04 | Backend PR approval | Dev Lead | 4 |
+| P05 | Architecture review board | Principal Architect + Security Lead | 3 |
+| P06 | Go-live approval | Release Manager + PO | 3 |
+
+Ba trạng thái mỗi mục — phân biệt được **"chưa chạy"** và **"chạy và hỏng"**:
+
+| Trạng thái | Nghĩa | Màu |
+|---|---|---|
+| `pass: true` | Có bằng chứng chạy được | xanh |
+| `pass: false` | Chạy và hỏng | đỏ |
+| `pass: null` | **Chưa ai chạy** | viền đứt |
+
+Mục `null` **không** được tính là đạt. Đây là chỗ dễ tự lừa nhất.
+
+---
+
+## 6. Playground
+
+6 game lấy từ [metapump.vercel.app](https://metapump.vercel.app/). Chỉ **Neon Drift** (Linh Games, v1.5.0) có engine thật; 5 game còn lại là khung, hiện rõ nhãn "khung".
+
+| Thành phần | Tệp | Vì sao tách |
+|---|---|---|
+| Engine (luật chơi) | `public/games/neon-drift.mjs` | Thuần, không DOM ⇒ `node --test` chạy được 24 test |
+| Renderer (canvas) | `public/games/neon-drift.render.mjs` | Cần canvas ⇒ chỉ chạy trong trình duyệt |
+| SDK | xem §6.2 | Để studio khác thêm game |
+
+Engine có: 5 làn, tốc độ tăng có trần, 3 mạng, combo ×1–×5, shard, PRNG có hạt giống (tất định), `dt` bị kẹp để tab chuyển nền không nhảy cóc, vật thể ra khỏi màn hình bị dọn.
+
+### 6.1 Vì sao tách engine khỏi renderer
+
+Nếu viết chung, cách duy nhất để kiểm "game có chạy thật không" là mở trình duyệt và nhìn. Tách ra thì `node --test` khẳng định được: va chạm trừ đúng 1 mạng, hết mạng thì dừng, cùng seed cho cùng kết quả, điểm không âm.
+
+Test UI (`scripts/check_portal_ui.mjs`) chỉ kiểm phần renderer không nổ và HUD cập nhật — nó không thể kiểm "chơi có vui".
+
+### 6.2 Hợp đồng SDK cho studio khác
+
+Một game mới cần đúng ba thứ:
+
+```js
+// 1. engine: hàm thuần, không DOM
+export function createGame({ seed }) {
+  return { state, start, step, steer, drainEvents };
+}
+// state.phase ∈ 'ready' | 'playing' | 'dead'
+// step(dt) tính bằng giây
+// drainEvents() trả VÀ xoá mảng sự kiện
+
+// 2. renderer: nhận canvas, không tự quyết luật
+export function mount({ canvas, game, onEvent, onFrame }) {
+  return { start, stop, destroy };
+}
+
+// 3. đăng ký trong portal/public/app.js → GAMES[]
+```
+
+Sự kiện chuẩn: `run.start`, `steer`, `crash`, `shard`, `pass`, `combo.reset`, `run.end`. `run.end` mang `{score, shards, distance}` — đó là thứ portal ghi vào tiến độ.
+
+---
+
+## 7. Chạy & kiểm
+
+```bash
+# chạy (mặc định cổng 8890, DB ở portal/data/portal.db)
+node portal/server.mjs
+
+# dữ liệu sạch
+PORTAL_FRESH=1 node portal/server.mjs
+
+# toàn bộ test lõi
+node --test "portal/test/*.test.mjs"
+
+# kiểm giao diện thật bằng jsdom (cần: npm i --no-save jsdom)
+node scripts/check_portal_ui.mjs
+
+# kiểm checklist khớp tài liệu
+python3 scripts/check_portal_gates.py
+
+# bật GitHub thật
+GITHUB_TOKEN=... PORTAL_GITHUB=live node portal/server.mjs
+```
+
+| Bộ kiểm | Số lượng | Kiểm cái gì |
+|---|---:|---|
+| `portal/test/policy.test.mjs` | 54 | Quyền: từng vai trò, từng luật chặn |
+| `portal/test/handoff.test.mjs` | 30 | Tên nhánh, commit, PR body, lệnh `gh`, DoR |
+| `portal/test/github.test.mjs` | 18 | Adapter, mô phỏng vs thật, token không rò |
+| `portal/test/store.test.mjs` | 26 | Bất biến dữ liệu, token chỉ lưu hash, FK |
+| `portal/test/server.test.mjs` | 46 | HTTP thật: mọi đường từ chối + đường thành công |
+| `portal/test/game.test.mjs` | 24 | Luật chơi, tất định, không rò rỉ |
+| `scripts/check_portal_ui.mjs` | 39 | Bấm từng nút trên DOM thật |
+| `scripts/check_portal_gates.py` | 25 mục | Checklist ↔ tài liệu |
+
+---
+
+## 8. Giới hạn đã biết
+
+Ghi rõ để không ai tưởng portal đã production-ready:
+
+| Giới hạn | Hệ quả | Đường sửa |
+|---|---|---|
+| Đăng nhập là chọn thành viên (demo) | Ai vào được URL cũng chọn được vai trò `po` | GitHub OAuth + kiểm thành viên tổ chức + bỏ route `/api/login` |
+| Portal không merge PR | Người vẫn phải bấm merge trên GitHub | Cố ý — xem ADR-0019 §5 |
+| DB là SQLite một tệp | Không chạy nhiều instance | Postgres, hoặc giữ 1 instance |
+| Playground không ghi telemetry lên server | Phiên chơi chỉ nằm trong bộ nhớ trình duyệt | Thêm endpoint + bảng `play_sessions` |
+| 5 game còn lại chỉ là khung | Không chơi được | Việc mới, cần ID riêng |
+| Không có thông báo email/Slack | Người dùng phải tự mở portal xem | Việc mới |
+
+---
+
+## 9. Truy vết
+
+| Hạng mục | ID |
+|---|---|
+| Quyết định không fork | [ADR-0019](../08-adr/ADR-0019-portal-khong-fork.md) |
+| Chuẩn checklist, gate, DoR/DoD | [docs/00-framework §4–§5](../00-framework/ai-agile-adoption.md) |
+| Chính sách license | [ADR-0016](../08-adr/ADR-0016-license-compliance.md) |
+| Module trong kiến trúc | M12 (portal), M3 (playground) |

@@ -39,11 +39,13 @@ Tài liệu là **living docs**: mỗi gate là một PR, mỗi quyết định 
 
 **Demo chạy thật (M11)**: [`demo/docsend/`](demo/docsend/README.md) — hồ sơ dự án kiểu DocSend: upload PDF, duyệt, link `public`/`email`/`private`, watermark theo phiên, kill switch, truy vết nguồn rò rỉ. **Zero-dependency**, 51 test.
 
+**Portal đóng góp mở + Playground**: [`docs/portal/`](docs/portal/README.md) · [`portal/`](portal/) — cửa cho dev ngoài, AI agent và đối tác nộp/nhận việc. 5 vai trò, **Project Owner là chốt chặn cuối ở mọi đường đi**, AI **không bao giờ** duyệt/ký/merge (kiểm ở tầng hàm, không phải ẩn nút). Checklist 6 cổng đọc thẳng từ framework §4 và được CI đối chiếu từng chữ. Playground chỉ để đo tiến độ — **không phải sản phẩm**. Zero-dependency, 168 test + 39 kiểm tra DOM thật.
+
 **Tài liệu gọi vốn**: [`docs/11-whitepaper/whitepaper-vi.md`](docs/11-whitepaper/whitepaper-vi.md) — white paper có 5W1H, SWOT/TOWS, kinh tế đơn vị, và mục *"điều chúng tôi KHÔNG hứa"*.
 
 **Tài liệu open-source**: [`docs/10-opensource/`](docs/10-opensource/README.md) — audit 23 repo (stars/license/archived thật từ GitHub API), quyết định dùng/đọc/không-dùng. Kèm [`scripts/audit-opensource.sh`](scripts/audit-opensource.sh) để kiểm lại mỗi quý.
 
-Phụ lục bắt buộc cho Solana: [`docs/05-contracts/`](docs/05-contracts/) (kiến trúc program, PDA graph, tokenomics, threat model on-chain), [`docs/09-tokenomics/`](docs/09-tokenomics/) (thiết kế chống bot/xả) và [`docs/08-adr/`](docs/08-adr/) (**18 ADR** nền tảng).
+Phụ lục bắt buộc cho Solana: [`docs/05-contracts/`](docs/05-contracts/) (kiến trúc program, PDA graph, tokenomics, threat model on-chain), [`docs/09-tokenomics/`](docs/09-tokenomics/) (thiết kế chống bot/xả) và [`docs/08-adr/`](docs/08-adr/) (**19 ADR** nền tảng).
 
 **Bảng ký gate (HITL — bắt buộc trước khi coi phase là xong):** [`docs/gates/`](docs/gates/README.md) · [P01](docs/gates/P01-signoff.md) · [P02](docs/gates/P02-signoff.md) · [P03](docs/gates/P03-signoff.md) · [P04](docs/gates/P04-signoff.md) · [P05](docs/gates/P05-signoff.md) · [P06](docs/gates/P06-signoff.md)
 
@@ -95,13 +97,16 @@ docs/                     Living documentation (nguồn sự thật duy nhất)
   05-contracts/           Solana design: program map, tokenomics, account layouts
   06-nfr/                 P05 — NFR, WAF gap report, STRIDE threat model
   07-delivery/            P06 — roadmap, CI/CD, observability, runbook, test strategy
-  08-adr/                 Architecture Decision Records (ADR-0001 … ADR-0018)
+  08-adr/                 Architecture Decision Records (ADR-0001 … ADR-0019)
   09-tokenomics/          Thiết kế chống bot / chống xả (anti-abuse design)
   10-architecture/        **C4 model L1–L4**, deploy view, dynamic views
   10-opensource/          Audit open-source: dùng gì, đọc gì, không đụng gì
   11-whitepaper/          **White paper gọi vốn**: 5W1H, SWOT/TOWS, kinh tế đơn vị
   gates/                  HITL sign-off P01 … P06 (file để người ký, AI không tự ký)
+  portal/                 Portal đóng góp mở: quyền, cổng Owner, tích hợp GitHub
 prototype/                P02 clickable prototype (static, no build step)
+portal/                   Portal + playground (zero-dep Node, SQLite)
+demo/docsend/             Demo M11 chạy thật (zero-dep Node, 51 test)
 programs/                 Anchor workspace (spec-only; code bắt đầu sprint S6)
 sim/                      Mô phỏng tokenomics + differential test (khoá tham số curve)
 scripts/                  Fitness-function checks (links, BDD, ADR, gates, traceability)
