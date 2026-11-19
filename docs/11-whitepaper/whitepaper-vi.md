@@ -7,7 +7,8 @@
 ---
 
 > ### Một câu
-> **MetaPump là nền tảng đầu tiên định giá và tài trợ game ở cấp độ phiên bản.**
+> **MetaPump là Bệ phóng Vốn đồng bộ theo phiên bản Game đầu tiên trên Thế giới**
+> (tài trợ game phát triển thật ở cấp độ phiên bản).
 > Người chơi chấm điểm từng bản cập nhật, cộng đồng tài trợ từng bản cập nhật, và tiền chỉ được giải ngân
 > khi bản cập nhật đó chứng minh được chất lượng bằng giờ chơi thật.
 
