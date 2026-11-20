@@ -49,6 +49,15 @@ export const DOCUMENTS = [
     filename: 'metapump-whitepaper-vi.pdf',
     mime: 'application/pdf',
   },
+  {
+    doc_id: 'doc_pitch_deck',
+    title: 'MetaPump — Investor Pitch Deck',
+    subtitle: 'Lộ trình gọi vốn đa vòng · Pre-Seed $1M',
+    kind: 'pitch_deck',
+    version: 'v1.5 · tháng 11/2026',
+    filename: 'MetaPump-Pitch-Deck.pdf',
+    mime: 'application/pdf',
+  },
 ];
 
 /* ------------------------------------------------------ token / mật khẩu */
