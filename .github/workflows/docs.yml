@@ -60,6 +60,16 @@ jobs:
       - name: ADR referenced from elsewhere
         run: python3 scripts/check_adr_refs.py
 
+      # Pitch deck từng hứa "hòa vốn Q4 Năm 1", "$72.0M Năm 4" và
+      # "176/176 Anchor tests PASS" — cả ba không có nguồn, hai cái sau trái
+      # với whitepaper. Script này khoá cả 5 sửa bắt buộc và 5 chuỗi cấm.
+      # Bỏ qua phần kiểm PDF khi thiếu pdfplumber, nhưng phần kiểm nguồn thì
+      # không — chuỗi cấm không thể tái nhập qua bất kỳ đường nào.
+      - name: Pitch deck khớp whitepaper
+        run: |
+          pip install --quiet pdfplumber
+          python3 scripts/check_pitch_deck.py
+
       - name: Gate signoff files complete
         run: python3 scripts/check_gates.py
 
