@@ -45,7 +45,7 @@ export const DOCUMENTS = [
     title: 'MetaPump — White Paper',
     subtitle: 'Phiên bản game là đơn vị của tài sản',
     kind: 'whitepaper',
-    version: 'v1.4 · tháng 11/2026',
+    version: 'v1.5 · tháng 11/2026',
     filename: 'metapump-whitepaper-vi.pdf',
     mime: 'application/pdf',
   },
