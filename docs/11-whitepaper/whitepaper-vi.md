@@ -1297,5 +1297,5 @@ Người đọc phải tự đánh giá và tham vấn chuyên gia tài chính, 
 
 ---
 
-*MetaPump White Paper v1.0 · 2026-11 · soạn theo AI-Agile-Framework*
+*MetaPump White Paper v1.4 · 2026-11 · soạn theo AI-Agile-Framework*
 *Repo nguồn: [github.com/lexuankhanh1612/MetaPump](https://github.com/lexuankhanh1612/MetaPump)*

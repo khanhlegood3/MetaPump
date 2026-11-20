@@ -47,6 +47,19 @@ SRC = ROOT / "docs/11-whitepaper/whitepaper-vi.md"
 # và người mở portal không có quyền đọc filesystem của server.
 OUT = ROOT / "portal/content/metapump-whitepaper-vi.pdf"
 
+
+def read_version(md: str) -> str:
+    """Đọc số phiên bản TỪ chính markdown, không hardcode.
+
+    Vì sao: bản build trước ghi cứng `v1.0` ở bìa, header, footer và metadata
+    trong khi nội dung đã là v1.4 — PDF nói hai điều khác nhau về chính nó.
+    Đọc từ nguồn thì không bao giờ lệch lại.
+    """
+    m = re.search(r"\*\*Tài liệu gọi vốn · (v[\d.]+) ·", md)
+    return m.group(1) if m else "v?"
+
+VERSION = "v?"  # gán trong main() bằng read_version()
+
 FONT_DIR = Path("/usr/share/fonts/truetype/dejavu")
 FONT_REG = FONT_DIR / "DejaVuSans.ttf"
 FONT_BOLD = FONT_DIR / "DejaVuSans-Bold.ttf"
@@ -184,7 +197,7 @@ def make_page_decoration(footer_text: str):
         if doc.page > 1:
             canvas.setFont("DejaVu", 7.2)
             canvas.setFillColor(MUTED)
-            canvas.drawString(18 * mm, h - 12 * mm, "MetaPump · White Paper v1.0")
+            canvas.drawString(18 * mm, h - 12 * mm, f"MetaPump · White Paper {VERSION}")
             canvas.drawRightString(w - 18 * mm, h - 12 * mm, "Tài liệu có kiểm soát")
             canvas.setStrokeColor(RULE)
             canvas.setLineWidth(0.4)
@@ -230,7 +243,7 @@ def cover_page(canvas, doc):
     canvas.setFillColor(colors.HexColor("#e8eef9"))
     canvas.setFont("DejaVu", 10)
     for i, line in enumerate([
-        "Tài liệu gọi vốn · v1.0 · tháng 11/2026",
+        f"Tài liệu gọi vốn · {VERSION} · tháng 11/2026",
         "MetaPump — nền tảng phân phối game web",
     ]):
         canvas.drawString(22 * mm, h - 106 * mm - i * 6 * mm, line)
@@ -469,17 +482,22 @@ def main() -> int:
 
     st = build_styles()
     md = SRC.read_text(encoding="utf-8")
+
+    global VERSION
+    VERSION = read_version(md)
+    print(f"   Phiên bản đọc từ markdown: {VERSION}")
+
     # Bỏ khối "Mục lục" dạng link — PDF có bookmark thật, mục lục chữ chỉ gây nhiễu
     md = re.sub(r"## Mục lục\n(?:.*\n)*?(?=---)", "", md, count=1)
     story, replaced = md_to_flowables(md, st)
 
     OUT.parent.mkdir(parents=True, exist_ok=True)
 
-    footer = "MetaPump · White Paper v1.0 · tài liệu có kiểm soát · mỗi lượt xem có mã riêng"
+    footer = f"MetaPump · White Paper {VERSION} · tài liệu có kiểm soát · mỗi lượt xem có mã riêng"
     doc = BaseDocTemplate(
         str(OUT), pagesize=A4,
         leftMargin=18 * mm, rightMargin=18 * mm, topMargin=20 * mm, bottomMargin=20 * mm,
-        title="MetaPump — White Paper v1.0", author="MetaPump",
+        title=f"MetaPump — White Paper {VERSION}", author="MetaPump",
         subject="Tài liệu gọi vốn · phiên bản game là đơn vị của tài sản",
         creator="scripts/build_whitepaper_pdf.py",
     )
