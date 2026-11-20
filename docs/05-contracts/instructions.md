@@ -248,7 +248,10 @@ exit_fee_bps =
 
 **Lỗi:** `E_NOT_GRADUATABLE`, `E_ALREADY_GRADUATED`, `E_TOO_EARLY_TO_GRADUATE`.
 
-**CU:** ~140k (3 CPI).
+**CU:** ~140k (thực thi) · **~220k là cận trên DENOMINATOR khi CPI sang CPMM bên ngoài**
+(Meteora DAMM v2 / Raydium tạo pool + khoá LP NFT do chương trình **khác** tiêu, cộng dồn trong cùng
+transaction). Hai con số không mâu thuẫn — chúng là hai đại lượng khác nhau, cùng phải nằm dưới trần
+`1.400.000 CU` mỗi transaction.
 
 > **Vì sao KHÔNG được dùng `lp_sol = proceeds * liquidity_bps/10000`:**
 > công thức đó làm **rơi giá 74%** ngay khi mở pool. Kiểm bằng số: với tham số mặc

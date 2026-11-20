@@ -77,6 +77,31 @@ class Curve:
         s_lp = self.total_supply * self.liquidity_bps / 10_000
         return s_lp * y_end / x_end
 
+    def sol_out_after_graduation(self, dtokens: float) -> float:
+        """SOL nhận được khi BÁN vào pool DEX sau graduation (net sau phí trade).
+
+        VÌ SAO KHÔNG dùng `sol_out(tk, curve_supply)`:
+        công thức đó giả định curve vault còn `virtual_sol + proceeds` = 136,11 SOL
+        để trả. Nhưng ở trạng thái `Graduated`, vault = 0 SOL: toàn bộ proceeds đã
+        chia cho pool (LP), treasury (fee) và escrow. Escrow bị khoá theo milestone
+        và KHÔNG phải nguồn thanh khoản cho người bán. Vậy đó là phép đo trên một
+        trạng thái không thể tới.
+
+        Đo đúng: bán vào pool mà `graduate` đã tạo
+            pool = S_LP token + lp_sol SOL, tích k_pool = S_LP · lp_sol
+        """
+        lp = self.lp_sol_for_graduation(self.curve_supply)
+        s_lp = self.total_supply * self.liquidity_bps / 10_000
+        k_pool = s_lp * lp
+        gross = lp - k_pool / (s_lp + dtokens)
+        return gross * (1 - self.trade_fee_bps / 10_000)
+
+    def mark_to_market_at_graduation(self, dtokens: float) -> float:
+        """Giá trị ĐÁNH DẤU tại giá tốt nghiệp — không bán được hết ở giá này."""
+        x_end = self.virtual_tokens - self.curve_supply
+        y_end = self.virtual_sol + self.graduation_real_sol
+        return dtokens * y_end / x_end
+
     def tokens_out(self, dsol: float, sold: float) -> float:
         r = self.real_sol(sold)
         return (self.virtual_tokens - sold) - self.k / (self.virtual_sol + r + dsol)
@@ -190,9 +215,14 @@ def main() -> int:
     net_bot = back * (1 - c.early_exit_fee_bps / 10_000) * (1 - c.trade_fee_bps / 10_000)
     check("S1 bot bán ngay lỗ > 5%", net_bot < 0.95, f"net = {net_bot:.4f} SOL ({(net_bot-1)*100:+.2f}%)")
 
-    # S2 holder to graduation
-    val = c.sol_out(tk, c.curve_supply) if c.curve_supply + tk < c.virtual_tokens else 0
-    check("S2 giữ tới graduation lãi > 200%", val > 3.0, f"1 SOL → {val:.3f} SOL ({(val-1)*100:+.0f}%)")
+    # S2 holder to graduation — ĐO TRÊN POOL DEX (phép đo khả thi)
+    val_dex = c.sol_out_after_graduation(tk)
+    val_mark = c.mark_to_market_at_graduation(tk)
+    val_infeasible = c.sol_out(tk, c.curve_supply)   # giữ để chứng minh nó bất khả
+    check("S2 giữ tới graduation lãi > 200%", val_dex > 3.0,
+          f"1 SOL → {val_dex:.3f} SOL ({(val_dex-1)*100:+.0f}%) khi bán vào pool DEX · "
+          f"đánh dấu {val_mark:.3f} SOL ({(val_mark-1)*100:+.0f}%)")
+    assert val_infeasible > val_dex, "phép đo cũ phải cho số CAO HƠN (nó giả định vault còn tiền)"
 
     # S3a global epoch cap: bơm 1 SOL/lần liên tục trong 1 epoch
     gcap = c.global_epoch_cap_tokens()

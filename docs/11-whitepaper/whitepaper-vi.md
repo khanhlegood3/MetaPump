@@ -2,9 +2,11 @@
 
 ## Phiên bản game là đơn vị của tài sản
 
-**Tài liệu gọi vốn · v1.2 · tháng 11/2026**
+**Tài liệu gọi vốn · v1.3 · tháng 11/2026**
 
 *Thay đổi ở v1.1: thêm [phần đầu "Bốn nguyên tử"](#bốn-nguyên-tử-công-nghệ--kinh-tế-một-đơn-vị-duy-nhất) — khung khái niệm hoá toàn bộ mô hình, kèm bảng đối chiếu nơi bản nháp lệch đặc tả.*
+
+*Thay đổi ở v1.3: kiểm toán lại toàn bộ số liệu. Sửa `S2` từ **+383%** (đo trên trạng thái bất khả) về **+268%** (bán thật trên DEX); siết tuyên bố sai lệch DEX sang công thức suy ra được `r·X_end/(S_LP·Y_end)`; làm rõ CU `graduate` 140k/220k. Chi tiết: [`yellowpaper-vi.md`](yellowpaper-vi.md) dòng `1.3 → 1.4`.*
 
 *Thay đổi ở v1.2: **sửa một lỗi kinh tế** trong công thức LP tốt nghiệp (giá mở pool từng rơi **−74,08%**; nay khớp giá cuối curve) — escrow giảm còn `60,1998 SOL`; và **đóng các mục chưa đặc tả** (Build Diff, Blind Version Duel, Player Fit 500, Web Fit) bằng đặc tả thật thay cho nhãn ⚠️. Chi tiết: [`yellowpaper-vi.md §2.3, §4.4, §3.5`](yellowpaper-vi.md).*
 
@@ -212,7 +214,7 @@ Ba điểm dưới đây **không phải lỗi** — chúng đúng, nhưng dễ 
 |---|---|---|
 | `M1–M4 = 15/33/53/70%` | **Trần cung lũy kế** của hồ sơ A, tính trên **70% curve** — không phải % giải ngân escrow | Trùng ký hiệu `M1…M4` với milestone escrow (`M0 30/40/30`). Hai hệ `M` khác nhau |
 | Ragequit **0% phí phạt** | Không có **hình phạt**; nhưng SOL nhận = giá trị vị thế tại thời điểm rút | "0% phạt" ≠ "nhận lại đủ 100% đã bỏ vào" — giá đã đổi |
-| DEX **0% chênh lệch giá** | Sai lệch tương đối `< 5×10⁻¹¹` giữa giá cuối curve và giá mở pool | Không phải "giá không bao giờ đổi sau đó"; sau graduation giá do thị trường quyết |
+| DEX **0% chênh lệch giá** | Sai lệch tương đối `3,45×10⁻¹¹` (hồ sơ B) / `1,13×10⁻¹¹` (A), luôn `< X_end/(S_LP·Y_end)` | Không phải "giá không bao giờ đổi sau đó"; sau graduation giá do thị trường quyết |
 
 > **Phần đúng và đáng giá nhất của ③:** *"chỉ mở dần theo tỷ lệ lũy kế trên tổng cung
 > ở từng cột mốc nghiệm thu dữ liệu thật"*. Đó chính xác là thiết kế — và nó là thứ
@@ -231,7 +233,7 @@ Công thức đúng — ghép **theo tỷ lệ dự trữ** để giá mở pool
 lp_sol = S_LP · Y_end / X_end  =  50M · 136,109937 / 473M  =  14,3879 SOL
 ```
 
-Sai lệch còn lại chỉ do làm tròn lamport: `< 5·10⁻¹¹` — đủ để tuyên bố "0% chênh lệch"
+Sai lệch còn lại chỉ do làm tròn lamport: **`3,45×10⁻¹¹`** (trần `6,95×10⁻¹¹`) — đủ để tuyên bố "0% chênh lệch"
 là đúng. **Đổi lại escrow giảm 70,86 → 60,20 SOL (−15%)**, vì 14,39 SOL phải rời escrow
 để mua thanh khoản thật. Đây là đánh đổi có chủ đích: studio nhận ít hơn, người mua
 không bị rơi giá.
@@ -971,7 +973,7 @@ nhưng làm tăng khả năng người chơi mất tiền, nó **không được
 | Kịch bản | Kết quả | Ý nghĩa |
 |---|---|---|
 | Bot mua rồi bán ngay (round-trip) | **−8,92%** | **Bot lỗ.** Đây là toàn bộ mục tiêu của phí thoát sớm |
-| Người chơi mua và giữ đến graduation | **+383%** | Người kiên nhẫn + có niềm tin được thưởng |
+| Người chơi mua và giữ đến graduation | **+268%** (bán thật trên DEX) · **+401%** (đánh dấu theo giá, không bán được hết) | Người kiên nhẫn + có niềm tin được thưởng |
 | Người chơi 20% thời gian nhận | 5,0% pool | Thưởng theo đóng góp thật |
 | Bán toàn bộ curve | Không thiếu collateral | Không có lỗ hổng kế toán |
 
