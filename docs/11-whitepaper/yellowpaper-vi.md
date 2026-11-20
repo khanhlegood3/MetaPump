@@ -3,8 +3,9 @@
 
 | | |
 |---|---|
-| **Phiên bản đặc tả** | `yp-1.2` · 2026-11-18 |
-| **Thay đổi 1.0 → 1.1** | Thêm [§2.4](#24-quản-trị-nâng-cấp--đặc-tả-cơ-chế-immutable-sau-90-ngày) (quản trị nâng cấp) + I13; phát hiện mâu thuẫn `trade_fee_bps` (§2.4.7) |
+| **Phiên bản đặc tả** | `yp-1.3` · 2026-11-18 |
+| **Thay đổi 1.0 → 1.1** | Thêm [§2.4](#25-quản-trị-nâng-cấp--đặc-tả-cơ-chế-immutable-sau-90-ngày) (quản trị nâng cấp) + I13; phát hiện mâu thuẫn `trade_fee_bps` (§2.4.7) |
+| **Thay đổi 1.2 → 1.3** | **Đóng hai mục "chưa đặc tả":** thêm [§2.3 Build Diff](#23-build-diff--đo-thay-đổi-không-đo-cải-thiện) (FastCDC 4 KiB · trọng số `0.50/0.30/0.20` · `θ_diff = 800 bps` · `HOTFIX` vs `CANDIDATE`) và [§4.4 `GATE_TABLE`](#44-gate_table--cổng-nghiệm-thu-m1m4) (`N_sess ≥ 500` · `N_duel ≥ 50` · `LCB₀.₉₅ > 0.50` · `RatingTrust ≥ 0.85`). Nhập [`yellowpaper-formal-vi.md`](yellowpaper-formal-vi.md) (đặc tả hình thức đầy đủ) với bảng xuất xứ + 3 điểm lệch được ghi rõ. Thêm 6 mã lỗi và 8 tham số chuẩn tắc mới; `check_governance.py` từ 60 → 82 kiểm tra |
 | **Thay đổi 1.1 → 1.2** | **Sửa lỗi do chính YP gây ra:** §6.1 ghi split `10/25/30/35` — bốn con số **không có nguồn**. Nay đúng nguồn chuẩn tắc: `M0 30% → M1 40% → M2 30%`, mảng 4 là tối đa. Thêm biên `early_exit_fee_bps ∈ [0,800]` vào §5.1 |
 | **Trạng thái** | `Design — not deployed` · xem [§14](#14-những-gì-chưa-đặc-tả-và-chưa-có-code) |
 | **Đối tượng đọc** | Kỹ sư on-chain, kiểm toán viên, người review hợp đồng |
@@ -25,9 +26,10 @@
 ## Mục lục
 
 1. [Ký hiệu và quy ước](#1-ký-hiệu-và-quy-ước)
-2. [Mô hình trạng thái](#2-mô-hình-trạng-thái) — gồm [§2.4 Quản trị nâng cấp](#24-quản-trị-nâng-cấp--đặc-tả-cơ-chế-immutable-sau-90-ngày)
+2. [Mô hình trạng thái](#2-mô-hình-trạng-thái) — gồm [§2.3 Build Diff](#23-build-diff--đo-thay-đổi-không-đo-cải-thiện)
+   và [§2.5 Quản trị nâng cấp](#25-quản-trị-nâng-cấp--đặc-tả-cơ-chế-immutable-sau-90-ngày)
 3. [Đường cong giá — đặc tả toán học](#3-đường-cong-giá--đặc-tả-toán-học)
-4. [Play gate và epoch caps](#4-play-gate-và-epoch-caps)
+4. [Play gate và epoch caps](#4-play-gate-và-epoch-caps) — gồm [§4.4 `GATE_TABLE`](#44-gate_table--cổng-nghiệm-thu-m1m4)
 5. [Phí thoát sớm và tier](#5-phí-thoát-sớm-và-tier)
 6. [Escrow và milestone](#6-escrow-và-milestone)
 7. [Registry và neo merkle](#7-registry-và-neo-merkle)
@@ -115,7 +117,63 @@ Kích thước dưới đây là **tính toán**, không phải ước lượng;
 > trả tiền trước khi có người chơi. Bảng đầy đủ:
 > [`05-contracts/accounts.md §Bảng tổng hợp rent`](../05-contracts/accounts.md#bảng-tổng-hợp-rent).
 
-### 2.3 Máy trạng thái của một launch
+### 2.3 Build Diff — đo *thay đổi*, không đo *cải thiện*
+
+Bản nộp mới phải chứng minh nó khác bản trước **đủ nhiều để đáng một cột mốc**. Nếu
+không có ngưỡng này, studio chỉ cần đổi màu một nút bấm là mở được vốn — tấn công
+`"một commit, một cột mốc"`.
+
+**Phân hoạch tệp.** Gói HTML5 (đã chuẩn hóa: bỏ timestamp ZIP, đường dẫn NFC,
+sắp xếp theo byte UTF-8) chia thành ba lớp:
+
+| Lớp | Đuôi tệp | Trọng số |
+|---|---|---|
+| `code` | `.js`, `.wasm` | `0.50` |
+| `asset` | `.png`, `.webp`, `.ktx2`, `.ogg`, `.glb` | `0.30` |
+| `data` | `.json`, `.bin` | `0.20` |
+
+**Chunking.** Mỗi lớp cắt thành khối theo **nội dung** (Rabin / FastCDC, kích thước
+trung bình `4 KiB`) — không theo vị trí byte, để chèn một dòng ở đầu file không làm
+lệch toàn bộ phần sau.
+
+**Khoảng cách từng lớp** (Jaccard có trọng số dung lượng, trên tập khối `S`):
+
+```
+δ_c = 1 − ( Σ_{x ∈ S_k^c ∩ S_{k−1}^c} size(x) ) / ( Σ_{x ∈ S_k^c ∪ S_{k−1}^c} size(x) ) ∈ [0, 1]
+```
+
+**Khoảng cách tổng hợp:**
+
+```
+δ_k = 0.50·δ_code + 0.30·δ_asset + 0.20·δ_data
+```
+
+**Ngưỡng và phân loại** (`θ_diff = 800 bps`, tức `8%`):
+
+| `δ_k` | Loại | Hệ quả |
+|---|---|---|
+| `δ_k = 0` | `IDENTICAL` | từ chối — `E_IDENTICAL_BUILD` |
+| `0 < δ_k < 0.08` | **`HOTFIX`** | được deploy sửa lỗi nhanh (sau quét CSP/malware), **cấm gọi `record_version_milestone`** |
+| `δ_k ≥ 0.08` | **`CANDIDATE`** | đủ điều kiện vào phễu đo lường để mở cột mốc |
+
+**Cưỡng chế trên chuỗi.** `record_version_milestone` đọc `build_diff_bps` tại
+byte `150..152` của `MilestoneAttestation` và từ chối nếu `< 800`
+(`E_BUILD_DIFF_TOO_SMALL`). Con số này do oracle ghi, nhưng **ngưỡng thì nằm trong
+code** — oracle không nâng ngưỡng được.
+
+**Phả hệ (ancestry guard).** `h_base,1 = 0³²`; với `k ≥ 2` buộc
+`h_base,k = h_{k−1}` **và** `h_k ≠ h_{k−1}` (`E_ORPHAN_BASE` / `E_IDENTICAL_BUILD`).
+Bản nộp phải chứng minh nó phát triển từ bản nào.
+
+> **Giới hạn phải nói rõ — Build Diff là điều kiện *cần*, không *đủ*.**
+> Nó đo **lượng thay đổi**, không đo **giá trị thay đổi**. Một bản refactor 80% mã
+> nguồn mà người chơi không thấy khác gì sẽ đạt `δ_k` rất cao và **lọt** qua cổng này.
+> Ngược lại một bản sửa đúng một dòng trong `data` làm màn chơi hết kẹt lại bị xếp
+> `HOTFIX`. Vì vậy từ `M2` trở đi, `δ_k ≥ 0.08` chỉ là **một** vế của vị từ — vế còn
+> lại là bằng chứng đo được trên người chơi thật (`§4.2`: `d̄_act`, `N_duel`,
+> `LCB₀.₉₅ > 0.50`). Không có vế thứ hai thì Build Diff chỉ là thủ tục.
+
+### 2.4 Máy trạng thái của một launch
 
 ```
                     register_launch
@@ -139,7 +197,7 @@ Kích thước dưới đây là **tính toán**, không phải ước lượng;
 `Scheduled → Open → Graduated` là **đơn điệu**: không có cạnh ngược. `graduate`
 gọi lần hai trả `E_ALREADY_GRADUATED` và **không chuyển thêm tiền** (bất biến I12).
 
-### 2.4 Quản trị nâng cấp — đặc tả cơ chế "immutable sau 90 ngày"
+### 2.5 Quản trị nâng cấp — đặc tả cơ chế "immutable sau 90 ngày"
 
 Đây là mục từng **thiếu** trong YP-1.0. White paper §2.2③ và PRD §R11 tuyên bố
 program trở nên bất biến sau 90 ngày; YP-1.0 chỉ lặp lại tuyên bố đó mà không định
@@ -357,11 +415,34 @@ Phân chia `proceeds = curve_vault.lamports − rent_exempt`:
 | Đích | Công thức | Số tuyệt đối @ `G` |
 |---|---|---|
 | `graduation_fee` → treasury | `proceeds · 200 / 10000` | 1.5222 SOL |
-| LP seed → pool | `(proceeds − fee) · 500 / 10000` | 3.7294 SOL |
-| **escrow** | `proceeds − fee − lp` | **70.8584 SOL** |
+| LP seed → pool | **`S_LP · Y_end / X_end`** | **14.3879 SOL** |
+| **escrow** | `proceeds − fee − lp` | **60.1998 SOL** |
 
-Kiểm: `1.5222 + 3.7294 + 70.8584 = 76.1099` ✅ = `G`. Tỷ lệ vào escrow = 93,1%,
-**không phải** 93% chính xác — vì LP 5% tính trên phần **sau** khi trừ graduation fee.
+Kiểm: `1.5222 + 14.3879 + 60.1998 = 76.1099` ✅ = `G`.
+
+> **Sửa ở YP-1.2 — công thức LP cũ làm rơi giá 74%.** Bản trước dùng
+> `lp = (proceeds − fee) · 500 / 10000` = 3.7294 SOL. Cách đó **sai về mặt kinh tế**:
+> 3.7294 SOL ghép với 50M token cho giá mở pool `7.4588e-08`, trong khi giá cuối curve
+> là `2.8776e-07` — **thấp hơn 74,08%**. Người mua cuối cùng trên curve mất 3/4 giá trị
+> ngay ở khối đầu tiên trên DEX, và tuyên bố "chuyển thanh khoản 0% chênh lệch" là sai.
+>
+> Công thức đúng là **ghép theo tỷ lệ dự trữ**, để `giá_pool = lp_sol / S_LP` bằng đúng
+> `Y_end / X_end`:
+>
+> ```
+> X_end = virtual_tokens − curve_supply        (= 473·10⁶)
+> Y_end = virtual_sol + proceeds               (= 136.109937 SOL)
+> lp_sol = floor(S_LP · Y_end / X_end)         (= 14.387943 SOL với S_LP = 50·10⁶)
+> ```
+>
+> Sai lệch tương đối chỉ còn do làm tròn lamport: `< 5·10⁻¹¹`.
+> **Đổi lại escrow giảm 70.8584 → 60.1998 SOL (−15%)** — 14,39 SOL phải rời escrow để
+> mua thanh khoản thật. Đây là đánh đổi đúng: studio nhận ít hơn, nhưng người mua không
+> bị rơi giá 74% ngay khi tốt nghiệp.
+
+`lp_sol` **luôn nhỏ hơn `proceeds`**: `lp_sol/proceeds = S_LP/X_end = 50/473 ≈ 18,9%`
+với tham số mặc định. Vì `S_LP < X_end` luôn đúng, phép chia không bao giờ vượt
+`proceeds` — escrow không thể âm.
 
 ---
 
@@ -421,6 +502,43 @@ nếu now ≥ epoch_start_at + τ:
 
 `EpochRecordAccount` tạo **lazy** ở lần mua đầu của epoch — không tốn rent cho
 epoch không có ai mua.
+
+### 4.4 `GATE_TABLE` — cổng nghiệm thu M1→M4
+
+Bảng này là **dữ liệu**, không phải văn xuôi: nó được băm vào `terms_hash` và khoá bằng
+kiểm thử CI ([`scripts/check_governance.py`](../../scripts/check_governance.py)). Studio
+đọc được chính xác mình phải chứng minh gì. Nếu bảng này đổi, `terms_hash` đổi, và mọi
+launch đã đăng ký **không** bị ảnh hưởng — chúng giữ bản đã ký lúc đăng ký.
+
+> **Đọc kèm §6.1.** `payout_bps` ở đây là **tỷ lệ của escrow** (canon repo), không phải
+> trần mở cung luỹ kế. YP hình thức dùng `C_m` luỹ kế trên tổng cung (`150M/330M/530M/700M`)
+> cho hồ sơ `VGBC-4T`; hai cách viết khác nhau, **cùng một cơ chế**. Không trộn số.
+
+| Mốc | Vị từ nghiệm thu `P_m(v_k, v_ref)` | `payout_bps` (canon) | Trần luỹ kế hồ sơ A (tham chiếu) |
+|---|---|---|---|
+| **`M0`** | version `Live` trên registry — không cần thêm bằng chứng | `3000` | — |
+| **`M1`** *(playtest)* | `N_test ≥ 10` ∧ `crash_rate = 0` ∧ `CSP_clean` ∧ `BotShare ≤ 800 bps` | `4000` | `C_1 = 150M` |
+| **`M2`** *(player fit + duel)* | `δ_k ≥ 800 bps` ∧ `N_sess ≥ 500` ∧ `d̄_act ≥ 180 s` ∧ `Pr[d_act > 180s] ≥ 0.25` ∧ `N_duel ≥ 50` ∧ `LCB₀.₉₅ > 0.50` ∧ `RatingTrust ≥ 0.85` | `3000` | `C_2 = 330M` |
+| **`M3`** *(web fit / global — tuỳ chọn)* | `δ_k ≥ 800 bps` ∧ `score_CTR, score_Time, score_C2P ≥ 3/5` ∧ `percentile_C ≥ 0.60` ∧ `LCB₀.₉₅ > 0.50` ∧ `HITL_curator` | `0` (mặc định) | `C_3 = 530M` |
+| **`M4`** *(global release — hồ sơ A)* | `δ_k ≥ 800 bps` ∧ `D_7 ≥ θ_D7,C` ∧ `crash_rate < 0.005` ∧ `LCB₀.₉₅ > 0.50` ∧ `SDK_ads_verified` ∧ `HITL_release` | — | `C_4 = 700M` → `graduate` |
+
+**Ba điều kiện chung, không thoả được bằng số liệu tự khai:**
+
+1. **`δ_k ≥ 800 bps`** — Build Diff (§2.3), đo từ gói thật, do oracle ghi nhưng ngưỡng nằm trong code.
+2. **`LCB₀.₉₅ > 0.50`** — cận dưới khoảng tin cậy 95% của phép so sánh mù Bradley–Terry
+   (mục 7.2 của tài liệu này; công thức đầy đủ ở
+   [`yellowpaper-formal-vi.md §4.1`](yellowpaper-formal-vi.md)). Điều kiện này **không**
+   thoả được bằng cách tăng số trận: `50` trận với tỷ lệ thắng thật `52%` vẫn **trượt**
+   cận dưới. Đó là chủ ý — "hơn một nửa một chút" không phải bằng chứng.
+3. **`HITL_*`** — người thật ký. `M2+` không có đường nào mở khoá chỉ bằng dữ liệu.
+
+**Chống gian lận ba lớp** cho dữ liệu dùng ở `M2+`:
+
+| Lớp | Cơ chế | Chặn gì |
+|---|---|---|
+| 1 | Trọng số `ρ̃_u` theo độ tin cậy tài khoản | Tài khoản mới bơm phiếu |
+| 2 | `RatingTrust ≥ 0.85`, nếu không **huỷ cả lô** | Mua phiếu hàng loạt |
+| 3 | Neo Merkle RFC 6962 **hàng giờ** lên Solana | Sửa số liệu sau khi đã công bố |
 
 ---
 
@@ -671,7 +789,13 @@ Mỗi mã lỗi là một phần của API — client dựa vào nó để hiể
 | | `E_STALE_ORACLE_DATA` | `observed_at` ngoài cửa sổ |
 | | `E_NON_MONOTONIC_PROOF` | định giảm `verified_minutes` |
 | **Registry** | `E_STALE_OR_FUTURE_HOUR` | `hour_index` sai |
+| | `E_IDENTICAL_BUILD` | `h_k = h_{k−1}` — nộp lại đúng gói cũ |
 | | `E_NON_MONOTONIC_COUNT` | `rating_count` giảm |
+| | `E_ORPHAN_BASE` | `h_base,k ≠ h_{k−1}` — không chứng minh được phả hệ |
+| | `E_BUILD_DIFF_TOO_SMALL` | `build_diff_bps < 800` — chỉ là `HOTFIX`, không mở được cột mốc |
+| | `E_DUEL_SAMPLE_SMALL` | `N_duel < 50` |
+| | `E_LCB_NOT_SIGNIFICANT` | `LCB₀.₉₅ ≤ 0.50` |
+| | `E_RATING_TRUST_LOW` | `RatingTrust < 0.85` — huỷ cả lô |
 | **Rewards** | `E_CLAIM_WINDOW_CLOSED` | quá `claim_deadline` |
 | | `E_INVALID_PROOF` | merkle proof sai |
 | | `E_SEASON_EXHAUSTED` | vượt `total_allocation` |
@@ -699,6 +823,14 @@ Mỗi mã lỗi là một phần của API — client dựa vào nó để hiể
 | `MAX_BUY_LAMPORTS` | 10 SOL | chống fat-finger | — |
 | `graduation_fee_bps` | 200 (2%) | — | `sim/` |
 | `liquidity_bps` | 500 (5%) | — | `sim/` |
+| `theta_diff_bps` `θ_diff` | 800 (8%) | ∈ [500, 1500] | `check_governance.py` |
+| `diff_w_code/asset/data` | 5000 / 3000 / 2000 bps | `Σ = 10000` | `check_governance.py` |
+| `cdc_chunk_bytes` | 4096 (4 KiB, FastCDC/Rabin) | — | — |
+| `n_sess_min` (`M2`) | 500 | — | `check_governance.py` |
+| `n_duel_min` | 50 | — | `check_governance.py` |
+| `lcb_threshold` | 0.50 (một phía, `z = 1.959964`) | — | `check_governance.py` |
+| `rating_trust_min` | 8500 bps (0.85) | — | `check_governance.py` |
+| `bot_share_max` `β_max` | 800 bps (8%) | ∈ [500, 1500] | `sim/` |
 | `bond_decimals` | 6 | — | — |
 | `total_supply` | 10¹⁵ base units | — | I9 |
 
@@ -784,7 +916,7 @@ Mục này là lý do tài liệu này trung thực. **Không có mục này th�
 
 > **Đã đóng ở YP-1.1.** Bản YP-1.0 để dòng này ⚠️ vì White Paper §2.2③ và PRD §R11
 > tuyên bố program "immutable sau 90 ngày" nhưng đặc tả kỹ thuật chưa nói **ai gọi,
-> gọi cái gì, kiểm ra sao**. Nay đã đặc tả đầy đủ ở [§2.4](#24-quản-trị-nâng-cấp--đặc-tả-cơ-chế-immutable-sau-90-ngày):
+> gọi cái gì, kiểm ra sao**. Nay đã đặc tả đầy đủ ở [§2.4](#25-quản-trị-nâng-cấp--đặc-tả-cơ-chế-immutable-sau-90-ngày):
 > `SetAuthority(None)` trên `BPFLoaderUpgradeablen`, ba chế độ G0/G1/G2, và bốn điều
 > kiện tiên quyết P1–P4.
 >

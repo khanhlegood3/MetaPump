@@ -240,14 +240,29 @@ exit_fee_bps =
 1. `status = Graduated`, `graduated_at = now`.
 2. Tính `proceeds = curve_vault.lamports - rent_exempt_min`.
 3. `graduation_fee = proceeds * 2%` → treasury.
-4. `lp_seed = proceeds * liquidity_bps/10000` → CPI `deposit_liquidity` (xem note dưới).
-5. `remaining = proceeds - fee - lp_seed` → CPI `escrow.fund` (chuyển vào `EscrowAccount`).
+4. `lp_sol = floor(S_LP * Y_end / X_end)` → CPI `deposit_liquidity` (xem note dưới).
+   Trong đó `S_LP` = lượng token dành cho LP, `X_end = virtual_tokens - curve_supply`,
+   `Y_end = virtual_sol + proceeds`.
+5. `remaining = proceeds - graduation_fee - lp_sol` → CPI `escrow.fund` (chuyển vào `EscrowAccount`).
 6. Chuyển phần token `liquidity_bps` (100M) cho pool; phần `player_reward` (200M) → `player_reward_vault` (đã ở đó từ init); phần `creator` (200M) → lock vào `creator_vault` (vesting).
 
 **Lỗi:** `E_NOT_GRADUATABLE`, `E_ALREADY_GRADUATED`, `E_TOO_EARLY_TO_GRADUATE`.
 
 **CU:** ~140k (3 CPI).
 
+> **Vì sao KHÔNG được dùng `lp_sol = proceeds * liquidity_bps/10000`:**
+> công thức đó làm **rơi giá 74%** ngay khi mở pool. Kiểm bằng số: với tham số mặc
+> định, giá cuối curve là `2.877589e-07` SOL/token. Nếu chỉ đưa `5% × (proceeds − fee)`
+> = 3.729387 SOL để ghép với 50M token, giá mở pool là `7.458774e-08` — **thấp hơn
+> 74,08%** so với giá cuối curve. Người mua cuối cùng trên curve mất 3/4 giá trị ngay
+> ở khối đầu tiên trên DEX.
+>
+> Công thức tỷ lệ `S_LP · Y_end / X_end` cho giá mở pool **khớp giá cuối curve** với
+> sai lệch tương đối `< 5·10⁻¹¹` (chỉ do làm tròn lamport). Đây là điều kiện để tuyên
+> bố "chuyển thanh khoản ở 0% chênh lệch giá" là đúng. Kiểm chứng:
+> [`scripts/check_yellowpaper_math.py`](../../scripts/check_yellowpaper_math.py) mục
+> "LP DEX khớp giá cuối curve".
+>
 > **Ghi chú LP:** Phase 1 dùng **MetaPump AMM** (program `metapump_pool`, ngoài scope 4 program, hoặc Raydium CPMM qua CPI). Quyết định cuối ở [Q-03](../01-requirements/PRD-metapump.md#11-assumptions--open-questions). Thiết kế hiện tại giả định CPI tới CPMM có sẵn; nếu chọn tự viết AMM ⇒ thêm 1 program + 1 audit ⇒ +4 tuần.
 
 ### B6. `close_holder`

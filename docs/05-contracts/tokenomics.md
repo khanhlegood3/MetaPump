@@ -181,12 +181,22 @@ Launch "Neon Drift 1.5.0", graduation đúng ngưỡng:
 | Trade fee 1% (tổng, trả dần trong quá trình mua) | 0.761 | $114 |
 | ├ Protocol (50%) | 0.381 | $57 |
 | └ Version treasury (50%) | 0.381 | $57 |
-| Graduation fee 2% | 1.522 | $228 |
-| LP seed (5%) | 3.805 | $571 |
-| **Vào escrow** | **70.2** | **$10,536** |
-| Escrow M0 (30%) | 21.06 | $3,159 |
-| Escrow M1 (40%) | 28.08 | $4,212 |
-| Escrow M2 (30%) | 21.06 | $3,159 |
+| Graduation fee 2% | 1.5222 | $228 |
+| LP seed (khớp tỷ lệ dự trữ) | **14.3879** | $2,158 |
+| **Vào escrow** | **60.1998** | **$9,030** |
+| Escrow M0 (30%) | 18.06 | $2,709 |
+| Escrow M1 (40%) | 24.08 | $3,612 |
+| Escrow M2 (30%) | 18.06 | $2,709 |
+
+> **Sửa ở YP-1.2 — LP không phải 5% của proceeds.** Bản trước ghi `LP seed (5%) = 3.805 SOL`,
+> tính bằng `(proceeds − fee) × 5%`. Con số đó **làm rơi giá 74%** ngay khi mở pool:
+> 3.805 SOL ghép với 50M token cho giá `7.46e-08`, trong khi giá cuối curve là `2.88e-07`.
+> Người mua cuối cùng trên curve mất 3/4 giá trị ở khối đầu tiên trên DEX.
+>
+> Công thức đúng là **ghép theo tỷ lệ dự trữ**: `lp_sol = S_LP · Y_end / X_end` = 14.3879 SOL,
+> cho giá mở pool khớp giá cuối curve với sai lệch `< 5·10⁻¹¹`. Đổi lại escrow giảm
+> 70.86 → 60.20 SOL (−15%), vì SOL phải rời escrow để mua thanh khoản thật.
+> Kiểm: [`sim/tokenomics_sim.py`](../../sim/tokenomics_sim.py) mục 3b, assertion `S3c`.
 
 **Chi phí MetaPump cho launch:** rent ~0.011 SOL + 2 CPI + compute ⇒ **< $2**. Margin gộp trên launch ≈ 1.9 SOL (~$285) ⇒ **dương** ngay từ launch đầu.
 Phí audit/support phân bổ: nếu 600 launch/năm, chi phí audit 1 năm ($60k) ⇒ $100/launch ⇒ vẫn dương.

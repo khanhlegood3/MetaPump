@@ -42,6 +42,10 @@ class Curve:
         return self.virtual_sol * self.virtual_tokens
 
     @property
+    def total_supply(self) -> float:
+        return TOTAL_SUPPLY
+
+    @property
     def curve_supply(self) -> float:
         return TOTAL_SUPPLY * self.curve_fraction
 
@@ -54,6 +58,24 @@ class Curve:
     @property
     def graduation_real_sol(self) -> float:
         return self.real_sol(self.curve_supply)
+
+    def lp_sol_for_graduation(self, sold: float) -> float:
+        """SOL phải đưa vào pool DEX để giá mở pool KHỚP giá cuối curve.
+
+        VÌ SAO KHÔNG dùng `proceeds * liquidity_bps / 10000`:
+        cách đó chỉ đưa ~3.73 SOL để ghép với 50M token, cho giá mở pool
+        7.4588e-08 — thấp hơn giá cuối curve 74%. Người mua cuối cùng trên
+        curve mất 3/4 giá trị ngay khối đầu tiên trên DEX.
+
+        Ghép theo TỶ LỆ dự trữ thì giá khớp tuyệt đối:
+            giá_pool = lp_sol / S_LP  phải bằng  Y_end / X_end
+        ⇒  lp_sol = S_LP * Y_end / X_end
+        Sai lệch chỉ còn do làm tròn lamport (< 5e-11 tương đối).
+        """
+        x_end = self.virtual_tokens - sold
+        y_end = self.virtual_sol + self.real_sol(sold)
+        s_lp = self.total_supply * self.liquidity_bps / 10_000
+        return s_lp * y_end / x_end
 
     def tokens_out(self, dsol: float, sold: float) -> float:
         r = self.real_sol(sold)
@@ -132,15 +154,33 @@ def main() -> int:
     p()
     grad = c.graduation_real_sol
     grad_fee = grad * c.graduation_fee_bps / 10_000
-    lp_seed = (grad - grad_fee) * c.liquidity_bps / 10_000
+    # LP phải khớp TỶ LỆ dự trữ, không phải 5% của proceeds — xem docstring
+    # `lp_sol_for_graduation`. Cách cũ làm rơi giá 74% khi mở pool.
+    lp_seed = c.lp_sol_for_graduation(c.curve_supply)
     to_escrow = grad - grad_fee - lp_seed
     p("| Dòng | SOL | USD |")
     p("|---|---|---|")
     p(f"| Buyer bỏ vào (real SOL) | {grad:.4f} | ${grad*SOL_USD:,.0f} |")
     p(f"| Graduation fee 2% | {grad_fee:.4f} | ${grad_fee*SOL_USD:,.0f} |")
-    p(f"| LP seed (5%) | {lp_seed:.4f} | ${lp_seed*SOL_USD:,.0f} |")
+    p(f"| LP seed (khớp tỷ lệ dự trữ) | {lp_seed:.4f} | ${lp_seed*SOL_USD:,.0f} |")
     p(f"| **Vào escrow** | **{to_escrow:.4f}** | **${to_escrow*SOL_USD:,.0f}** |")
     p()
+    p("### 3b. Giá mở pool DEX so với giá cuối curve")
+    p()
+    s_lp = c.total_supply * c.liquidity_bps / 10_000
+    p_end = c.price(c.curve_supply)
+    p_pool = lp_seed / s_lp
+    gap = abs(p_pool - p_end) / p_end
+    p("| Đại lượng | Giá trị |")
+    p("|---|---|")
+    p(f"| Token vào pool (`S_LP`) | {s_lp/1e6:.0f}M |")
+    p(f"| SOL vào pool | {lp_seed:.6f} |")
+    p(f"| Giá cuối curve | {p_end:.6e} SOL/token |")
+    p(f"| Giá mở pool | {p_pool:.6e} SOL/token |")
+    p(f"| **Sai lệch tương đối** | **{gap:.2e}** |")
+    p()
+    check("S3c giá mở pool khớp giá cuối curve (< 5e-11)", gap < 5e-11,
+          f"sai lệch = {gap:.2e}")
 
     p("## 4. Assertions (mục tiêu thiết kế)")
     p()
