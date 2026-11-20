@@ -39,8 +39,18 @@
 |---|---|---|
 | Buyer bỏ vào (real SOL) | 76.1099 | $11,416 |
 | Graduation fee 2% | 1.5222 | $228 |
-| LP seed (5%) | 3.7294 | $559 |
-| **Vào escrow** | **70.8584** | **$10,629** |
+| LP seed (khớp tỷ lệ dự trữ) | 14.3879 | $2,158 |
+| **Vào escrow** | **60.1998** | **$9,030** |
+
+### 3b. Giá mở pool DEX so với giá cuối curve
+
+| Đại lượng | Giá trị |
+|---|---|
+| Token vào pool (`S_LP`) | 50M |
+| SOL vào pool | 14.387943 |
+| Giá cuối curve | 2.877589e-07 SOL/token |
+| Giá mở pool | 2.877589e-07 SOL/token |
+| **Sai lệch tương đối** | **0.00e+00** |
 
 ## 4. Assertions (mục tiêu thiết kế)
 

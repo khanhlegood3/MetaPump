@@ -104,19 +104,41 @@ def main() -> int:
     chk("multiple p(CS)/p(0)", c.price(c.curve_supply) / c.price(0), 5.15, 1e-3)
 
     # ── §3.5 Phân chia khi graduation ─────────────────────────────────────
-    print("\n=== §3.5 phân chia graduation (thứ tự: fee → LP trên phần còn lại) ===")
+    print("\n=== §3.5 phân chia graduation (LP ghép theo TỶ LỆ dự trữ) ===")
     fee = G * c.graduation_fee_bps / 10_000
-    lp = (G - fee) * c.liquidity_bps / 10_000
+    # LP PHẢI khớp tỷ lệ dự trữ, không phải % của proceeds — xem YP §3.5.
+    # Cách cũ (5% của proceeds) làm rơi giá 74% khi mở pool.
+    lp = c.lp_sol_for_graduation(c.curve_supply)
     esc = G - fee - lp
     chk("graduation_fee 2%", fee, 1.5222)
-    chk("LP seed 5% của (G-fee)", lp, 3.7294)
-    chk("vào escrow", esc, 70.8584)
+    chk("LP seed (tỷ lệ dự trữ)", lp, 14.3879, 1e-4)
+    chk("vào escrow", esc, 60.1998, 1e-4)
     chk("tổng ba dòng = G", fee + lp + esc, G, 1e-9)
-    chk("tỷ lệ escrow (0,931)", esc / G, 0.931, 1e-3)
-    # Chốt lại: escrow KHÔNG phải 93% chính xác
-    if abs(esc / G - 0.93) < 1e-4:
-        FAILS.append("escrow ratio: tài liệu ghi 93,1% nhưng tính ra đúng 93,0% — sửa YP")
-        print("  ❌ tỷ lệ escrow trùng khít 93,0% — YP §3.5 đang ghi 93,1%, cần sửa")
+    chk("lp_sol/proceeds = S_LP/X_end ≈ 18,9%", lp / G * 100, 18.9075, 1e-3)
+
+    # Chốt lại: cách cũ PHẢI cho giá lệch — nếu không, phép kiểm này vô nghĩa
+    print("\n=== §3.5b giá mở pool phải khớp giá cuối curve ===")
+    s_lp = c.total_supply * c.liquidity_bps / 10_000
+    p_end = c.price(c.curve_supply)
+    p_pool = lp / s_lp
+    gap = abs(p_pool - p_end) / p_end
+    chk("sai lệch giá mở pool (phải < 5e-11)", gap, 0.0, 5e-11)
+    print(f"     giá cuối curve {p_end:.6e} · giá mở pool {p_pool:.6e}")
+
+    # Phản chứng: công thức CŨ phải lệch rõ rệt, nếu không ta đang kiểm nhầm
+    lp_old = (G - fee) * c.liquidity_bps / 10_000
+    p_old = lp_old / s_lp
+    gap_old = abs(p_old - p_end) / p_end
+    if gap_old < 0.5:
+        FAILS.append(
+            f"công thức LP cũ chỉ lệch {gap_old*100:.1f}% — phép phản chứng mất ý nghĩa")
+        print(f"  ❌ công thức LP cũ lệch {gap_old*100:.1f}% (kỳ vọng ≫ 50%)")
+    else:
+        print(f"  ✅ công thức CŨ lệch {gap_old*100:.1f}% → chứng minh việc sửa là cần thiết")
+    # lp_sol phải luôn < proceeds, nếu không escrow âm
+    if not lp < G:
+        FAILS.append(f"lp_sol={lp:.4f} ≥ proceeds={G:.4f} — escrow sẽ âm")
+        print("  ❌ lp_sol vượt proceeds")
 
     # ── §3.2 G không phải tham số tự chọn ─────────────────────────────────
     print("\n=== §3.2 G lệch thì phải bị phát hiện ===")

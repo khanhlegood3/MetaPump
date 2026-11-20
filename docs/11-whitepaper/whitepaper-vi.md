@@ -2,9 +2,11 @@
 
 ## Phiên bản game là đơn vị của tài sản
 
-**Tài liệu gọi vốn · v1.1 · tháng 11/2026**
+**Tài liệu gọi vốn · v1.2 · tháng 11/2026**
 
 *Thay đổi ở v1.1: thêm [phần đầu "Bốn nguyên tử"](#bốn-nguyên-tử-công-nghệ--kinh-tế-một-đơn-vị-duy-nhất) — khung khái niệm hoá toàn bộ mô hình, kèm bảng đối chiếu nơi bản nháp lệch đặc tả.*
+
+*Thay đổi ở v1.2: **sửa một lỗi kinh tế** trong công thức LP tốt nghiệp (giá mở pool từng rơi **−74,08%**; nay khớp giá cuối curve) — escrow giảm còn `60,1998 SOL`; và **đóng các mục chưa đặc tả** (Build Diff, Blind Version Duel, Player Fit 500, Web Fit) bằng đặc tả thật thay cho nhãn ⚠️. Chi tiết: [`yellowpaper-vi.md §2.3, §4.4, §3.5`](yellowpaper-vi.md).*
 
 ---
 
@@ -25,6 +27,28 @@
 
 ## Bốn nguyên tử công nghệ — kinh tế, một đơn vị duy nhất
 
+**MetaPump** hợp nhất **4 nguyên tử công nghệ – kinh tế** xoay quanh đơn vị duy nhất là **Phiên bản** (`version`):
+
+1. **Immutable Version Registry (Sổ cái Phiên bản Bất biến):** Mỗi bản build HTML5 phải khai báo mã băm bản gốc cha (`base_sha256`), bị từ chối tự động nếu không tăng số phiên bản, được đo tỷ lệ thay đổi thực chất (*Build Diff*), đóng dấu `SHA-256` lên Solana và chạy trên miền cô lập riêng.
+2. **Verified Play Version Rating (Định giá Chất lượng theo Phiên bản — Poki × Arena):** Chỉ người đã chơi thật (ví dụ ≥10 phút/24h với điểm *PoP/PoPW*) mới được chấm điểm có trọng số; mỗi bản cập nhật phải vượt phễu *Playtest → Player Fit 500 lượt → Web Fit* kết hợp đấu mù A/B (*Blind Version Duel:* `v(n)` *vs* `v(n-1)`), neo mã băm Merkle lên chuỗi mỗi giờ để không ai — kể cả cổng game — sửa được điểm.
+3. **Version-Gated Bonding Curve, Version Bond & Fair Ragequit:** Vốn cộng đồng nằm trong hợp đồng/escrow on-chain và chỉ mở dần theo tỷ lệ lũy kế trên tổng cung ở từng cột mốc nghiệm thu dữ liệu thật (`M1: 15% → M2: 33% → M3: 53% → M4: 70%` — tức hoàn tất `100%` phần đường cong; `30%` tổng cung còn lại khóa cố định cho `15%` thanh khoản DEX, `10%` thưởng game thủ, `5%` nhà phát triển và `0%` nền tảng; hoặc dùng cấu hình *Version Bond* riêng cho từng bản cập nhật). Hoàn tất `M4` tự động chuyển thanh khoản lên DEX ở **0% chênh lệch giá**; nếu studio bỏ dở hoặc trượt mốc, cộng đồng được **hoàn SOL theo tỷ lệ (Ragequit, 0% phí phạt)**.
+4. **On-Chain Play-Gate & Anti-Snipe Flywheel:** Điều kiện mua sớm dựa trên *dấu chân chơi thật* nằm ngay trong smart contract (không thể lách qua RPC), đi kèm giới hạn theo chu kỳ (*epoch cap*), trần ví và phí thoát sớm (`4%` đến `12%`) biến mọi giao dịch mua-bán chớp nhoáng của bot thành **lỗ ròng chắc chắn** để nuôi quỹ thưởng game thủ thật.
+
+> **Luận điểm Đầu tư (Investment Thesis) trong 1 câu:**
+> *AI đã kéo chi phí sản xuất một bản game HTML5 về gần bằng 0, biến **kiểm định chất lượng theo phiên bản (Version Curation)** và **phân bổ vốn gắn với giờ chơi thật (Gate-First Capital Formation)** thành nút thắt cổ chai đắt giá nhất thập kỷ tới — và MetaPump sở hữu trọn vẹn nút thắt đó.*
+
+> **Đọc tiếp để thấy từng con số trên được đặc tả ở đâu.** Bốn nguyên tử trên là **khung
+> khái niệm**; phần dưới (§①–§④) đối chiếu từng tuyên bố với đặc tả hình thức và chỉ rõ
+> chỗ nào đã khoá bằng mã, chỗ nào còn là định hướng. Hai hồ sơ tham số — `VGBC-4T`
+> (toàn vòng đời, 4 chặng) và `VBOND-LV` (Version Bond đầm giá) — được đặc tả đầy đủ ở
+> [`yellowpaper-vi.md §5.1`](yellowpaper-vi.md#51-hàm-f_exit--đặc-tả-đầy-đủ).
+> Con số `M1–M4 = 15/33/53/70%` ở mục ③ **chỉ đúng với hồ sơ `VGBC-4T`**; hồ sơ mặc định
+> `VBOND-LV` dùng một chặng duy nhất.
+
+---
+
+## Bốn nguyên tử — đối chiếu với đặc tả hình thức
+
 MetaPump hợp nhất **4 nguyên tử** xoay quanh đơn vị duy nhất là **Phiên bản** (`version`).
 Mỗi nguyên tử giải quyết một thất bại khác nhau, và **chúng chỉ có nghĩa khi đứng cạnh nhau**:
 registry không có gate thì vô dụng, gate không có registry thì không biết gate cho bản nào.
@@ -39,14 +63,52 @@ Mỗi bản build HTML5 gắn với một định danh **không thể sửa**:
 | Từ chối nếu không tăng số phiên bản | `compare(mới, cũ) ≤ 0` ⇒ `version_older` / `version_same` | ✅ đã hiện thực |
 | Đóng dấu `SHA-256` lên Solana | `bundle_hash` trong `VersionAccount` | ✅ [YP §7.1](../11-whitepaper/yellowpaper-vi.md#71-danh-tính-version) |
 | Chạy trên **miền cô lập riêng** | iframe sandbox `allow-scripts`, **không** `allow-same-origin`; CSP nghiêm | ✅ PRD `REQ-M3-001` (Must) |
-| Đo **Build Diff** — tỷ lệ thay đổi thực chất | *chưa có đặc tả* | ⚠️ **định hướng, chưa đặc tả** |
+| Đo **Build Diff** — tỷ lệ thay đổi thực chất | Jaccard có trọng số dung lượng trên khối FastCDC, `δ_k = 0.50·δ_code + 0.30·δ_asset + 0.20·δ_data`; ngưỡng `θ_diff = 8%` tách `HOTFIX` ↔ `CANDIDATE` | ✅ [YP §2.2](../11-whitepaper/yellowpaper-vi.md#23-build-diff--đo-thay-đổi-không-đo-cải-thiện) |
 
-> ⚠️ **Build Diff chưa có đặc tả.** Đây là chỉ số hấp dẫn — nó trả lời "bản này thay
-> đổi thật bao nhiêu phần trăm" thay vì tin vào số phiên bản studio tự đặt. Nhưng
-> **chưa ai định nghĩa nó đo cái gì**: diff theo dòng mã? theo byte? theo tính năng?
-> Một bản refactor 80% mã mà không đổi gì người chơi cảm nhận sẽ bị chấm "thay đổi
-> lớn" — đúng nhưng vô nghĩa về mặt chất lượng. Ghi ở đây như **định hướng**, không
-> phải tính năng đã có.
+#### Build Diff đo chính xác cái gì
+
+Đây là chỉ số từng bị đánh dấu "chưa đặc tả" — nay đã có định nghĩa hình thức
+([YP §2.2](../11-whitepaper/yellowpaper-vi.md#23-build-diff--đo-thay-đổi-không-đo-cải-thiện)).
+
+**Bước 1 — chuẩn hoá gói.** Giải nén thành tập tệp, sắp xếp theo **thứ tự byte của
+đường dẫn**, bỏ dấu thời gian ZIP. Không có bước này thì hai lần đóng gói cùng một
+mã cho hai mã băm khác nhau, và `base_sha256` mất hết ý nghĩa.
+
+**Bước 2 — chia khối nội dung (CDC).** Mỗi tệp được cắt thành khối bằng
+*Rabin / FastCDC*, kích thước trung bình **4 KiB**. Chia theo **nội dung** chứ không
+theo vị trí: chèn một dòng ở đầu tệp sẽ không làm lệch toàn bộ các khối phía sau
+(như cách diff theo dòng hoặc theo byte offset vẫn làm).
+
+**Bước 3 — Jaccard có trọng số dung lượng, tách theo ba lớp tệp:**
+
+```
+δ_code  ← .js .wasm               (mã thực thi)
+δ_asset ← .png .webp .ktx2 .ogg .glb   (tài nguyên)
+δ_data  ← .json .bin              (cấu hình, dữ liệu màn chơi)
+
+δ_k = 0.50·δ_code + 0.30·δ_asset + 0.20·δ_data
+```
+
+Trọng số 50/30/20 phản ánh: thay đổi **mã** mới là thay đổi hành vi; thay **hình**
+không làm game khác đi về mặt logic; thay **dữ liệu màn chơi** nằm ở giữa.
+
+**Bước 4 — phân loại tự động** bằng ngưỡng `θ_diff = 0.08` (8%):
+
+| `δ_k` | Nhãn | Hệ quả |
+|---|---|---|
+| `0 < δ_k < 0.08` | `HOTFIX` | Được deploy sửa lỗi, nhưng **cấm tuyệt đối** gọi `record_version_milestone` |
+| `δ_k ≥ 0.08` | `CANDIDATE` | Đủ điều kiện vào phễu Lớp 3 (Player Fit, Duel, Web Fit) |
+
+**Vì sao ngưỡng này quan trọng:** nó chặn đứng đòn *"đổi màu một nút bấm rồi đòi mở
+vốn"*. Một bản sửa 0,3% mã không thể được tính là "bản cập nhật lớn" để mở chặng
+thanh khoản tiếp theo — dù số phiên bản có tăng.
+
+> **Điều Build Diff KHÔNG làm được, và phải nói rõ:** nó đo **thay đổi**, không đo
+> **cải thiện**. Một bản refactor 80% mã mà người chơi không cảm nhận được gì vẫn cho
+> `δ_k` rất cao. Vì vậy `δ_k` là **điều kiện cần**, chưa đủ: mọi chặng `M2+` còn đòi
+> thêm bằng chứng thống kê rằng chất lượng thật sự tốt hơn (`LCB₀.₉₅ > 0.50` ở §②).
+> Build Diff chỉ trả lời *"có thay đổi thật không"*; câu *"thay đổi đó có tốt hơn
+> không"* do đấu mù quyết định.
 
 ### ② Verified Play Version Rating — Định giá Chất lượng theo Phiên bản
 
@@ -57,37 +119,122 @@ Mỗi bản build HTML5 gắn với một định danh **không thể sửa**:
 | Chỉ người chơi thật được chấm có trọng số | PoPW ≥ 10 phút / 24h qua play gate | ✅ [YP §4.1](../11-whitepaper/yellowpaper-vi.md#41-play-gate) |
 | Neo Merkle root lên chuỗi **mỗi giờ** | `anchor_rating_root`, `hour_index` không cho back-date | ✅ [YP §7.2](../11-whitepaper/yellowpaper-vi.md#72-neo-rating--anchor_rating_root) |
 | **Không ai sửa được điểm — kể cả cổng game** | root on-chain, `rating_count` đơn điệu | ✅ đây là điểm mạnh thật |
-| Phễu Playtest → Player Fit 500 → Web Fit | canary 5% traffic / 48h trước khi live | ⚠️ PRD có canary, **chưa có ngưỡng 500** |
-| **Blind Version Duel** — đấu mù `v(n)` vs `v(n-1)` | *chưa có đặc tả* | ⚠️ **định hướng, chưa đặc tả** |
+| Phễu Playtest → Player Fit 500 → Web Fit | `N_test ≥ 10` → `N_sess ≥ 500`, `d̄_act ≥ 180s` → điểm CTR/Time/C2P ≥ 3/5 + HITL | ✅ [YP §4.2 GATE_TABLE](../11-whitepaper/yellowpaper-vi.md#44-gate_table--cổng-nghiệm-thu-m1m4) |
+| **Blind Version Duel** — đấu mù `v(n)` vs `v(n-1)` | Bradley–Terry có trọng số; thắng khi `LCB₀.₉₅ > 0.50` với `N_duel ≥ 50` | ✅ [YP §4.1](../11-whitepaper/yellowpaper-formal-vi.md#41-mô-hình-đối-kháng-mù-bradleyterry--openskill--điều-kiện-thắng-95-lcb) |
 
-> ⚠️ **Blind Version Duel và ngưỡng "500 lượt" chưa có trong đặc tả.** Ý tưởng đúng
-> chỗ: so sánh mù hai phiên bản là cách duy nhất đo "bản mới có tốt hơn thật không"
-> mà không bị thiên lệch do người chơi biết mình đang chơi bản nào. Nhưng cần định
-> nghĩa: bao nhiêu lượt thì đủ tin, ai chấm, chống gian lận ra sao, và xử lý thế nào
-> khi kết quả hoà. **Chưa có mục nào trong PRD hay Yellow Paper định nghĩa việc này.**
+#### Đấu mù phiên bản — cách đo "bản mới có tốt hơn thật không"
+
+Từng bị đánh dấu "chưa đặc tả". Nay đã có định nghĩa hình thức
+([YP §4.1](../11-whitepaper/yellowpaper-formal-vi.md#41-mô-hình-đối-kháng-mù-bradleyterry--openskill--điều-kiện-thắng-95-lcb)).
+
+**Cách chạy.** Người chơi được đưa **hai bản song song** — bản ứng viên `v_k` và bản
+đương nhiệm `v_ref`. Ẩn toàn bộ số phiên bản, ẩn tên bản cập nhật, và **ngẫu nhiên
+hoá trái/phải 50/50** để loại thiên lệch vị trí. Người chơi chọn bản tốt hơn; kết
+quả `o_u ∈ {1, 0, 0.5}` (thắng / thua / hoà).
+
+**Mô hình.** Năng lực tiềm ẩn của mỗi bản là một số thực `θ`; xác suất thắng theo
+Bradley–Terry:
+
+```
+Pr[v_k ≻ v_ref] = σ(θ_k − θ_ref) = 1 / (1 + e^(−(θ_k − θ_ref)))
+```
+
+Ước lượng `Δ = θ_k − θ_ref` bằng hợp lý cực đại **có trọng số** (mỗi người chơi có
+trọng số tin cậy `ρ̃_u`), cộng tiên nghiệm Gaussian yếu để tránh overfit khi ít mẫu.
+
+**Điều kiện thắng — không phải "điểm trung bình cao hơn":**
+
+```
+LCB₀.₉₅ = σ( Δ̂ − 1.959964 · I(Δ̂)^(−1/2) )  >  0.50
+```
+
+Đây là **cận dưới** của khoảng tin cậy 95%, không phải điểm ước lượng. Nghĩa là: chỉ
+tuyên bố bản mới tốt hơn khi **dữ liệu đủ mạnh để loại bỏ khả năng đó là may mắn**.
+Với 50 trận và 52% thắng, cận dưới vẫn dưới 0.50 ⇒ **không đủ kết luận**. Đó là hành
+vi đúng: thà nói "chưa biết" còn hơn mở vốn dựa trên nhiễu.
+
+**Ngưỡng cụ thể trong `GATE_TABLE`:**
+
+| Chặng | Điều kiện đo | Ngưỡng |
+|---|---|---|
+| M1 Playtest | số người test · crash · CSP · BotShare | `N_test ≥ 10`, `crash = 0`, `BotShare ≤ 8%` |
+| M2 Player Fit | số phiên · thời lượng · **số trận đấu mù** · LCB | `N_sess ≥ 500`, `d̄_act ≥ 180s`, `N_duel ≥ 50`, `LCB > 0.50` |
+| M3 Web Fit | CTR / Time / C2P · phân vị thể loại · người duyệt | mỗi chỉ số `≥ 3/5`, `percentile ≥ 60%`, HITL |
+| M4 Global | D7 · crash · LCB · SDK ads · người duyệt | `D7 ≥ θ_C`, `crash < 0.5%`, `LCB > 0.50`, HITL |
+
+**Chống gian lận — ba lớp:**
+
+1. **Trọng số tin cậy `ρ̃_u`** — người chơi có dấu hiệu bot (qua `BotShare`) đóng góp ít hơn.
+2. **`RatingTrust ≥ 0.85`** — nếu tỷ lệ đóng góp nghi ngờ bot vượt 15%, cả đợt đo bị loại, không phải chỉ giảm trọng số.
+3. **Neo Merkle mỗi giờ** — mọi phiếu được băm vào cây Merkle RFC 6962 và root ghi lên Solana. Sửa phiếu sau khi chấm là **không thể**, kể cả với cổng game.
+
+> **Điều đấu mù KHÔNG giải quyết được:** nó so sánh **hai bản cụ thể**, nên không
+> cho biết bản mới tốt hơn **mức trung bình của thể loại** — việc đó do `percentile_C`
+> ở M3 lo. Và nếu cả hai bản đều tệ, đấu mù vẫn chọn ra một bản "thắng".
 
 ### ③ Version-Gated Bonding Curve, Version Bond & Fair Ragequit
 
 Vốn cộng đồng nằm on-chain và chỉ mở theo **dữ liệu thật**:
 
-| Cơ chế | Con số chuẩn tắc | Nguồn |
+#### Hai hồ sơ tham số, không phải một
+
+Điểm quan trọng nhất: **các con số ở mục ③ thuộc hồ sơ `VGBC-4T`**, không phải hồ sơ
+mặc định. Giao thức có hai hồ sơ khoá cứng, cùng một bộ mã:
+
+| | **A · `VGBC-4T`** (toàn vòng đời) | **B · `VBOND-LV`** (Version Bond đầm giá) |
+|---|---|---|
+| Cung mở bán trên đường cong | **70%** (700M) | **60%** (600M) |
+| Trần cung lũy kế | `150M → 330M → 530M → 700M` | `600M` (một chặng) |
+| Thanh khoản DEX khoá | 15% (khoá vĩnh viễn) | 5% (khoá ≥ 12 tháng) |
+| Quỹ thưởng người chơi | 10% + 50% SOL phạt | 20% + 50% SOL phạt |
+| Quỹ creator (vest theo VPH) | 5% + 10 SOL grant M4 | 15% |
+| **Nền tảng** | **0%** | **0%** |
+| SOL ảo khởi tạo | 30 SOL | 60 SOL |
+| SOL thực tại graduation | **79,245283 SOL** | **76,109937 SOL** |
+| Hệ số tăng giá `P_grad/P₀` | **13,2606×** | **5,1461×** |
+| Phụ phí thoát sớm | `<1h` 1.100bps · `<24h` 500 · `<7d` 200 · `≥7d` 0 | `<7d` 400 · `≥7d` 0 |
+
+Cả hai cộng lại đúng 100% và **đều để 0% cho nền tảng** (Tiên đề A3).
+Kiểm chứng: [`yellowpaper-vi.md §5.1`](yellowpaper-vi.md#51-hàm-f_exit--đặc-tả-đầy-đủ).
+
+| Cơ chế | Hồ sơ B (mặc định) | Ghi chú |
 |---|---|---|
 | Escrow giải ngân theo milestone | **M0 30% → M1 40% → M2 30%** | PRD `REQ-M5-006` · `tokenomics.md §5` |
-| *Version Bond* tuỳ chỉnh mỗi bản cập nhật | `[MilestoneInit; 4]`, tổng phải = 10000 bps | [`instructions.md` B1](../05-contracts/instructions.md) |
-| Thanh khoản lên DEX khi xong milestone cuối | LP seed **5% của phần sau graduation fee** | `tokenomics.md` · sim 3.7294 SOL |
-| Ragequit khi studio bỏ dở | hoàn theo tỷ lệ, **trừ 3%** phí giao dịch đã trả | sim S5, `refund = escrow × 0.97` |
+| *Version Bond* tuỳ chỉnh | `[MilestoneInit; 4]`, tổng = 10000 bps | [`instructions.md` B1](../05-contracts/instructions.md) |
+| Thanh khoản lên DEX | LP ghép **theo tỷ lệ dự trữ** `S_LP·Y_end/X_end` = **14,3879 SOL** | sim §3b · `S3c` |
+| Ragequit khi studio bỏ dở | `r_u = Δq·(R_t+F_t)/Q_t`, **sai lệch ≤ 1 lamport** giữa mọi thứ tự rút | YP `Định lý 5` |
 
-**Ba chỗ bản nháp ghi khác đặc tả — và đặc tả đúng:**
+#### Ba con số cần đọc đúng
 
-| Bản nháp | Thực tế | Vì sao |
+Ba điểm dưới đây **không phải lỗi** — chúng đúng, nhưng dễ đọc sai nếu chỉ đọc một câu:
+
+| Tuyên bố | Đọc đúng là | Vì sao dễ sai |
 |---|---|---|
-| `M1: 15% → M2: 33% → M3: 53% → M4: 70%` | `M0 30% → M1 40% → M2 30%` | Ba milestone có vốn, không phải bốn. Mảng 4 phần tử là **tối đa**, phần thứ tư mặc định 0 bps |
-| Ragequit **0% phí phạt** | **trừ 3%** | 3% là phí giao dịch đã trả cho đường cong, không phải phạt. Gọi "0% phạt" mà vẫn thu 3% là nói sai |
-| Chuyển DEX ở **0% chênh lệch giá** | **chưa có cơ chế đảm bảo** | LP được seed từ 5% proceeds; giá do thị trường quyết. Chưa có mục nào trong đặc tả hứa "0% chênh lệch" |
+| `M1–M4 = 15/33/53/70%` | **Trần cung lũy kế** của hồ sơ A, tính trên **70% curve** — không phải % giải ngân escrow | Trùng ký hiệu `M1…M4` với milestone escrow (`M0 30/40/30`). Hai hệ `M` khác nhau |
+| Ragequit **0% phí phạt** | Không có **hình phạt**; nhưng SOL nhận = giá trị vị thế tại thời điểm rút | "0% phạt" ≠ "nhận lại đủ 100% đã bỏ vào" — giá đã đổi |
+| DEX **0% chênh lệch giá** | Sai lệch tương đối `< 5×10⁻¹¹` giữa giá cuối curve và giá mở pool | Không phải "giá không bao giờ đổi sau đó"; sau graduation giá do thị trường quyết |
 
-> **Phần đúng và đáng giá nhất của ③:** *"chỉ mở theo từng cột mốc nghiệm thu dữ liệu
-> thật"*. Đó chính xác là thiết kế — và nó là thứ khiến "lời hứa của studio" trở thành
-> điều kiện cưỡng chế được.
+> **Phần đúng và đáng giá nhất của ③:** *"chỉ mở dần theo tỷ lệ lũy kế trên tổng cung
+> ở từng cột mốc nghiệm thu dữ liệu thật"*. Đó chính xác là thiết kế — và nó là thứ
+> khiến "lời hứa của studio" trở thành điều kiện cưỡng chế được.
+
+#### Sửa một lỗi kinh tế phát hiện khi viết phần này
+
+Tuyên bố *"chuyển thanh khoản lên DEX ở 0% chênh lệch giá"* trước đây **sai**, và sai
+theo hướng bất lợi cho người dùng. Cách tính cũ lấy 5% của phần còn lại sau phí
+(3,7294 SOL) ghép với 50M token — cho giá mở pool `7,4588e-08`, **thấp hơn giá cuối
+curve 74,08%**. Người mua cuối cùng trên curve mất 3/4 giá trị ngay ở khối đầu tiên.
+
+Công thức đúng — ghép **theo tỷ lệ dự trữ** để giá mở pool bằng đúng giá cuối curve:
+
+```
+lp_sol = S_LP · Y_end / X_end  =  50M · 136,109937 / 473M  =  14,3879 SOL
+```
+
+Sai lệch còn lại chỉ do làm tròn lamport: `< 5·10⁻¹¹` — đủ để tuyên bố "0% chênh lệch"
+là đúng. **Đổi lại escrow giảm 70,86 → 60,20 SOL (−15%)**, vì 14,39 SOL phải rời escrow
+để mua thanh khoản thật. Đây là đánh đổi có chủ đích: studio nhận ít hơn, người mua
+không bị rơi giá.
 
 ### ④ On-Chain Play-Gate & Anti-Snipe Flywheel
 
@@ -96,12 +243,15 @@ Vốn cộng đồng nằm on-chain và chỉ mở theo **dữ liệu thật**:
 | Dấu chân chơi thật nằm trong smart contract | `play_gate_minutes = 10` trong 24h đầu | ✅ [YP §4.1](../11-whitepaper/yellowpaper-vi.md#41-play-gate) |
 | Không lách qua RPC | kiểm trong `buy`, không ở UI | ✅ đã đặc tả |
 | Epoch cap | global 10% · mỗi ví 5% curve / 600s | ✅ [YP §4.2](../11-whitepaper/yellowpaper-vi.md#42-hai-epoch-cap--vì-sao-cần-cả-hai) |
-| Phí thoát sớm | **4% mặc định**, biên **0–8%** | ✅ `early_exit_fee_bps ∈ [0, 800]` |
+| Phí thoát sớm | Hồ sơ A: **1–11% theo thời gian giữ** · Hồ sơ B: **4%** dưới 7 ngày | ✅ [YP §5.1](../11-whitepaper/yellowpaper-vi.md#51-hàm-f_exit--đặc-tả-đầy-đủ) |
 | Bot mua-bán chớp nhoáng **lỗ ròng chắc chắn** | **−8,92%** trên 1 SOL | ✅ sim S1, assertion `net_bot < 0.95` |
 
-> **Chỗ bản nháp ghi "4% đến 12%":** biên thực tế là **0–800 bps = 0–8%**. Nếu muốn
-> 12% thì phải sửa `early_exit_fee_bps` bound trong [`instructions.md`](../05-contracts/instructions.md)
-> và chạy lại mô phỏng — hiện tại 12% sẽ bị `E_PARAM_OUT_OF_BOUNDS` từ chối.
+> **Về khoảng "4% đến 12%":** đúng **hướng**, cần đọc chính xác. Hồ sơ A có bốn mức
+> theo thời gian giữ — `1.100bps (11%)` dưới 1 giờ, `500 (5%)` dưới 24 giờ, `200 (2%)`
+> dưới 7 ngày, `0` sau đó; cộng phí giao dịch cơ bản 1% cho tổng tối đa **12%** ở
+> trường hợp bán trong giờ đầu. Hồ sơ B chỉ có một mức `400 bps (4%)`. Biên
+> `early_exit_fee_bps ∈ [0, 800]` trong [`instructions.md`](../05-contracts/instructions.md)
+> là **biên của hồ sơ B** — hồ sơ A dùng bảng bậc thang riêng, không phải một scalar.
 
 Mỗi bước trong flywheel đều đo được: bot lỗ **−8,92%** ⇒ phần lỗ đó chảy vào quỹ
 thưởng người chơi thật. Đây không phải khẩu hiệu — nó là một assertion trong CI.

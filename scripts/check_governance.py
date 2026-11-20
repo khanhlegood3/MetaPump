@@ -267,15 +267,90 @@ def check_promotional_numbers() -> None:
     else:
         need(True, "YP không ghi ragequit '0% phí'")
 
-    # (c) LP: 5% của phần SAU graduation fee, không phải 5% của proceeds
-    need("(G - fee) * c.liquidity_bps" in (ROOT / "scripts" / "check_yellowpaper_math.py").read_text()
-         or "(proceeds − fee) · 500" in yp or "(G - fee)" in yp,
-         "LP = 5% của (proceeds − fee), không phải 5% của proceeds")
-    if re.search(r"0% chênh lệch giá", yp):
-        need(False, "YP ghi '0% chênh lệch giá' — chưa có cơ chế đảm bảo điều đó")
+    # (c) LP: ghép theo TỶ LỆ DỰ TRỮ, không phải % của proceeds.
+    #     Công thức cũ `(proceeds − fee) · liquidity_bps/10000` làm giá mở pool
+    #     thấp hơn giá cuối curve 74,08% — đã bị thay ở YP-1.2/PR sau.
+    math_src = (ROOT / "scripts" / "check_yellowpaper_math.py").read_text()
+    sim_src = SIM.read_text()
+    need("lp_sol_for_graduation" in sim_src,
+         "sim có hàm lp_sol_for_graduation() (ghép theo tỷ lệ dự trữ)")
+    need("Y_end" in sim_src and "X_end" in sim_src,
+         "sim tính lp_sol từ Y_end / X_end")
+    # Chỉ cấm công thức cũ khi nó được TRÌNH BÀY NHƯ CÔNG THỨC ĐÚNG.
+    # `check_yellowpaper_math.py` cố ý giữ `lp_old` để phản chứng, và YP có
+    # khối "Cách đó sai" — cả hai đều là bằng chứng, không phải quy định.
+    math_bad = "lp_old = (G - fee) * c.liquidity_bps" in math_src and "phản chứng" not in math_src
+    # Chỉ coi là sai khi bảng escrow dùng công thức cũ; khối "Cách đó sai" và
+    # dòng `proceeds − fee − lp` (trừ theo SỐ TUYỆT ĐỐI) là hợp lệ.
+    yp_bad = bool(re.search(r"\|\s*LP seed[^\n]*proceeds − fee", yp))
+    if math_bad or yp_bad:
+        need(False, "còn công thức LP cũ (% của proceeds) — làm giá mở pool rơi 74%")
     else:
-        need(True, "YP không hứa '0% chênh lệch giá'")
+        need(True, "không còn công thức LP cũ (% của proceeds)")
+    need("14.3879" in yp or "14,387943" in yp,
+         "YP ghi S_LP^sol = 14,387943 SOL cho hồ sơ B")
+    # "0% chênh lệch" giờ CÓ cơ chế đảm bảo (tỷ lệ dự trữ), nên không cấm nữa —
+    # nhưng phải nói rõ đó là sai lệch số học < 5e-11, không phải tuyệt đối 0.
+    if re.search(r"0% chênh lệch giá", yp) and not re.search(r"5\s*[×x]\s*10", yp):
+        need(False, "YP hứa '0% chênh lệch giá' mà không nêu biên số học")
+    else:
+        need(True, "tuyên bố '0% chênh lệch' đi kèm biên số học")
 
+
+
+def check_build_diff_and_gates() -> None:
+    """Khoá đặc tả Build Diff (§2.3) và GATE_TABLE (§4.4) của YP.
+
+    Hai mục này từng là chỗ trống: YP nói "M2 cần chứng minh cải thiện" mà không
+    định nghĩa "cải thiện" đo bằng gì. Giờ chúng có công thức và ngưỡng cụ thể —
+    script này bảo đảm ngưỡng không bị sửa lặng lẽ.
+    """
+    print("\n=== Build Diff (§2.3) & GATE_TABLE (§4.4) ===")
+    yp = YP.read_text()
+    flat = " ".join(yp.split())
+
+    # --- Build Diff ---
+    need("Build Diff" in yp, "YP có mục Build Diff")
+    need("FastCDC" in yp or "Rabin" in yp, "Build Diff nêu thuật toán CDC (FastCDC/Rabin)")
+    need("4 KiB" in yp or "4096" in yp, "Build Diff nêu kích thước khối 4 KiB")
+    need("0.50" in flat and "0.30" in flat and "0.20" in flat,
+         "Build Diff nêu trọng số 0.50 / 0.30 / 0.20")
+    need("800 bps" in flat or "θ_diff" in flat or "theta_diff_bps" in flat,
+         "Build Diff nêu ngưỡng θ_diff = 800 bps")
+    need("HOTFIX" in yp and "CANDIDATE" in yp,
+         "Build Diff phân biệt HOTFIX vs CANDIDATE")
+    need("record_version_milestone" in yp,
+         "Build Diff nêu HOTFIX bị cấm gọi record_version_milestone")
+    need("E_IDENTICAL_BUILD" in yp and "E_ORPHAN_BASE" in yp,
+         "có mã lỗi phả hệ (E_IDENTICAL_BUILD / E_ORPHAN_BASE)")
+    # Giới hạn phải được nói rõ — đây là điều dễ bị xoá nhất khi viết lại cho đẹp
+    need("điều kiện *cần*" in flat or "điều kiện cần" in flat,
+         "Build Diff nói rõ nó là điều kiện CẦN, không đủ")
+
+    # --- GATE_TABLE ---
+    need("GATE_TABLE" in yp, "YP có GATE_TABLE")
+    need("N_sess ≥ 500" in flat or "n_sess_min" in flat, "M2 yêu cầu N_sess ≥ 500")
+    need("N_duel ≥ 50" in flat or "n_duel_min" in flat, "M2 yêu cầu N_duel ≥ 50")
+    need("LCB" in yp, "GATE_TABLE dùng cận dưới tin cậy LCB")
+    need("0.50" in flat, "ngưỡng LCB = 0.50")
+    need("RatingTrust" in yp, "GATE_TABLE dùng RatingTrust")
+    need("0.85" in flat, "ngưỡng RatingTrust = 0.85")
+    need("HITL" in yp, "M3/M4 yêu cầu con người ký (HITL)")
+
+    # --- Bảng tham số chuẩn tắc phải chứa các tham số mới ---
+    for name in ("theta_diff_bps", "n_duel_min", "rating_trust_min"):
+        need(f"`{name}`" in yp, f"bảng tham số §12 có `{name}`")
+
+    # --- Chống trộn hai hồ sơ: hồ sơ A không được trình bày như mặc định ---
+    need("Hồ sơ A" in yp or "VGBC-4T" in yp or "profile" in flat.lower(),
+         "YP phân biệt hồ sơ tham số A/B (không trộn số)")
+
+    # --- §14: Build Diff KHÔNG còn được liệt kê là 'chưa đặc tả' ---
+    m = re.search(r"##\s*14\..*", yp, re.S)
+    if m:
+        sec14 = m.group(0)
+        need(not re.search(r"Build Diff[^\n]*chưa", sec14, re.I),
+             "§14 không còn coi Build Diff là 'chưa đặc tả'")
 
 def main() -> int:
     for f in (YP, SEC, INST, ADR7, PRD, TOK, SIM):
@@ -289,6 +364,7 @@ def main() -> int:
     check_milestone_split()
     check_promotional_numbers()
     check_no_undocumented_authority()
+    check_build_diff_and_gates()
 
     print()
     if FAILS:
