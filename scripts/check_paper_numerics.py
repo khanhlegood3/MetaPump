@@ -382,6 +382,109 @@ def check_blind_duel_stats() -> None:
     # tính đơn điệu: nhiều trận hơn ⇒ LCB cao hơn ở cùng tỷ lệ
     need(lcb(100, 60) > lcb(50, 30), "cùng 60%: N=100 cho LCB cao hơn N=50 (đúng lý thuyết)")
 
+
+def check_graduation_fee_unified() -> None:
+    """Phí graduation phải tính trên TỔNG proceeds, cho CẢ HAI hồ sơ.
+
+    Đã từng mâu thuẫn: hồ sơ A tính 2% trên thặng dư, hồ sơ B trên tổng proceeds.
+    """
+    print("\n=== 10. Phí graduation: một công thức cho cả hai hồ sơ ===")
+    for name, prof in (("A/VGBC-4T", PROFILE_A), ("B/VBOND-LV", PROFILE_B)):
+        r_end = prof.r_end
+        lp = prof.lp_sol()
+        fee = r_end * 200 // 10_000          # 2% × TỔNG proceeds
+        esc = r_end - fee - lp
+        surplus = r_end - lp
+        fee_surplus = surplus * 200 // 10_000
+
+        need(fee + lp + esc == r_end, f"{name}: fee + lp + escrow == R_end (khớp lamport)")
+        need(fee > fee_surplus,
+             f"{name}: phí trên tổng proceeds ({fee/LAMPORTS:.6f}) > phí trên thặng dư "
+             f"({fee_surplus/LAMPORTS:.6f}) — đúng chiều")
+
+    # con số công bố
+    b = PROFILE_B
+    esc_b = (b.r_end - b.r_end * 200 // 10_000 - b.lp_sol()) / LAMPORTS
+    need(f"{esc_b:.6f}" == "60.199795", f"escrow hồ sơ B = {esc_b:.6f} SOL (tài liệu 60,199795)")
+
+    # tài liệu phải nói RÕ là 2% × R_end, không phải × thặng dư
+    ypf = flat(YPF)
+    need("2%` × **R_end**" in ypf or "2% × **R_end**" in ypf or "tổng proceeds" in ypf.lower(),
+         "YP hình thức ghi rõ phí tính trên tổng proceeds")
+    need("60.199795" in ypf, "YP hình thức ghi escrow hồ sơ B = 60.199795 SOL")
+    # không còn câu "98% nạp vào escrow" như công thức hiện hành
+    need("`98%` nạp vào" not in ypf,
+         "không còn công thức cũ '98% của thặng dư nạp vào escrow'")
+
+
+def check_bexit_cap() -> None:
+    """`b_exit ≤ 800 bps` là bất biến, và `−12,88%` chỉ là cận lý thuyết."""
+    print("\n=== 11. Trần phụ phí thoát sớm `b_exit = 800 bps` ===")
+
+    # sim phải cưỡng chế
+    sys.path.insert(0, str(ROOT / "sim"))
+    import tokenomics_sim as sim  # noqa: E402
+
+    need(getattr(sim, "EARLY_EXIT_FEE_CAP_BPS", None) == 800,
+         "sim khai báo EARLY_EXIT_FEE_CAP_BPS = 800")
+
+    try:
+        sim.Curve(early_exit_fee_bps=1100)
+        bad("sim vẫn tạo được Curve với early_exit_fee_bps = 1100 (phải ném ValueError)")
+    except ValueError:
+        ok("sim từ chối early_exit_fee_bps = 1100 (E_PARAM_OUT_OF_BOUNDS)")
+
+    c = sim.Curve()
+    need(c.early_exit_fee_bps <= 800, f"mặc định {c.early_exit_fee_bps} bps nằm trong trần")
+
+    # PnL bot: phân biệt CẬN LÝ THUYẾT với ĐO THỰC TẾ (có trượt giá).
+    # Quan hệ đúng: đo thực tế <= cận lý thuyết (lỗ sâu hơn).
+    cc = sim.Curve(early_exit_fee_bps=800)
+    tk, _ = cc.buy(1.0, 0.0)
+    back = cc.sol_out(tk, 0.0)
+    measured = (back * (1 - 800 / 10_000) * (1 - cc.trade_fee_bps / 10_000) - 1) * 100
+    theoretical = (0.99 * (1 - (cc.trade_fee_bps + 800) / 10_000) - 1) * 100
+
+    need(abs(theoretical - (-9.91)) < 0.02,
+         f"cận lý thuyết tại trần 800 bps = {theoretical:+.2f}% (công thức 0.99·0.91−1)")
+    need(measured <= theoretical + 1e-9,
+         f"đo thực tế {measured:+.2f}% ≤ cận {theoretical:+.2f}% (trượt giá làm lỗ sâu hơn)")
+    need(abs(measured - (-12.71)) < 0.05,
+         f"đo thực tế tại trần = {measured:+.2f}% (sim S1 ghi −12,71%)")
+
+    # −8,92% là đo thực tế của hồ sơ B (b_exit=400), không phải của trần
+    b400 = sim.Curve(early_exit_fee_bps=400)
+    tk4, _ = b400.buy(1.0, 0.0)
+    m400 = (b400.sol_out(tk4, 0.0) * 0.96 * 0.99 - 1) * 100
+    need(abs(m400 - (-8.92)) < 0.02,
+         f"−8,92% là đo thực tế của hồ sơ B (b_exit 400): {m400:+.2f}% ✓")
+
+    # 1100 không cài được ⇒ không thể sinh PnL nào khác 800
+    try:
+        sim.Curve(early_exit_fee_bps=1100)
+        bad("vẫn tạo được Curve 1100 — bất biến trần không có hiệu lực")
+    except ValueError:
+        ok("1100 bị từ chối ⇒ −12,88% (ứng với 1100 bps) là bất khả, không phải số chạy được")
+
+    # tài liệu phải ghi rõ trạng thái của −12,88%
+    ypf, wp = flat(YPF), flat(WP)
+    need("cận lý thuyết" in ypf, "YP hình thức ghi rõ −12,88% là 'cận lý thuyết'")
+    need("không cài được" in ypf, "YP hình thức ghi rõ 'không cài được'")
+    need("−8.92%" in ypf or "−8,92%" in ypf, "YP hình thức nêu −8,92% là số cài được")
+
+    # WP: không còn TUYÊN BỐ "4% đến 12%". Trích dẫn để bác bỏ (kèm "SAI"/"bản nháp cũ")
+    # là hợp lệ — đó là ghi nhận lịch sử, không phải công bố.
+    offenders = [
+        ln for ln in WP.read_text(encoding="utf-8").splitlines()
+        if re.search(r"4%[^\n]{0,20}đến\s*12%", ln)
+        and not re.search(r"(SAI|bản nháp|trước đây|cũ)", ln, re.I)
+    ]
+    if offenders:
+        bad(f"WP còn công bố '4% đến 12%' ở {len(offenders)} dòng — vượt trần 800 bps")
+    else:
+        ok("WP không còn công bố '4% đến 12%' (chỉ nhắc để bác bỏ)")
+    need("800 bps" in wp or "800bps" in wp, "WP nêu trần 800 bps")
+
 def main() -> int:
     for f in (WP, YP, YPF, INST):
         if not f.exists():
@@ -397,6 +500,8 @@ def main() -> int:
     check_sybil_and_rewards()
     check_agent_economics()
     check_blind_duel_stats()
+    check_graduation_fee_unified()
+    check_bexit_cap()
 
     print()
     if FAILS:

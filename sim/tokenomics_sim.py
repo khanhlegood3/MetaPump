@@ -18,6 +18,13 @@ SOL_USD = 150.0
 TOTAL_SUPPLY = 1_000_000_000.0
 DECIMALS = 6
 
+# Trần cứng của phụ phí thoát sớm (bất biến trên chuỗi, `E_PARAM_OUT_OF_BOUNDS`).
+# Thiết kế gốc của hồ sơ A ghi 1,100 bps cho bậc <1h — KHÔNG cài được vì vượt trần.
+# Lý do giữ trần 800: bot chỉ cần chờ hết 7 ngày là thoát phí ở cả hai mức, nên
+# nâng trần không chặn thêm được gì; nó chỉ làm người chơi thật bán sớm thiệt thêm.
+EARLY_EXIT_FEE_CAP_BPS = 800
+GRADUATION_FEE_BPS = 200
+
 
 @dataclass(frozen=True)
 class Curve:
@@ -36,6 +43,13 @@ class Curve:
     early_exit_window_seconds: int = 72 * 3600
     graduation_fee_bps: int = 200
     liquidity_bps: int = 500  # 5% supply
+
+    def __post_init__(self) -> None:
+        if not 0 <= self.early_exit_fee_bps <= EARLY_EXIT_FEE_CAP_BPS:
+            raise ValueError(
+                f"early_exit_fee_bps = {self.early_exit_fee_bps} ngoài biên "
+                f"[0, {EARLY_EXIT_FEE_CAP_BPS}] — E_PARAM_OUT_OF_BOUNDS"
+            )
 
     @property
     def k(self) -> float:
