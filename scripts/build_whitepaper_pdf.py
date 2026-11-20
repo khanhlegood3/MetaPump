@@ -60,6 +60,20 @@ def read_version(md: str) -> str:
 
 VERSION = "v?"  # gán trong main() bằng read_version()
 
+
+class Heading(Paragraph):
+    """Paragraph tiêu đề mang thêm cấp + text để `afterFlowable` tạo bookmark.
+
+    ReportLab không có API bookmark khai báo; cách chuẩn là bắt sự kiện
+    `afterFlowable` sau mỗi flowable và tự gọi `canvas.bookmarkPage` +
+    `canvas.addOutlineEntry`.
+    """
+
+    def __init__(self, text: str, style, level: int, plain: str):
+        super().__init__(text, style)
+        self._bm_level = level
+        self._bm_text = plain
+
 FONT_DIR = Path("/usr/share/fonts/truetype/dejavu")
 FONT_REG = FONT_DIR / "DejaVuSans.ttf"
 FONT_BOLD = FONT_DIR / "DejaVuSans-Bold.ttf"
@@ -392,11 +406,11 @@ def md_to_flowables(md: str, st) -> tuple[list, list[str]]:
             if level == 1:
                 # H1 của whitepaper là tiêu đề tài liệu — đã có bìa
                 if text and "MetaPump" not in text:
-                    push(Paragraph(inline_md(text), st["h1"]))
+                    push(Heading(inline_md(text), st["h1"], 1, text))
             elif level == 2:
-                push(Paragraph(inline_md(text), st["h2"]))
+                push(Heading(inline_md(text), st["h2"], 2, text))
             else:
-                push(Paragraph(inline_md(text), st["h3"]))
+                push(Heading(inline_md(text), st["h3"], 3, text))
             i += 1
             continue
 
@@ -487,8 +501,17 @@ def main() -> int:
     VERSION = read_version(md)
     print(f"   Phiên bản đọc từ markdown: {VERSION}")
 
-    # Bỏ khối "Mục lục" dạng link — PDF có bookmark thật, mục lục chữ chỉ gây nhiễu
-    md = re.sub(r"## Mục lục\n(?:.*\n)*?(?=---)", "", md, count=1)
+    # Giữ "Mục lục" nhưng bỏ phần link markdown — trong PDF, bookmark thật mới là
+    # công cụ điều hướng; danh sách chữ giữ lại để đọc trên giấy vẫn thấy cấu trúc.
+    def _flatten_toc(match: re.Match) -> str:
+        block = match.group(0)
+        lines = []
+        for ln in block.splitlines():
+            t = re.sub(r"^\d+\.\s*\[(.+?)\]\(#.*?\)\s*$", r"- \1", ln)
+            lines.append(t)
+        return "\n".join(lines) + "\n"
+
+    md = re.sub(r"## Mục lục\n(?:.*\n)*?(?=---)", _flatten_toc, md, count=1)
     story, replaced = md_to_flowables(md, st)
 
     OUT.parent.mkdir(parents=True, exist_ok=True)
@@ -503,6 +526,27 @@ def main() -> int:
     )
     full_frame = Frame(18 * mm, 20 * mm, A4[0] - 36 * mm, A4[1] - 40 * mm, id="full")
     body_frame = Frame(18 * mm, 20 * mm, A4[0] - 36 * mm, A4[1] - 44 * mm, id="body")
+
+    _bm = {"n": 0, "cur": -1}
+
+    def after_flowable(flowable):
+        """Tạo bookmark cho mỗi tiêu đề ⇒ PDF có outline điều hướng thật.
+
+        PDF outline KHÔNG cho nhảy cấp (H3 ngay sau H1 mà không có H2 ⇒ lỗi).
+        Vì vậy ta kẹp độ sâu: mỗi bookmark chỉ được sâu hơn bookmark trước
+        tối đa 1 cấp; nếu tài liệu nhảy cấp thì làm phẳng về cấp gần nhất.
+        """
+        if isinstance(flowable, Heading):
+            _bm["n"] += 1
+            key = f"h{_bm['n']}"
+            want = flowable._bm_level - 1
+            level = min(want, _bm["cur"] + 1) if _bm["cur"] >= 0 else 0
+            _bm["cur"] = level
+            doc.canv.bookmarkPage(key)
+            label = re.sub(r"<[^>]+>", "", flowable._bm_text)[:90]
+            doc.canv.addOutlineEntry(label, key, level=level)
+
+    doc.afterFlowable = after_flowable
 
     doc.addPageTemplates([
         PageTemplate(id="cover", frames=[full_frame], onPage=cover_page),
