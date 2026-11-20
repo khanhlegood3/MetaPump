@@ -2,9 +2,11 @@
 
 ## Phiên bản game là đơn vị của tài sản
 
-**Tài liệu gọi vốn · v1.4 · tháng 11/2026**
+**Tài liệu gọi vốn · v1.5 · tháng 11/2026**
 
 *Thay đổi ở v1.1: thêm [phần đầu "Bốn nguyên tử"](#bốn-nguyên-tử-công-nghệ--kinh-tế-một-đơn-vị-duy-nhất) — khung khái niệm hoá toàn bộ mô hình, kèm bảng đối chiếu nơi bản nháp lệch đặc tả.*
+
+*Thay đổi ở v1.5: **sửa 5 lỗi logic và bổ sung 3 thế mạnh**. Sửa lỗi tự mâu thuẫn (§1 còn công bố `4%–12%` trong khi §4 đã bác bỏ); thống nhất trần ví theo hồ sơ (`2%` tổng cung A / `5%` curve B — trước ghi lẫn `10% curve`); thêm ngoại lệ `Φ_prog` cho `k=1` (bản đầu tiên không có `v_0` để đấu mù ⇒ trước đây **deadlock**); ghi nhận lỗ hổng *tái sinh tựa game* kèm `Similarity Guard` ở trạng thái `Proposed`; và làm rõ `60,1998` (escrow) khác `60,22` (thặng dư trừ phí cố định — **sai**). Thêm **S8–S10** (mọi tuyên bố có artifact chạy lại được · tài liệu tự bác bỏ có ghi ngày · ngưỡng cổng khoá bằng CI), và **§5.2 Mới #5**. **Không** công bố OpEx/P&L: repo không có nguồn — xem [§12](#khoảng-trống-đã-biết--và-vì-sao-chúng-được-ghi-thay-vì-bỏ-qua)*.
 
 *Thay đổi ở v1.4: chốt ba điểm còn treo — thêm **chú giải tên** hai hồ sơ (`VGBC-4T` = Version-Gated Bonding Curve · 4 Tranches; `VBOND-LV` = Version Bond · Low Volatility); **thống nhất phí graduation trên tổng proceeds**; và **khoá trần `b_exit = 800 bps`** (sửa tuyên bố sai "4% đến 12%")*.
 
@@ -36,7 +38,7 @@
 1. **Immutable Version Registry (Sổ cái Phiên bản Bất biến):** Mỗi bản build HTML5 phải khai báo mã băm bản gốc cha (`base_sha256`), bị từ chối tự động nếu không tăng số phiên bản, được đo tỷ lệ thay đổi thực chất (*Build Diff*), đóng dấu `SHA-256` lên Solana và chạy trên miền cô lập riêng.
 2. **Verified Play Version Rating (Định giá Chất lượng theo Phiên bản — Poki × Arena):** Chỉ người đã chơi thật (ví dụ ≥10 phút/24h với điểm *PoP/PoPW*) mới được chấm điểm có trọng số; mỗi bản cập nhật phải vượt phễu *Playtest → Player Fit 500 lượt → Web Fit* kết hợp đấu mù A/B (*Blind Version Duel:* `v(n)` *vs* `v(n-1)`), neo mã băm Merkle lên chuỗi mỗi giờ để không ai — kể cả cổng game — sửa được điểm.
 3. **Version-Gated Bonding Curve, Version Bond & Fair Ragequit:** Vốn cộng đồng nằm trong hợp đồng/escrow on-chain và chỉ mở dần theo tỷ lệ lũy kế trên tổng cung ở từng cột mốc nghiệm thu dữ liệu thật (`M1: 15% → M2: 33% → M3: 53% → M4: 70%` — tức hoàn tất `100%` phần đường cong; `30%` tổng cung còn lại khóa cố định cho `15%` thanh khoản DEX, `10%` thưởng game thủ, `5%` nhà phát triển và `0%` nền tảng; hoặc dùng cấu hình *Version Bond* riêng cho từng bản cập nhật). Hoàn tất `M4` tự động chuyển thanh khoản lên DEX ở **0% chênh lệch giá**; nếu studio bỏ dở hoặc trượt mốc, cộng đồng được **hoàn SOL theo tỷ lệ (Ragequit, 0% phí phạt)**.
-4. **On-Chain Play-Gate & Anti-Snipe Flywheel:** Điều kiện mua sớm dựa trên *dấu chân chơi thật* nằm ngay trong smart contract (không thể lách qua RPC), đi kèm giới hạn theo chu kỳ (*epoch cap*), trần ví và phí thoát sớm (`4%` đến `12%`) biến mọi giao dịch mua-bán chớp nhoáng của bot thành **lỗ ròng chắc chắn** để nuôi quỹ thưởng game thủ thật.
+4. **On-Chain Play-Gate & Anti-Snipe Flywheel:** Điều kiện mua sớm dựa trên *dấu chân chơi thật* nằm ngay trong smart contract (không thể lách qua RPC), đi kèm giới hạn theo chu kỳ (*epoch cap*), trần ví và phí thoát sớm (`1–8%` theo thời gian giữ, **trần cứng `800 bps`** — xem [§④](#④-on-chain-play-gate--anti-snipe-flywheel)) biến mọi giao dịch mua-bán chớp nhoáng của bot thành **lỗ ròng chắc chắn** để nuôi quỹ thưởng game thủ thật.
 
 > **Luận điểm Đầu tư (Investment Thesis) trong 1 câu:**
 > *AI đã kéo chi phí sản xuất một bản game HTML5 về gần bằng 0, biến **kiểm định chất lượng theo phiên bản (Version Curation)** và **phân bổ vốn gắn với giờ chơi thật (Gate-First Capital Formation)** thành nút thắt cổ chai đắt giá nhất thập kỷ tới — và MetaPump sở hữu trọn vẹn nút thắt đó.*
@@ -124,6 +126,36 @@ thanh khoản tiếp theo — dù số phiên bản có tăng.
 > Build Diff chỉ trả lời *"có thay đổi thật không"*; câu *"thay đổi đó có tốt hơn
 > không"* do đấu mù quyết định.
 
+#### Lỗ hổng đã biết: `Ancestry Guard` chỉ chạy *trong* một tựa game
+
+`Ancestry Guard` bắt `base_sha256 == latest_build_sha256` và `δ_k ≥ 8%` — nhưng **tất cả
+các kiểm tra đó chỉ có nghĩa bên trong một `game_id`**. Nó trả lời *"bản này có phải con
+của bản trước không"*, không trả lời *"tựa game này có phải bản sao của một tựa đã trượt
+cổng không"*.
+
+**Kịch bản lạm dụng:** một studio có bản `v0.7` trượt M2 (`LCB ≤ 0.50`). Thay vì sửa,
+họ đóng gói lại **đúng mã đó**, đăng ký `game_id` mới ở `M0`, và gọi vốn lại từ đầu.
+`Ancestry Guard` không cản được vì `k = 1` là hợp lệ với `base_sha256 = 0³²`. Cộng đồng
+mất tiền hai lần cho cùng một bản build.
+
+**Biện pháp đề xuất — `Similarity Guard` (chưa cài, đã ghi rõ):**
+
+| Thành phần | Đặc tả đề xuất |
+|---|---|
+| Phạm vi so sánh | mọi dự án đang ở trạng thái `Stalled` / `Failed` trên **toàn hệ thống**, không phân biệt `game_id` |
+| Độ đo | Jaccard **giống** `Build Diff`, nhưng trên **tập mã băm khối FastCDC toàn gói** (không tách lớp) |
+| Ngưỡng từ chối | `sim ≥ 0.92` ⇒ `E_CROSS_GAME_FORK` — chặn `register_launch` |
+| Chi phí | chỉ chạy khi có `register_launch`; so với danh sách `Stalled` (nhỏ), không phải mọi cặp |
+
+> ⚠️ **Trạng thái: `Proposed`, KHÔNG phải đã cài.** Con số `0.92` là **đề xuất**, chưa
+> có mô phỏng nào xác nhận nó tách được "fork thật" khỏi "studio dùng lại engine của
+> chính mình" — hai thứ này có thể trùng nhau ở ngưỡng cao. Đây là **khoảng trống đã
+> biết**, ghi ở [§12](#12-phụ-lục-bằng-chứng), không phải một tính năng đã có.
+>
+> **Vì sao chưa cài:** nó cần một quyết định sản phẩm (dùng lại engine có bị coi là
+> fork?) trước khi cần một dòng code. Ghi ra để nhà đầu tư thấy lỗ hổng **đã được nhận
+> diện và đo**, thay vì bị bỏ qua.
+
 ### ② Verified Play Version Rating — Định giá Chất lượng theo Phiên bản
 
 Điểm số gắn với **bản cụ thể**, và chỉ người chơi thật mới có trọng số:
@@ -169,12 +201,34 @@ vi đúng: thà nói "chưa biết" còn hơn mở vốn dựa trên nhiễu.
 
 **Ngưỡng cụ thể trong `GATE_TABLE`:**
 
-| Chặng | Điều kiện đo | Ngưỡng |
-|---|---|---|
-| M1 Playtest | số người test · crash · CSP · BotShare | `N_test ≥ 10`, `crash = 0`, `BotShare ≤ 8%` |
-| M2 Player Fit | số phiên · thời lượng · **số trận đấu mù** · LCB | `N_sess ≥ 500`, `d̄_act ≥ 180s`, `N_duel ≥ 50`, `LCB > 0.50` |
-| M3 Web Fit | CTR / Time / C2P · phân vị thể loại · người duyệt | mỗi chỉ số `≥ 3/5`, `percentile ≥ 60%`, HITL |
-| M4 Global | D7 · crash · LCB · SDK ads · người duyệt | `D7 ≥ θ_C`, `crash < 0.5%`, `LCB > 0.50`, HITL |
+| Chặng | Điều kiện đo | Ngưỡng | Có áp khi `k = 1`? |
+|---|---|---|---|
+| M1 Playtest | số người test · crash · CSP · BotShare | `N_test ≥ 10`, `crash = 0`, `BotShare ≤ 8%` | ✅ có |
+| M2 Player Fit | số phiên · thời lượng · **số trận đấu mù** · LCB | `N_sess ≥ 500`, `d̄_act ≥ 180s`, `N_duel ≥ 50`, `LCB > 0.50` | ⚠️ **`N_duel` và `LCB` bị bỏ qua** — xem dưới |
+| M3 Web Fit | CTR / Time / C2P · phân vị thể loại · người duyệt | mỗi chỉ số `≥ 3/5`, `percentile ≥ 60%`, HITL | ⚠️ bỏ `LCB`, giữ `percentile ≥ 60%` + HITL |
+| M4 Global | D7 · crash · LCB · SDK ads · người duyệt | `D7 ≥ θ_C`, `crash < 0.5%`, `LCB > 0.50`, HITL | ⚠️ bỏ `LCB`, giữ `D7` + `crash` + HITL |
+
+#### Ngoại lệ `Φ_prog` — bản đầu tiên không thể tự so với chính nó
+
+Đấu mù so `v_k` với `v_{k-1}`. Nhưng **bản đầu tiên (`k = 1`) không có `v_0`** — không có
+bản nào để dựng cặp A/B. Nếu đọc `GATE_TABLE` theo nghĩa đen thì `N_duel ≥ 50` đòi 50
+trận đấu mù mà **không tồn tại đối thủ**, nên bản `v1.0` **không bao giờ qua được cổng**.
+Đây là một **deadlock thiết kế**, không phải một ngưỡng khó:
+
+| Trường hợp | `N_duel ≥ 50` | `LCB > 0.50` | Điều kiện thay thế |
+|---|---|---|---|
+| `k = 1` (bản đầu tiên) | **bỏ qua** | **bỏ qua** | phải qua **`N_sess ≥ 500` + `d̄_act ≥ 180s` + `BotShare ≤ 8%`**, và `percentile_C ≥ 60%` ở M3 |
+| `k ≥ 2` (mọi bản sau) | áp dụng | áp dụng | như bảng gốc |
+
+**Vì sao nới như vậy mà không mở lỗ:** `k = 1` là bản **duy nhất** được miễn, và nó
+không được miễn phễu còn lại — vẫn cần 500 phiên chơi thật, thời lượng ≥ 180 giây trung
+bình, và người duyệt ở M3/M4. Điều mất đi là *"bản này tốt hơn bản trước"*, và với
+`k = 1` thì **câu đó không có nghĩa** — chứ không phải khó trả lời.
+
+> **Ghi chú phạm vi:** ngoại lệ này thuộc `GATE_TABLE` của [`yellowpaper-formal-vi.md §4.2`](yellowpaper-formal-vi.md#42-bảng-vị-từ-cổng-bất-biến-gate_table-m1--m4)
+> và phải được cài trong cùng bản vá. Nó **chưa** có trong đặc tả hình thức tại thời
+> điểm viết dòng này — xem [§12](#12-phụ-lục-bằng-chứng) mục *khoảng trống đã biết*.
+
 
 **Chống gian lận — ba lớp:**
 
@@ -224,6 +278,7 @@ Ba điểm dưới đây **không phải lỗi** — chúng đúng, nhưng dễ 
 
 | Tuyên bố | Đọc đúng là | Vì sao dễ sai |
 |---|---|---|
+| **`60,1998` vs `60,22` SOL** | `60,199795` = **escrow** hồ sơ B sau khi trừ `2%×R_end` **và** LP. `60,221994` = **thặng dư** `R_end − S_LP` trừ một khoản phí **cố định `1,50 SOL`** | Hai số chỉ cách nhau `0,0222 SOL`, và **chỉ số thứ nhất là số đúng**. Dùng `60,22` nghĩa là quay lại phí graduation cố định — thứ đã bị bỏ ở v1.4 |
 | `M1–M4 = 15/33/53/70%` | **Trần cung lũy kế** của hồ sơ A, tính trên **70% curve** — không phải % giải ngân escrow | Trùng ký hiệu `M1…M4` với milestone escrow (`M0 30/40/30`). Hai hệ `M` khác nhau |
 | Ragequit **0% phí phạt** | Không có **hình phạt**; nhưng SOL nhận = giá trị vị thế tại thời điểm rút | "0% phạt" ≠ "nhận lại đủ 100% đã bỏ vào" — giá đã đổi |
 | DEX **0% chênh lệch giá** | Sai lệch tương đối `3,45×10⁻¹¹` (hồ sơ B) / `1,13×10⁻¹¹` (A), luôn `< X_end/(S_LP·Y_end)` | Không phải "giá không bao giờ đổi sau đó"; sau graduation giá do thị trường quyết |
@@ -688,6 +743,9 @@ Chi tiết đầy đủ: [C4 model](../10-architecture/c4-model.md) · [Roadmap 
 | S5 | **Chi phí hạ tầng thấp** — ~$1.230/tháng ở base, tức **~$2,37/1.000 VPH**. Để so: eCPM rewarded pha trộn toàn cầu là **$8–$12** (2026), nên chi phí hạ tầng chỉ chiếm **~20–30%** doanh thu quảng cáo *nếu* bán được ở mức giá đó | [deployment §8](../10-architecture/deployment.md) · [§6.2b](#62b-đối-chiếu-mức-trung-bình-ngành--và-hai-phép-tính-chúng-tôi-làm-sai) |
 | S6 | **Quy trình đã kiểm chứng bằng CI** — tài liệu không lệch code | 9 fitness function, gate không tự ký |
 | S7 | **Guest-first** — 70% người chơi không bị chặn ở bước nối ví | [ADR-0004](../08-adr/ADR-0004-guest-first.md) |
+| S8 | **Mỗi tuyên bố có một artifact chạy lại được** — không có "tin chúng tôi" nào trong tài liệu này. 63 tuyên bố số học khoá bằng `check_paper_numerics.py` (83 kiểm), 4 nguyên tử đối chiếu `yellowpaper-formal-vi.md`, và mọi tham số kinh tế do `sim/tokenomics_sim.py` sinh ra. Người phản biện **không cần tin** — chỉ cần chạy một lệnh | [§12](#12-phụ-lục-bằng-chứng) · [`scripts/check_paper_numerics.py`](../../scripts/check_paper_numerics.py) · [`sim/RESULTS.md`](../../sim/RESULTS.md) |
+| S9 | **Tài liệu tự bác bỏ chính nó, có ghi ngày.** §6.2b công bố *hai phép tính chúng tôi đã làm sai*; §③ ghi *"0% chênh lệch giá"* từng sai và sai theo hướng bất lợi cho người mua; §④ ghi `−12,88%` là **cận lý thuyết không cài được** thay vì con số đẹp hơn. Một whitepaper sửa lỗi công khai thì lỗi còn lại **đáng tin hơn**, không kém đi | [§6.2b](#62b-đối-chiếu-mức-trung-bình-ngành--và-hai-phép-tính-chúng-tôi-làm-sai) · [§11](#11-điều-chúng-tôi-không-hứa) |
+| S10 | **Ngưỡng cổng được bảo vệ bởi CI, không bởi lời hứa.** Việc dễ nhất khi gọi vốn là *hạ ngưỡng cho mọi dự án đều qua*. `check_governance.py` khoá `N_duel ≥ 50`, `LCB > 0.50`, `RatingTrust ≥ 0.85`, `θ_diff = 800 bps`; `check_paper_numerics.py` chứng minh `N=50` ở `52%` **vẫn trượt** `LCB` ⇒ ngưỡng còn tác dụng. Sửa ngưỡng = CI đỏ | [`scripts/check_governance.py`](../../scripts/check_governance.py) · [`scripts/check_paper_numerics.py`](../../scripts/check_paper_numerics.py) §9 |
 
 ### Weaknesses — Điểm yếu
 
@@ -726,7 +784,7 @@ Chi tiết đầy đủ: [C4 model](../10-architecture/c4-model.md) · [Roadmap 
 
 | | **O** (cơ hội) | **T** (đe dọa) |
 |---|---|---|
-| **S** (mạnh) | **SO — tấn công:** dùng play-gate + escrow để chiếm khoảng trống version mà Virtuals bỏ trống (O3), nhắm studio ĐNA không có kênh (O4) | **ST — phòng thủ:** dữ liệu tích luỹ + quan hệ studio là hào chống copy (T1); fallback pháp lý đã có sẵn (T2) |
+| **S** (mạnh) | **SO — tấn công:** dùng play-gate + escrow để chiếm khoảng trống version mà Virtuals bỏ trống (O3), nhắm studio ĐNA không có kênh (O4). Bán **tính kiểm chứng được** (S8, S10) cho quỹ: đây là thứ một launchpad thông thường không thể copy bằng marketing | **ST — phòng thủ:** dữ liệu tích luỹ + quan hệ studio là hào chống copy (T1); ngưỡng cổng khoá bằng CI nên **không ai hạ được lặng lẽ** (S10) — kể cả đội này; fallback pháp lý đã có sẵn (T2) |
 | **W** (yếu) | **WO — sửa điểm yếu bằng cơ hội:** dùng nhu cầu B3 đã chứng minh (O2) để có 3 studio đầu tiên; giải W1 (cold start) | **WT — tránh vùng chết:** **không** mở bond trước khi có 500 người chơi/tuần. Đây là điểm chết của Virtuals (85%) |
 
 > **Đọc TOWS thế nào:** ô **WT** quan trọng nhất. Nó nói rằng **thứ tự** quan trọng hơn **tính năng**.
@@ -763,6 +821,14 @@ và mua bằng giờ chơi thì đắt hơn giá trị thu được).
 
 **Mới #4 — Tăng trưởng gắn với cột mốc đo được.** Emission (thưởng mùa) chỉ mở khi version đạt
 Traction Milestone (VPH, rating, retention). Không có thưởng cho việc "tồn tại".
+
+**Mới #5 — Ngưỡng chất lượng được khoá bằng CI thay vì bằng cam kết.** Ở mọi mô hình cùng loại,
+"ngưỡng" là một con số trong tài liệu, và tài liệu đó do chính người gọi vốn viết. Ở đây
+`N_duel ≥ 50`, `LCB > 0.50`, `RatingTrust ≥ 0.85`, `b_exit ≤ 800 bps` nằm trong
+[`check_governance.py`](../../scripts/check_governance.py) và
+[`check_paper_numerics.py`](../../scripts/check_paper_numerics.py): hạ ngưỡng làm **CI đỏ**.
+Đây không phải điều mới về *ý tưởng* (ai cũng nói mình kỷ luật), mà mới về **cơ chế cưỡng chế**
+— và cơ chế thì kiểm được, còn lời hứa thì không.
 
 ### 5.3 Điều KHÔNG mới (thừa nhận rõ)
 
@@ -983,7 +1049,7 @@ nhưng làm tăng khả năng người chơi mất tiền, nó **không được
 | Giá tăng trước graduation | **5,15×** | — | Đủ hấp dẫn, không tạo FOMO cực đoan |
 | Phí giao dịch | 1% | **pump.fun 2026: 1,25%/lệnh trên curve** (trang phí 26/9/2025), hoặc **1%** theo tài liệu cũ hơn. PumpSwap sau graduation: **0,25%** | Thấp hơn mức 1,25% hiện hành của pump.fun |
 | **Phí thoát sớm** | **4%** | **pump.fun không có phí này** — đây là điểm khác biệt cấu trúc, không phải khác biệt tham số | **Cơ chế chống bot quan trọng nhất** — xem §7.2 |
-| Epoch / cap | 600s · 10% curve/ví 5% | — | Chặn bơm vốn làm méo giá |
+| Epoch / cap | `600s` · epoch tổng `10%` curve · **trần ví: `2%` tổng cung (hồ sơ A) / `5%` curve (hồ sơ B)** | — | Chặn bơm vốn làm méo giá |
 
 > **Một chỗ trước đây chúng tôi ghi chưa chính xác:** bản trước nói phí 1% "thấp hơn
 > pump.fun". Nếu lấy mốc là **1,25%/lệnh** (trang phí pump.fun, 26/9/2025) thì đúng.
@@ -1198,6 +1264,13 @@ tài sản mã hoá theo cơ chế này **chỉ được chào bán cho nhà đ�
 
 **Điều chúng tôi KHÔNG dùng vốn để:** mua người dùng, trả thưởng giả để tạo số liệu, mua thanh khoản.
 
+> ⚠️ **Chưa có tổng số tiền.** Bảng trên là **tỷ trọng**, không phải ngân sách. Tài liệu
+> này **không** công bố quy mô vòng gọi vốn và **không** có dự phóng OpEx theo năm —
+> xem [§12 → *khoảng trống đã biết*](#khoảng-trống-đã-biết--và-vì-sao-chúng-được-ghi-thay-vì-bỏ-qua).
+> Con số chi phí duy nhất có nguồn trong repo là **hạ tầng ~`$1.230`/tháng**
+> ([`deployment §8`](../10-architecture/deployment.md)); nó **không** gồm lương, audit,
+> hay pháp lý. Cộng sai ba khoản đó chính là lỗi `$760k` vs `$850k` từng có trong bản nháp.
+
 ### 10.3 Cái đã có sẵn (giảm rủi ro cho nhà đầu tư)
 
 Toàn bộ tài liệu P01–P06 đã hoàn thành và **được CI kiểm chứng**:
@@ -1273,6 +1346,23 @@ Mỗi tuyên bố trong white paper này có một artifact kiểm chứng đư�
 | Quy trình có kiểm soát | 9 fitness function | [`scripts/README.md`](../../scripts/README.md) |
 | Pháp lý chưa xong | ADR blocking | [`ADR-0011`](../08-adr/ADR-0011-legal-posture.md) |
 | Tham số kinh tế | 9 kịch bản PASS | [`tokenomics.md`](../05-contracts/tokenomics.md) |
+
+### Khoảng trống đã biết — và vì sao chúng được ghi thay vì bỏ qua
+
+Bốn mục dưới đây **không có** bằng chứng trong repo. Chúng được ghi ra thay vì lấp
+bằng một con số nghe hợp lý, vì một con số không có nguồn sẽ trở thành một lời hứa
+mà không ai kiểm được.
+
+| Khoảng trống | Trạng thái | Hệ quả với nhà đầu tư |
+|---|---|---|
+| **Chi phí vận hành (OpEx) theo năm** | ❌ **Chưa có trong repo.** Tài liệu này chỉ có **chi phí hạ tầng** (~`$1.230`/tháng, [`deployment §8`](../10-architecture/deployment.md)) — chưa có quỹ lương, chưa có audit, chưa có pháp lý. Mọi con số OpEx/EBITDA từng xuất hiện trong bản nháp là **chưa có nguồn** | **Không có dự phóng P&L.** Bất kỳ ai đưa bảng P&L 4 năm cho bạn kèm logo MetaPump thì đó là **bản nháp, không phải tài liệu này** |
+| **Quy mô vòng gọi vốn** | ❌ Chưa chốt trong tài liệu này. [`§10.2`](#102-vốn-cần-dùng-để-làm-gì-không-phải-để-chạy) chỉ nêu **tỷ trọng** phân bổ, không nêu tổng số tiền | Không thể suy runway từ tài liệu này — cần bảng ngân sách riêng |
+| **`Similarity Guard`** (chống tái sinh tựa game) | ⚠️ `Proposed` — ngưỡng `sim ≥ 0.92` là **đề xuất**, chưa mô phỏng (xem [§①](#①-immutable-version-registry--sổ-cái-phiên-bản-bất-biến)) | Lỗ hổng đã nhận diện và đo, **chưa** vá |
+| **Ngoại lệ `Φ_prog` cho `k = 1`** | ⚠️ Đã đặc tả ở [§②](#②-verified-play-version-rating--định-giá-chất-lượng-theo-phiên-bản), **chưa** vào `yellowpaper-formal-vi.md §4.2` | Chưa có, thì `v1.0` của mọi game **không qua được M2**. Phải vá trước mainnet |
+
+> **Nguyên tắc đọc phần này:** một tài liệu nói *"chưa có"* ở bốn chỗ **đáng tin hơn**
+> một tài liệu nói *"có"* ở mọi chỗ. Mục đích của bảng này không phải khiêm tốn — mà là
+> để người phản biện biết **chính xác chỗ nào cần hỏi**, thay vì phải đoán.
 
 ### Đọc thêm theo thứ tự (10 phút)
 
