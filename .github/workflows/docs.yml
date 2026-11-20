@@ -41,6 +41,13 @@ jobs:
       - name: Yellow Paper math
         run: python3 scripts/check_yellowpaper_math.py
 
+      # Kiểm chứng ĐỘC LẬP: dựng lại đường cong bằng fractions + số nguyên,
+      # KHÔNG import sim. Nếu sim sai và tài liệu chép lại từ sim, hai script
+      # trên vẫn xanh — script này bắt được điều đó. Nó tìm ra: gap DEX ghi sai
+      # ~1,2 lần, `S2` đo trên trạng thái bất khả (+383% → +268%).
+      - name: Paper numerics (independent recompute)
+        run: python3 scripts/check_paper_numerics.py
+
       # "Immutable sau 90 ngày" từng là tuyên bố không có đặc tả kỹ thuật.
       # Script này khoá §2.4 (G0/G1/G2, SetAuthority, I13, P1–P4) và đối chiếu
       # chéo security.md ↔ instructions.md để bắt mâu thuẫn kiểu trade_fee_bps.

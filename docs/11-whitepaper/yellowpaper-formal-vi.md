@@ -44,7 +44,7 @@
 > và **khớp** với repo.
 
 
-> **Tóm tắt Học thuật (Abstract).** Chúng tôi định nghĩa hình thức giao thức **MetaPump** — một máy trạng thái lai (*hybrid replicated state machine*) biến mỗi **phiên bản trò chơi web** v_k thành một đơn vị tài sản có thể kiểm chứng mật mã, xếp hạng xác suất và giải ngân vốn có điều kiện. Giao thức giải quyết đồng thời ba bài toán mở của thị trường khởi tạo vốn phi tập trung: *(i)* **lạm phát phiên bản** (*version inflation*), thông qua cấu trúc đồ thị có hướng phi chu trình (DAG) neo mã băm `SHA-256` kèm hàm khoảng cách thay đổi δ(v_k, v_k-1); *(ii)* **lựa chọn bất lợi Akerlof** (*Market for Lemons*), thông qua vị từ `Play-Gate` cưỡng chế trên chuỗi kết hợp kiểm định giữ chân, chỉ số giờ chơi thật đã xác minh (VPH), giới hạn gian lận BotSharê ≤ 0.08, và cận dưới khoảng tin cậy 95% của mô hình đối kháng mù Bradley–Terry LCB_0.95(Pr[v_k ≻ v_k-1]) > 0.5; và *(iii)* **trục lợi đầu cơ chớp nhoáng & rủi ro bỏ dự án**, thông qua đường cong tích bất biến số nguyên `u128` có làm tròn định hướng có lợi cho két sắt, phí thoát sớm làm âm tuyệt đối lợi nhuận mua-bán vòng tròn (PnL_RT ∈ [-12.88%, -5.95%]), di chuyển thanh khoản DEX với sai lệch giá tương đối < 5 × 10^-11, hoàn vốn tỷ lệ `Ragequit` bất biến theo thứ tự rút (sai lệch ≤ 1 lamport), và ôtômat quản trị tự khóa tay (`Squads 4/7` + `48h timelock` → bất biến vĩnh viễn sau 7,776,000 giây). Toàn bộ giao thức tuân thủ tiên đề phân bổ `0%` token cho nền tảng (α_plat ≡ 0) và tồn tại một phép chiếu bảo toàn trạng thái Pi_fiat sang mô hình chia sẻ doanh thu ngoài chuỗi khi gặp ràng buộc pháp lý khu vực.
+> **Tóm tắt Học thuật (Abstract).** Chúng tôi định nghĩa hình thức giao thức **MetaPump** — một máy trạng thái lai (*hybrid replicated state machine*) biến mỗi **phiên bản trò chơi web** v_k thành một đơn vị tài sản có thể kiểm chứng mật mã, xếp hạng xác suất và giải ngân vốn có điều kiện. Giao thức giải quyết đồng thời ba bài toán mở của thị trường khởi tạo vốn phi tập trung: *(i)* **lạm phát phiên bản** (*version inflation*), thông qua cấu trúc đồ thị có hướng phi chu trình (DAG) neo mã băm `SHA-256` kèm hàm khoảng cách thay đổi δ(v_k, v_k-1); *(ii)* **lựa chọn bất lợi Akerlof** (*Market for Lemons*), thông qua vị từ `Play-Gate` cưỡng chế trên chuỗi kết hợp kiểm định giữ chân, chỉ số giờ chơi thật đã xác minh (VPH), giới hạn gian lận BotSharê ≤ 0.08, và cận dưới khoảng tin cậy 95% của mô hình đối kháng mù Bradley–Terry LCB_0.95(Pr[v_k ≻ v_k-1]) > 0.5; và *(iii)* **trục lợi đầu cơ chớp nhoáng & rủi ro bỏ dự án**, thông qua đường cong tích bất biến số nguyên `u128` có làm tròn định hướng có lợi cho két sắt, phí thoát sớm làm âm tuyệt đối lợi nhuận mua-bán vòng tròn (PnL_RT ∈ [-12.88%, -5.95%]), di chuyển thanh khoản DEX với sai lệch giá tương đối `1,13 × 10⁻¹¹` (hồ sơ A) và `3,45 × 10⁻¹¹` (hồ sơ B), luôn dưới trần `X_end/(S_LP·Y_end)`, hoàn vốn tỷ lệ `Ragequit` bất biến theo thứ tự rút (sai lệch ≤ 1 lamport), và ôtômat quản trị tự khóa tay (`Squads 4/7` + `48h timelock` → bất biến vĩnh viễn sau 7,776,000 giây). Toàn bộ giao thức tuân thủ tiên đề phân bổ `0%` token cho nền tảng (α_plat ≡ 0) và tồn tại một phép chiếu bảo toàn trạng thái Pi_fiat sang mô hình chia sẻ doanh thu ngoài chuỗi khi gặp ràng buộc pháp lý khu vực.
 
 ---
 
@@ -447,7 +447,7 @@ Sai lệch giá tương đối giữa sàn DEX và đường cong bị chặn ch
 | Tổng SOL thực tích lũy (R_end) | `79,245,283,019 lamports` (`79.245283 SOL`) | `76,109,936,576 lamports` (`76.109937 SOL`) |
 | Token đưa vào Pool DEX (S_LP) | `150,000,000` token (`15%`, khóa vĩnh viễn) | `50,000,000` token (`5%`, khóa ≥ 12 tháng) |
 | SOL đưa vào Pool DEX (S_LP^sol) | `61,836,952,652 lamports` (**`61.836953 SOL`**) | `14,387,942,555 lamports` (**`14.387943 SOL`**) |
-| Sai lệch giá tương đối lvert P_DEX - P_curve rvert / P_curve | **`4.27 × 10⁻¹²`** (`0.0000000004%`) | **`4.19 × 10⁻¹¹`** (`0.0000000042%`) |
+| Sai lệch giá tương đối lvert P_DEX - P_curve rvert / P_curve | **`1.13 × 10⁻¹¹`** (`0.0000000011%`) · trần `1.62 × 10⁻¹¹` | **`3.45 × 10⁻¹¹`** (`0.0000000035%`) · trần `6.95 × 10⁻¹¹` |
 | Thặng dư giải ngân theo Cột mốc (Δ R_surplus) | **`17.408330 SOL`** (`10.0` Dev Grant · `4.408330 + F_t` Season 1 · `1.5` Pool/Crank · `1.5` Treasury) | **`61.721994 SOL`** (`98%` nạp vào **Creator Milestone Escrow** giải ngân theo mốc nghiệm thu · `2%` phí Graduation) |
 
 ### 6.2. Kích hoạt Đình trệ (`trigger_stall`) & Hoàn vốn Tỷ lệ (`ragequit`)
@@ -614,7 +614,7 @@ Thay số:
 Đồng thời do r_1 > q_1 W_0 / Q_0 - 1, người thứ hai có số dư q_2 nhận r_2 = ⌊ q_2 W_1 / Q_1 ⌋ ≥ ⌊ q_2 W_0 / Q_0 ⌋ và r_2 < q_2 W_0 / Q_0 + q_2 / Q_1 ≤ q_2 W_0 / Q_0 + 1. Như vậy người rút chậm không bao giờ bị thiệt so với người rút sớm — triệt tiêu hoàn toàn động cơ tháo chạy hoảng loạn (*bank-run*). ∎
 
 #### Định lý 6 (Khả năng Thanh toán & Liên tục Giá khi Tốt nghiệp DEX — `INV-10`)
-*Tại điểm tốt nghiệp (Q_end = S_curve), cả hai hồ sơ `VGBC-4T` và `VBOND-LV` đều thỏa S_LP^sol < R_end (tự tài trợ 100% thanh khoản DEX từ chính két sắt mà không cần nạp thêm SOL) và sai lệch giá < 5 × 10^-11.*
+*Tại điểm tốt nghiệp (Q_end = S_curve), cả hai hồ sơ `VGBC-4T` và `VBOND-LV` đều thỏa S_LP^sol < R_end (tự tài trợ 100% thanh khoản DEX từ chính két sắt mà không cần nạp thêm SOL) và sai lệch giá ≤ `X_end/(S_LP·Y_end)` = `1,62 × 10⁻¹¹` (A) / `6,95 × 10⁻¹¹` (B).*
 
 **Chứng minh.** Điều kiện S_LP^sol ≤ R_end tương đương S_LP·Y_end / X_end ≤ Y_end − Y_0, hay S_LP / (X_0 − S_curve) ≤ 1 − (X_0 − S_curve)/X_0 = S_curve/X_0:
 - Với `VGBC-4T`: (150)/(965 - 700) = (150)/(265) ≈ 0.5660 < (700)/(965) ≈ 0.7254 ⇒ S_LP^sol = 61.836953 SOL < 79.245283 SOL (Δ R_surplus = 17.408330 SOL > 0).
@@ -701,7 +701,7 @@ Tổng tiền ký quỹ tạo 4 PDA lõi khi khởi chạy một dự án mới 
 | `Ed25519SigVerify` + `buy_priority` | ≤ 48,000 CU | ≈ 690 B ≤ 1,232 B | Chữ ký `64 B` + khóa `32 B` + thông điệp `106 B` nằm gọn trong 1 gói UDP không cần ALT. |
 | `buy_public` / `sell` | ≤ 28,000 CU | ≈ 380 B ≤ 1,232 B | Thuần số học `u128` + 1–3 lệnh chuyển lamports hệ thống, phí mạng < $0.002. |
 | `trigger_stall` / `ragequit` | ≤ 42,000 CU | ≈ 440 B ≤ 1,232 B | Kèm 1 CPI đóng băng `DevVestingVault` hoặc đốt token SPL Token-2022. |
-| `graduate_to_dex` | ≤ 220,000 CU | Dùng Versioned Tx `v0` + ALT | CPI khởi tạo pool Meteora DAMM v2 / Raydium CPMM + khóa vĩnh viễn LP NFT. |
+| `graduate_to_dex` | ≤ 220,000 CU | Dùng Versioned Tx `v0` + ALT | **~140k** cho phần MetaPump tự thực thi; **~220k** là tổng cộng dồn khi tính cả CU mà CPMM bên ngoài (Meteora DAMM v2 / Raydium) tiêu cho khởi tạo pool + khoá LP NFT — cả hai nằm dưới trần `1.400.000 CU`/transaction. Xem `instructions.md §B5`. |
 | `claim_stream_reward` | ≤ 38,000 CU | ≈ 780 B *(cây 2^16 lá)* | Xác minh nhánh Merkle độ sâu ≤ 16 (`512 B` proof) + 1 CPI chuyển Token-2022. |
 
 ### 11.3. Phân tách Đường ống Telemetry (`90%` Lưu lượng)
@@ -719,8 +719,8 @@ Mọi độc giả và kiểm toán viên có thể tái lập chính xác 100% 
 | Mã Kịch bản | Mục tiêu Kiểm chứng | Kết quả Đo Chính xác trên Số nguyên `u128` | Trạng thái |
 |---|---|---|---|
 | **`S1`** | Bot mua `1 SOL` rồi bán ngay cùng khối (Δ t = 0) | `VBOND-LV`: **`−5.95%`** (phí bán `1%+4%`) — **cài được**. `VGBC-4T`: `−12.88%` khi `b_exit = 11%` — **không cài được** vì vượt trần `800 bps`; với trần `800 bps` sàn là **`−8.92%`** | **PASS** (có điều kiện) |
-| **`S2`** | Người chơi mua sớm & giữ tới điểm tốt nghiệp | `VGBC-4T`: R_grad = 79,245,283,019 (`13.26×`, `+1,158.2%`) · `VBOND-LV`: R_grad = 76,109,936,576 (**`5.15×`**, **`+380.6% – +383%`**) | **PASS** |
-| **`S3`** | Di chuyển thanh khoản DEX `0%` chênh giá | `VGBC-4T`: sai lệch **`4.27 × 10⁻¹²`** · `VBOND-LV`: sai lệch **`4.19 × 10⁻¹¹`** (S_LP^sol = `14.387943 SOL`, thặng dư `ΔR = 61.721994 SOL` — **không phải escrow**; escrow theo canon repo = `60.199795 SOL`) | **PASS** |
+| **`S2`** | Người chơi mua sớm & giữ tới điểm tốt nghiệp, **bán vào pool DEX** | `VGBC-4T`: R_grad = 79,245,283,019 (`13.26×`) → bán DEX **`+268%`** · đánh dấu `+401%` · `VBOND-LV`: R_grad = 76,109,936,576 (`5.15×`) → cùng cơ chế. **Không dùng `+383%`** — đó là `sol_out(tk, S_curve)` giả định vault còn 136,11 SOL, trong khi vault = 0 sau graduation | **PASS** |
+| **`S3`** | Di chuyển thanh khoản DEX `0%` chênh giá | `VGBC-4T`: sai lệch **`1.13 × 10⁻¹¹`** · `VBOND-LV`: sai lệch **`3.45 × 10⁻¹¹`** (S_LP^sol = `14.387943 SOL`, thặng dư `ΔR = 61.721994 SOL` — **không phải escrow**; escrow theo canon repo = `60.199795 SOL`) | **PASS** |
 | **`S4`** | Hàm thưởng lõm `PoPW` chống độc quyền (γ = 0.65, φ_max = 0.05) | Cá voi chiếm `20.0%` tổng `VPH` nhận đúng **`5.00%` pool**; tổng phân bổ Σ_u s_u = 1.000000 | **PASS** |
 | **`S5`** | Cưỡng chế trần ví `5%` & giới hạn Epoch `600s / 10%` | Cá voi nạp `50 SOL` bị chặn đúng ở `30M` token; ví thứ 3 trong cùng `600s` bị chặn ở `0`, mở lại tại t = 1,201 s | **PASS** |
 | **`S6`** | Thanh lý sạch `100%` đường cong bởi 25 người dùng | Q_final = 0, R_final ≥ 0 lamports — **0 thiếu hụt tài sản thế chấp** | **PASS** |
@@ -752,7 +752,7 @@ Trong đó toàn bộ sổ cái phiên bản `SHA-256`, phễu đo `VPH`, `BotSh
 ### 12.3. Ranh giới Nhận thức & Giới hạn Hình thức của Đặc tả (*Epistemic Boundaries*)
 
 Một Yellow Paper chuẩn mực phải chỉ rõ ranh giới giữa những gì **được chứng minh toán học** và những gì là **giả định ngoại sinh**:
-1. **Được chứng minh tất định (`100%`):** Bảo toàn cung (`INV-01`), `0%` phân bổ nền tảng, khả năng thanh toán đóng không thiếu hụt (`Định lý 2`), tính đơn điệu giá (`Định lý 3`), lợi nhuận âm của bot mua-bán vòng tròn đơn lẻ (`Định lý 4`), tính công bằng thứ tự `Ragequit` (`Định lý 5`), liên tục giá DEX < 5 × 10^-11 (`Định lý 6`), và tính bất biến hợp đồng sau khi thu hồi `upgrade_authority`.
+1. **Được chứng minh tất định (`100%`):** Bảo toàn cung (`INV-01`), `0%` phân bổ nền tảng, khả năng thanh toán đóng không thiếu hụt (`Định lý 2`), tính đơn điệu giá (`Định lý 3`), lợi nhuận âm của bot mua-bán vòng tròn đơn lẻ (`Định lý 4`), tính công bằng thứ tự `Ragequit` (`Định lý 5`), liên tục giá DEX (gap `= r·X_end/(S_LP·Y_end) < X_end/(S_LP·Y_end)`, `Định lý 6`), và tính bất biến hợp đồng sau khi thu hồi `upgrade_authority`.
 2. **Phụ thuộc giả định mật mã & phần cứng mạng:** Tính kháng va chạm của `SHA-256`, tính không thể giả mạo chữ ký `Ed25519`, tính toàn vẹn của khóa ký Oracle (bảo vệ bằng HSM/KMS tách quyền + kiểm toán công khai qua `report_hash` & cây Merkle hàng giờ), và tính sống (*liveness*) của mạng Solana.
 3. **Không được bảo đảm bởi toán học (rủi ro thị trường thực):** Toán học hợp đồng **không** bảo đảm giá thị trường thứ cấp sau tốt nghiệp sẽ tăng, **không** bảo đảm thanh khoản sâu nếu nhu cầu tự nhiên thấp, và **không** bảo đảm tỷ lệ sống sót `< 50%` hay `D7 ≥ 20%` trước khi có dữ liệu vận hành thực tế.
 
