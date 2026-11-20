@@ -36,15 +36,15 @@
 >
 > | # | YP nói | Repo đang cài | Trạng thái |
 > |---|---|---|---|
-> | ⚠️ 1 | Phí graduation tính trên **thặng dư**: `escrow = 98% × (R_end − S_LP^sol)` | Tính trên **tổng proceeds**: `fee = 2% × proceeds`, `escrow = proceeds − fee − lp_sol` | **Repo là canon.** Với hồ sơ B: `60.199795` vs `60.487554` SOL (**lệch `0.287759 SOL`, `+0.48%`**). Chênh lệch do YP thu 2% trên phần nhỏ hơn — Creator nhận *nhiều hơn* trong YP. Cần PO chốt trước khi triển khai. |
-> | ⚠️ 2 | Hồ sơ A dùng `b_exit = 11%` cho `<1h` ⇒ `PnL_RT = −12.88%` | `b_exit` bị chặn `≤ 800 bps` (`8%`) ⇒ sàn thực tế `−8.92%` | **Mâu thuẫn nội tại trong YP**: `1,100 bps` vượt trần `800 bps` mà chính YP đặt ở §1.1. Dòng `−12.88%` là *cận trên lý thuyết*, **không cài được**. Xem mục 12/`S1`. |
+> | ✅ 1 *(đã chốt)* | Phí graduation tính trên **thặng dư**: `escrow = 98% × (R_end − S_LP^sol)` | Tính trên **tổng proceeds**: `fee = 2% × R_end`, `escrow = R_end − fee − lp_sol` | **Đã thống nhất: dùng công thức trên TỔNG PROCEEDS cho cả hai hồ sơ.** Lý do: 2% là phí dịch vụ trên khối lượng huy động, không phụ thuộc bao nhiêu bị LP chiếm. Công thức thặng dư phạt nền tảng vì chọn LP lớn — nghịch với mục tiêu thanh khoản sâu (hồ sơ A: LP 79% ⇒ nền tảng chỉ thu `0.348`/`79.245` = `0.44%`, thay vì `2%`). Chênh lệch khi đổi: hồ sơ A `+1.237 SOL` cho treasury, hồ sơ B `+0.288 SOL`. Đã tính lại toàn bộ bảng §6.1. |
+> | ✅ 2 *(đã chốt)* | Hồ sơ A thiết kế gốc dùng `b_exit = 11%` cho `<1h` ⇒ `PnL_RT = −12.88%` | Trần cứng **`b_exit ≤ 800 bps`** | **Đã thống nhất: giữ trần `800 bps`, KHÔNG nâng lên `1,100`.** `−12,88%` được giữ lại nhưng ghi rõ là **cận lý thuyết khi bỏ trần — không cài được**; con số cài được là **`−8,92%`** (hồ sơ A ở trần) và **`−5,95%`** (hồ sơ B). Lý do không nâng: (i) `1,100` vượt trần mà chính YP đặt — mâu thuẫn nội tại, không phải tham số; (ii) bot **chờ qua 7 ngày** là thoát phí ở **cả hai** mức (chỉ chịu `1%+1% = −1,99%`), nên nâng trần **không chặn thêm được gì**; (iii) phần thiệt thêm rơi vào **người chơi thật đổi ý trong giờ đầu** (`−2,85` điểm %, ≈ `$68/launch` ở quy mô `76 SOL`). Kiểm bằng CI: `check_paper_numerics.py`. |
 > | ⚠️ 3 | `S3` ghi `Escrow = 61.721994 SOL` | `61.721994` là **thặng dư**, escrow thực là `60.199795` | Nhãn sai đại lượng, không sai số học. Đã sửa nhãn trong bảng `S3` bên dưới. |
 >
 > Mọi con số còn lại của YP (S1, S2, S4–S9, bảng CU/rent, mô hình quảng cáo) đã được kiểm lại độc lập
 > và **khớp** với repo.
 
 
-> **Tóm tắt Học thuật (Abstract).** Chúng tôi định nghĩa hình thức giao thức **MetaPump** — một máy trạng thái lai (*hybrid replicated state machine*) biến mỗi **phiên bản trò chơi web** v_k thành một đơn vị tài sản có thể kiểm chứng mật mã, xếp hạng xác suất và giải ngân vốn có điều kiện. Giao thức giải quyết đồng thời ba bài toán mở của thị trường khởi tạo vốn phi tập trung: *(i)* **lạm phát phiên bản** (*version inflation*), thông qua cấu trúc đồ thị có hướng phi chu trình (DAG) neo mã băm `SHA-256` kèm hàm khoảng cách thay đổi δ(v_k, v_k-1); *(ii)* **lựa chọn bất lợi Akerlof** (*Market for Lemons*), thông qua vị từ `Play-Gate` cưỡng chế trên chuỗi kết hợp kiểm định giữ chân, chỉ số giờ chơi thật đã xác minh (VPH), giới hạn gian lận BotSharê ≤ 0.08, và cận dưới khoảng tin cậy 95% của mô hình đối kháng mù Bradley–Terry LCB_0.95(Pr[v_k ≻ v_k-1]) > 0.5; và *(iii)* **trục lợi đầu cơ chớp nhoáng & rủi ro bỏ dự án**, thông qua đường cong tích bất biến số nguyên `u128` có làm tròn định hướng có lợi cho két sắt, phí thoát sớm làm âm tuyệt đối lợi nhuận mua-bán vòng tròn (PnL_RT ∈ [-12.88%, -5.95%]), di chuyển thanh khoản DEX với sai lệch giá tương đối `1,13 × 10⁻¹¹` (hồ sơ A) và `3,45 × 10⁻¹¹` (hồ sơ B), luôn dưới trần `X_end/(S_LP·Y_end)`, hoàn vốn tỷ lệ `Ragequit` bất biến theo thứ tự rút (sai lệch ≤ 1 lamport), và ôtômat quản trị tự khóa tay (`Squads 4/7` + `48h timelock` → bất biến vĩnh viễn sau 7,776,000 giây). Toàn bộ giao thức tuân thủ tiên đề phân bổ `0%` token cho nền tảng (α_plat ≡ 0) và tồn tại một phép chiếu bảo toàn trạng thái Pi_fiat sang mô hình chia sẻ doanh thu ngoài chuỗi khi gặp ràng buộc pháp lý khu vực.
+> **Tóm tắt Học thuật (Abstract).** Chúng tôi định nghĩa hình thức giao thức **MetaPump** — một máy trạng thái lai (*hybrid replicated state machine*) biến mỗi **phiên bản trò chơi web** v_k thành một đơn vị tài sản có thể kiểm chứng mật mã, xếp hạng xác suất và giải ngân vốn có điều kiện. Giao thức giải quyết đồng thời ba bài toán mở của thị trường khởi tạo vốn phi tập trung: *(i)* **lạm phát phiên bản** (*version inflation*), thông qua cấu trúc đồ thị có hướng phi chu trình (DAG) neo mã băm `SHA-256` kèm hàm khoảng cách thay đổi δ(v_k, v_k-1); *(ii)* **lựa chọn bất lợi Akerlof** (*Market for Lemons*), thông qua vị từ `Play-Gate` cưỡng chế trên chuỗi kết hợp kiểm định giữ chân, chỉ số giờ chơi thật đã xác minh (VPH), giới hạn gian lận BotSharê ≤ 0.08, và cận dưới khoảng tin cậy 95% của mô hình đối kháng mù Bradley–Terry LCB_0.95(Pr[v_k ≻ v_k-1]) > 0.5; và *(iii)* **trục lợi đầu cơ chớp nhoáng & rủi ro bỏ dự án**, thông qua đường cong tích bất biến số nguyên `u128` có làm tròn định hướng có lợi cho két sắt, phí thoát sớm làm âm tuyệt đối lợi nhuận mua-bán vòng tròn (PnL_RT ∈ [−8,92%, −5,95%] ở trần `b_exit = 800 bps`; thiết kế gốc `−12,88%` là cận lý thuyết không cài được), di chuyển thanh khoản DEX với sai lệch giá tương đối `1,13 × 10⁻¹¹` (hồ sơ A) và `3,45 × 10⁻¹¹` (hồ sơ B), luôn dưới trần `X_end/(S_LP·Y_end)`, hoàn vốn tỷ lệ `Ragequit` bất biến theo thứ tự rút (sai lệch ≤ 1 lamport), và ôtômat quản trị tự khóa tay (`Squads 4/7` + `48h timelock` → bất biến vĩnh viễn sau 7,776,000 giây). Toàn bộ giao thức tuân thủ tiên đề phân bổ `0%` token cho nền tảng (α_plat ≡ 0) và tồn tại một phép chiếu bảo toàn trạng thái Pi_fiat sang mô hình chia sẻ doanh thu ngoài chuỗi khi gặp ràng buộc pháp lý khu vực.
 
 ---
 
@@ -332,6 +332,34 @@ Gốc Root_h ∈ 0,1^256 được ghi lên Solana kèm URI dữ liệu kiểm to
 
 ### 5.1. Hai Hồ sơ Tham số Đã Khóa bằng Mô phỏng (`VGBC-4T` & `VBOND-LV`)
 
+#### 5.1.0 Chú giải tên — đọc một lần, dùng suốt tài liệu
+
+Hai định danh dưới đây là **tên riêng của bộ tham số**, không phải tham số. Chúng xuất hiện
+xuyên suốt cả ba tài liệu; bảng này là **nguồn định nghĩa duy nhất**.
+
+| Định danh | Khai triển | Nguồn của từng mảnh | Nghĩa vận hành |
+|---|---|---|---|
+| **`VGBC-4T`** | **V**ersion-**G**ated **B**onding **C**urve · **4 T**ranches | `VGBC` ← Whitepaper §6.1 *"Phân bổ Token"* (dòng *"Chuẩn VGBC 4 Chặng"*, §6.2 *"Cấu hình VGBC 4 Chặng"*). `4T` ← chính cụm **"4 Chặng"** và mảng `{C_m} = [150; 330; 530; 700]M` (bốn chặng mở cung) | Đường cong mở vốn **theo bốn chặng nghiệm thu** trên toàn vòng đời game `M1→M4`. Curve `70%`, `Y₀ = 30 SOL`, `13,26×`. **Là hồ sơ tham chiếu lý thuyết**, không phải mặc định của repo |
+| **`VBOND-LV`** | **V**ersion **Bond** · **L**ow **V**olatility | `VBOND` ← Whitepaper §6.1 (dòng *"Cấu hình Version Bond Đầm giá"*), và cả tài liệu dùng *"Version Bond"* làm tên cơ chế. `LV` ← **"Đầm giá"** = biên độ giá hẹp | Version Bond **một chặng** cho một lần tài trợ phiên bản. Curve `60%`, `Y₀ = 60 SOL`, **`5,15×`** — biên độ thấp để chống FOMO. **Là hồ sơ MẶC ĐỊNH đang cài trong `sim/`** |
+
+> ⚠️ **Phần nào là suy ra, phần nào là nguồn.** `4T` ↔ *"4 Chặng"* và `LV` ↔ *"Đầm giá"* là
+> **suy luận từ ngữ cảnh**, không có câu nào trong ba tài liệu viết nguyên văn *"4T = 4 Tranches"*.
+> Cả hai đọc đều khớp 100% với cấu trúc tham số (bốn chặng mở cung; biên giá 5,15× so với 13,26×),
+> nhưng đây là **chú giải của người viết tài liệu, không phải tuyên bố của tác giả gốc**.
+> Nếu sau này có tên chính thức khác, chỉ cần sửa bảng này — không chỗ nào khác phụ thuộc vào nó.
+
+**Quy ước đọc số trong toàn bộ tài liệu:**
+
+| Ký hiệu | Hồ sơ A | Hồ sơ B |
+|---|---|---|
+| Curve / `Y₀` | `70%` / `30 SOL` | `60%` / `60 SOL` |
+| Chặng mở cung | **4** (`150→330→530→700M`) | **1** (`600M`) |
+| `S_LP` | `15%` khóa vĩnh viễn | `5%` khóa ≥ 12 tháng |
+| Creator | `5%` | `15%` (vest theo VPH) |
+| Tăng giá | `13,2606×` | `5,1461×` |
+
+> **Không bao giờ trộn số giữa hai cột.** Mọi mục dưới đây ghi rõ hồ sơ khi con số khác nhau.
+
 Hợp đồng `metapump_curve` tổng quát hóa cả hai chế độ vận hành dưới cùng một bộ tham số bất biến Θ chụp cứng vào `terms_hash` khi khởi tạo:
 
 | Tham số Hình thức | Ký hiệu | **Hồ sơ A: `VGBC-4T`** *(Toàn vòng đời Game)* | **Hồ sơ B: `VBOND-LV`** *(Version Bond Đầm giá)* |
@@ -349,7 +377,8 @@ Hợp đồng `metapump_curve` tổng quát hóa cả hai chế độ vận hàn
 | **SOL thực tại Graduation** | R_grad | 79,245,283,019 lamports (**`79.245283 SOL`**) | 76,109,936,576 lamports (**`76.109937 SOL`**) |
 | **Hệ số tăng giá P_grad / P_0** | (X_0 / X_end)^2 | 13.2606× *(qua 4 chặng: 1.40×, 2.31×, 4.92×, 13.26×)* | **5.1461× ≈ 5.15×** *(đầm giá, chống FOMO)* |
 | **Phí giao dịch cơ bản** | b_base | `100 bps` (`1.00%`: `50` sàn / `30` dev / `20` cộng đồng) | `100 bps` (`1.00%`: `50` sàn / `30` dev / `20` cộng đồng) |
-| **Phụ phí thoát sớm khi bán** | b_exit(Δ t, Δ m) | `<1h`: `1,100 bps` · `<24h`: `500 bps` · `<7d`: `200 bps` · `≥7d` hoặc Δ m ≥ 1: `0 bps` | `<7d`: **`400 bps`** (`4.00%`, tổng phí bán `5.00%`) · `≥7d`: `0 bps` |
+| **Phụ phí thoát sớm khi bán** | b_exit(Δ t, Δ m) | `<1h`: **`800 bps`** ⚠️ *(thiết kế gốc ghi `1,100`; **bị kẹp về trần `800`**)* · `<24h`: `500 bps` · `<7d`: `200 bps` · `≥7d` hoặc Δ m ≥ 1: `0 bps` | `<7d`: **`400 bps`** (`4.00%`, tổng phí bán `5.00%`) · `≥7d`: `0 bps` |
+| **Trần cứng `b_exit`** | b_exit^max | **`800 bps`** — bất biến `E_PARAM_OUT_OF_BOUNDS` | **`800 bps`** |
 | **Nhịp giới hạn Epoch & Trần ví** | (E_len, η_ep, ω_wal) | `24h PoP` (`0.25–2.0 SOL`) + `600s` / `10%` curve / `2%` tổng cung | **`600s`** / tối đa **`10%` curve** (`60M`) / trần ví **`5%` curve** (`30M`) |
 
 ### 5.2. Hàm Chuyển tiếp Mua (Υ_buy) với Làm tròn Có lợi cho Két sắt
@@ -448,7 +477,9 @@ Sai lệch giá tương đối giữa sàn DEX và đường cong bị chặn ch
 | Token đưa vào Pool DEX (S_LP) | `150,000,000` token (`15%`, khóa vĩnh viễn) | `50,000,000` token (`5%`, khóa ≥ 12 tháng) |
 | SOL đưa vào Pool DEX (S_LP^sol) | `61,836,952,652 lamports` (**`61.836953 SOL`**) | `14,387,942,555 lamports` (**`14.387943 SOL`**) |
 | Sai lệch giá tương đối lvert P_DEX - P_curve rvert / P_curve | **`1.13 × 10⁻¹¹`** (`0.0000000011%`) · trần `1.62 × 10⁻¹¹` | **`3.45 × 10⁻¹¹`** (`0.0000000035%`) · trần `6.95 × 10⁻¹¹` |
-| Thặng dư giải ngân theo Cột mốc (Δ R_surplus) | **`17.408330 SOL`** (`10.0` Dev Grant · `4.408330 + F_t` Season 1 · `1.5` Pool/Crank · `1.5` Treasury) | **`61.721994 SOL`** (`98%` nạp vào **Creator Milestone Escrow** giải ngân theo mốc nghiệm thu · `2%` phí Graduation) |
+| Thặng dư `ΔR = R_end − S_LP^sol` | `17.408330 SOL` | `61.721994 SOL` |
+| Phí Graduation (`2%` × **R_end**, không phải × thặng dư) | `1.584906 SOL` | `1.522199 SOL` |
+| **Vào Creator Milestone Escrow** (`ΔR − fee`) | **`15.823425 SOL`** | **`60.199795 SOL`** |
 
 ### 6.2. Kích hoạt Đình trệ (`trigger_stall`) & Hoàn vốn Tỷ lệ (`ragequit`)
 
@@ -594,11 +625,15 @@ PnL_RT = (Δs_net − G) / G ≤ (1 − b_base/B_bps)·(1 − (b_base + b_exit(0
 
 Thay số:
 - Với **Hồ sơ B (`VBOND-LV`)** (b_base = 1%, b_exit = 4%): PnL_RT ≤ 0.99 × 0.95 - 1 = -5.95% (và lỗ tới -8.92% khi chịu thêm trượt giá tranh chấp khối hoặc phí hai chiều).
-- Với **Hồ sơ A (`VGBC-4T`)** trong < 1 giờ (b_base = 1%, b_exit = 11%): PnL_RT ≤ 0.99 × 0.88 - 1 = -12.88%; trong 1–24h: -6.94%; trong 1–7d: -3.97%. Bot không tồn tại chiến lược tự giao dịch có lãi. ∎
-  > ⚠️ **Không cài được nguyên trạng:** §1.1 đặt trần `b_exit ≤ 800 bps`, nên `b_exit = 1,100 bps` là **bất khả** trên chuỗi.
-  > Với trần `800 bps`, cận thực tế của hồ sơ A là `0.99 × 0.92 − 1 = −8.92%` — vẫn âm, nên **kết luận phía trên giữ nguyên**,
-  > chỉ con số `−12.88%` là cận lý thuyết khi bỏ trần. Muốn `−12.88%` thành sự thật thì phải nâng trần `[0, 1100]`,
-  > và khi đó phải chạy lại toàn bộ `S1`/`S8` + `INV` liên quan. Quyết định thuộc PO.
+- Với **Hồ sơ A (`VGBC-4T`)** — **bị kẹp về trần `b_exit = 800 bps`** (bất biến §1.1): trong < 1 giờ `PnL_RT ≤ 0.99 × 0.92 - 1 = −8.92%`; trong 1–24h `−5.95%`; trong 1–7d `−2.97%`. Bot không tồn tại chiến lược tự giao dịch có lãi. ∎
+  > ✅ **Đã chốt: giữ trần `b_exit ≤ 800 bps`, không nâng lên `1,100`.**
+  > Con số `−12,88%` (thiết kế gốc của hồ sơ A với `b_exit = 11%`) vẫn được nhắc như **cận lý thuyết** —
+  > hữu ích để thấy ý đồ ban đầu — nhưng **không phải con số cài được**. Ba lý do không nâng trần:
+  > (i) `1,100` vượt trần mà chính YP đặt ở §1.1 ⇒ mâu thuẫn nội tại, không phải tham số;
+  > (ii) bot **chờ qua 7 ngày** là thoát phí ở **cả hai** mức (chỉ chịu `1% + 1% = −1,99%`), nên nâng trần
+  > **không chặn thêm được gì** — nó chỉ làm người chơi thật đổi ý trong giờ đầu thiệt thêm `2,85` điểm %
+  > (≈ `$68`/launch ở quy mô `76 SOL`);
+  > (iii) mục tiêu thật là *"bot không lướt sóng được trong ngày đầu"*, và `800 bps` đã đạt mục tiêu đó.
 
 #### Định lý 5 (Tính Bất biến theo Thứ tự Rút khi `Ragequit` — *Bank-Run Immunity*)
 *Khi status = Stalled với tổng quỹ W_0 = R_0 + F_0 và tổng cung lưu hành Q_0, với bất kỳ người nắm giữ nào rút trước một lượng q_1 nhận r_1 = ⌊ q_1 W_0 / Q_0 ⌋, tỷ giá hoàn vốn dành cho người rút sau **không bao giờ giảm** (và chênh lệch do làm tròn số nguyên tối đa 1 lamport).*
@@ -718,7 +753,7 @@ Mọi độc giả và kiểm toán viên có thể tái lập chính xác 100% 
 
 | Mã Kịch bản | Mục tiêu Kiểm chứng | Kết quả Đo Chính xác trên Số nguyên `u128` | Trạng thái |
 |---|---|---|---|
-| **`S1`** | Bot mua `1 SOL` rồi bán ngay cùng khối (Δ t = 0) | `VBOND-LV`: **`−5.95%`** (phí bán `1%+4%`) — **cài được**. `VGBC-4T`: `−12.88%` khi `b_exit = 11%` — **không cài được** vì vượt trần `800 bps`; với trần `800 bps` sàn là **`−8.92%`** | **PASS** (có điều kiện) |
+| **`S1`** | Bot mua `1 SOL` rồi bán ngay cùng khối (Δ t = 0) | `VBOND-LV`: **`−5.95%`** (phí bán `1%+4%`) · `VGBC-4T` **ở trần `800 bps`**: **`−8.92%`**. *(Thiết kế gốc ghi `−12.88%` với `b_exit = 11%` — **cận lý thuyết, không cài được**, đã bị kẹp về trần.)* | **PASS** |
 | **`S2`** | Người chơi mua sớm & giữ tới điểm tốt nghiệp, **bán vào pool DEX** | `VGBC-4T`: R_grad = 79,245,283,019 (`13.26×`) → bán DEX **`+268%`** · đánh dấu `+401%` · `VBOND-LV`: R_grad = 76,109,936,576 (`5.15×`) → cùng cơ chế. **Không dùng `+383%`** — đó là `sol_out(tk, S_curve)` giả định vault còn 136,11 SOL, trong khi vault = 0 sau graduation | **PASS** |
 | **`S3`** | Di chuyển thanh khoản DEX `0%` chênh giá | `VGBC-4T`: sai lệch **`1.13 × 10⁻¹¹`** · `VBOND-LV`: sai lệch **`3.45 × 10⁻¹¹`** (S_LP^sol = `14.387943 SOL`, thặng dư `ΔR = 61.721994 SOL` — **không phải escrow**; escrow theo canon repo = `60.199795 SOL`) | **PASS** |
 | **`S4`** | Hàm thưởng lõm `PoPW` chống độc quyền (γ = 0.65, φ_max = 0.05) | Cá voi chiếm `20.0%` tổng `VPH` nhận đúng **`5.00%` pool**; tổng phân bổ Σ_u s_u = 1.000000 | **PASS** |

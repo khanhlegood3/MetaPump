@@ -2,9 +2,11 @@
 
 ## Phiên bản game là đơn vị của tài sản
 
-**Tài liệu gọi vốn · v1.3 · tháng 11/2026**
+**Tài liệu gọi vốn · v1.4 · tháng 11/2026**
 
 *Thay đổi ở v1.1: thêm [phần đầu "Bốn nguyên tử"](#bốn-nguyên-tử-công-nghệ--kinh-tế-một-đơn-vị-duy-nhất) — khung khái niệm hoá toàn bộ mô hình, kèm bảng đối chiếu nơi bản nháp lệch đặc tả.*
+
+*Thay đổi ở v1.4: chốt ba điểm còn treo — thêm **chú giải tên** hai hồ sơ (`VGBC-4T` = Version-Gated Bonding Curve · 4 Tranches; `VBOND-LV` = Version Bond · Low Volatility); **thống nhất phí graduation trên tổng proceeds**; và **khoá trần `b_exit = 800 bps`** (sửa tuyên bố sai "4% đến 12%")*.
 
 *Thay đổi ở v1.3: kiểm toán lại toàn bộ số liệu. Sửa `S2` từ **+383%** (đo trên trạng thái bất khả) về **+268%** (bán thật trên DEX); siết tuyên bố sai lệch DEX sang công thức suy ra được `r·X_end/(S_LP·Y_end)`; làm rõ CU `graduate` 140k/220k. Chi tiết: [`yellowpaper-vi.md`](yellowpaper-vi.md) dòng `1.3 → 1.4`.*
 
@@ -41,11 +43,21 @@
 
 > **Đọc tiếp để thấy từng con số trên được đặc tả ở đâu.** Bốn nguyên tử trên là **khung
 > khái niệm**; phần dưới (§①–§④) đối chiếu từng tuyên bố với đặc tả hình thức và chỉ rõ
-> chỗ nào đã khoá bằng mã, chỗ nào còn là định hướng. Hai hồ sơ tham số — `VGBC-4T`
-> (toàn vòng đời, 4 chặng) và `VBOND-LV` (Version Bond đầm giá) — được đặc tả đầy đủ ở
-> [`yellowpaper-vi.md §5.1`](yellowpaper-vi.md#51-hàm-f_exit--đặc-tả-đầy-đủ).
-> Con số `M1–M4 = 15/33/53/70%` ở mục ③ **chỉ đúng với hồ sơ `VGBC-4T`**; hồ sơ mặc định
-> `VBOND-LV` dùng một chặng duy nhất.
+> chỗ nào đã khoá bằng mã, chỗ nào còn là định hướng.
+
+> ### Hai hồ sơ tham số — đọc tên cho đúng
+>
+> Tài liệu này dùng hai **định danh riêng cho hai bộ tham số**. Chúng không phải tham số,
+> mà là tên gói — quy ước đầy đủ ở
+> [`yellowpaper-formal-vi.md §5.1.0`](yellowpaper-formal-vi.md#510-chú-giải-tên--đọc-một-lần-dùng-suốt-tài-liệu).
+>
+> | Định danh | Khai triển | Nghĩa | Trạng thái |
+> |---|---|---|---|
+> | **`VGBC-4T`** | **V**ersion-**G**ated **B**onding **C**urve · **4 T**ranches *(4 Chặng)* | Mở vốn qua **bốn chặng nghiệm thu** `150→330→530→700M` trên toàn vòng đời game. Curve `70%`, `30 SOL` ảo, **`13,26×`** | **Tham chiếu lý thuyết** |
+> | **`VBOND-LV`** | **V**ersion **Bond** · **L**ow **V**olatility *(Đầm giá)* | Version Bond **một chặng** cho một lần tài trợ phiên bản. Curve `60%`, `60 SOL` ảo, **`5,15×`** — biên độ hẹp, chống FOMO | **Mặc định đang cài** |
+>
+> Con số `M1–M4 = 15/33/53/70%` ở mục ③ **chỉ đúng với `VGBC-4T`**; `VBOND-LV` dùng một
+> chặng duy nhất (`600M`). Đây là nguồn gốc của phần lớn lỗi trộn số trong các bản nháp trước.
 
 ---
 
@@ -194,7 +206,7 @@ mặc định. Giao thức có hai hồ sơ khoá cứng, cùng một bộ mã:
 | SOL ảo khởi tạo | 30 SOL | 60 SOL |
 | SOL thực tại graduation | **79,245283 SOL** | **76,109937 SOL** |
 | Hệ số tăng giá `P_grad/P₀` | **13,2606×** | **5,1461×** |
-| Phụ phí thoát sớm | `<1h` 1.100bps · `<24h` 500 · `<7d` 200 · `≥7d` 0 | `<7d` 400 · `≥7d` 0 |
+| Phụ phí thoát sớm | `<1h` **800bps** ⚠️ · `<24h` 500 · `<7d` 200 · `≥7d` 0 | `<7d` 400 · `≥7d` 0 |
 
 Cả hai cộng lại đúng 100% và **đều để 0% cho nền tảng** (Tiên đề A3).
 Kiểm chứng: [`yellowpaper-vi.md §5.1`](yellowpaper-vi.md#51-hàm-f_exit--đặc-tả-đầy-đủ).
@@ -245,15 +257,27 @@ không bị rơi giá.
 | Dấu chân chơi thật nằm trong smart contract | `play_gate_minutes = 10` trong 24h đầu | ✅ [YP §4.1](../11-whitepaper/yellowpaper-vi.md#41-play-gate) |
 | Không lách qua RPC | kiểm trong `buy`, không ở UI | ✅ đã đặc tả |
 | Epoch cap | global 10% · mỗi ví 5% curve / 600s | ✅ [YP §4.2](../11-whitepaper/yellowpaper-vi.md#42-hai-epoch-cap--vì-sao-cần-cả-hai) |
-| Phí thoát sớm | Hồ sơ A: **1–11% theo thời gian giữ** · Hồ sơ B: **4%** dưới 7 ngày | ✅ [YP §5.1](../11-whitepaper/yellowpaper-vi.md#51-hàm-f_exit--đặc-tả-đầy-đủ) |
+| Phí thoát sớm | Hồ sơ A: **1–8% theo thời gian giữ** *(trần cứng 800 bps)* · Hồ sơ B: **4%** dưới 7 ngày | ✅ [YP §5.1](../11-whitepaper/yellowpaper-vi.md#51-hàm-f_exit--đặc-tả-đầy-đủ) |
 | Bot mua-bán chớp nhoáng **lỗ ròng chắc chắn** | **−8,92%** trên 1 SOL | ✅ sim S1, assertion `net_bot < 0.95` |
 
-> **Về khoảng "4% đến 12%":** đúng **hướng**, cần đọc chính xác. Hồ sơ A có bốn mức
-> theo thời gian giữ — `1.100bps (11%)` dưới 1 giờ, `500 (5%)` dưới 24 giờ, `200 (2%)`
-> dưới 7 ngày, `0` sau đó; cộng phí giao dịch cơ bản 1% cho tổng tối đa **12%** ở
-> trường hợp bán trong giờ đầu. Hồ sơ B chỉ có một mức `400 bps (4%)`. Biên
-> `early_exit_fee_bps ∈ [0, 800]` trong [`instructions.md`](../05-contracts/instructions.md)
-> là **biên của hồ sơ B** — hồ sơ A dùng bảng bậc thang riêng, không phải một scalar.
+> ⚠️ **"4% đến 12%" trong bản nháp cũ là SAI — trần là `800 bps` (8%).**
+>
+> Hồ sơ A có bốn mức theo thời gian giữ: **`800 bps` (8%)** dưới 1 giờ, `500` (5%) dưới
+> 24 giờ, `200` (2%) dưới 7 ngày, `0` sau đó; **cộng** phí giao dịch cơ bản `1%` cho tổng
+> tối đa **9%** ở trường hợp bán trong giờ đầu. Hồ sơ B chỉ có một mức `400 bps` (4%),
+> tổng `5%`.
+>
+> **Trần `early_exit_fee_bps ∈ [0, 800]` áp cho CẢ HAI hồ sơ.** Thiết kế gốc của hồ sơ A
+> ghi `1,100 bps` (11%) cho bậc dưới 1 giờ — nhưng `1,100 > 800` nên **không cài được**;
+> nó đã bị kẹp về trần. Vì vậy con số `−12,88%` đôi khi xuất hiện trong tài liệu là
+> **cận lý thuyết khi bỏ trần**, không phải con số chạy được: ở trần `800 bps`, bot lỗ
+> **`−8,92%`**. Xem [`yellowpaper-formal-vi.md`](yellowpaper-formal-vi.md) mục *Xuất xứ*,
+> dòng ⚠️ 2.
+>
+> **Vì sao không nâng trần lên `1,100`:** bot chỉ cần chờ hết 7 ngày là thoát phí ở **cả
+> hai** mức (chịu `1% + 1% = −1,99%`), nên nâng trần **không chặn thêm được gì** — nó chỉ
+> làm người chơi thật đổi ý trong giờ đầu thiệt thêm. Kiểm bằng số:
+> [`check_paper_numerics.py`](../../scripts/check_paper_numerics.py).
 
 Mỗi bước trong flywheel đều đo được: bot lỗ **−8,92%** ⇒ phần lỗ đó chảy vào quỹ
 thưởng người chơi thật. Đây không phải khẩu hiệu — nó là một assertion trong CI.

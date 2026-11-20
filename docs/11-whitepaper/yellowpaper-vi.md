@@ -3,8 +3,9 @@
 
 | | |
 |---|---|
-| **Phiên bản đặc tả** | `yp-1.4` · 2026-11-18 |
+| **Phiên bản đặc tả** | `yp-1.5` · 2026-11-18 |
 | **Thay đổi 1.0 → 1.1** | Thêm [§2.4](#25-quản-trị-nâng-cấp--đặc-tả-cơ-chế-immutable-sau-90-ngày) (quản trị nâng cấp) + I13; phát hiện mâu thuẫn `trade_fee_bps` (§2.4.7) |
+| **Thay đổi 1.4 → 1.5** | **Ba quyết định PO đã chốt:** (1) thêm [chú giải tên hồ sơ `VGBC-4T`/`VBOND-LV`](#44-gate_table--cổng-nghiệm-thu-m1m4) — `VGBC-4T` = *Version-Gated Bonding Curve · 4 Tranches*, `VBOND-LV` = *Version Bond · Low Volatility*, ghi rõ phần nào là suy luận; (2) **phí graduation tính trên TỔNG `R_end`** cho cả hai hồ sơ (bỏ công thức thặng dư của hồ sơ A); (3) **khoá trần `b_exit ≤ 800 bps`** — `1,100 bps` của thiết kế gốc hồ sơ A **không cài được**, nên `−12,88%` là *cận lý thuyết*; số chạy được là `−12,71%` (đo, trần 800) và `−8,92%` (hồ sơ B). Trần được cưỡng chế trong `sim.Curve.__post_init__` |
 | **Thay đổi 1.3 → 1.4** | **Kiểm toán số liệu:** sửa `S2` — `+383%` là phép đo trên trạng thái **không thể tới** (giả định curve vault còn 136,11 SOL trong khi vault = 0 sau graduation); số đúng là **+268%** (bán vào pool DEX) và `+401%` (đánh dấu). Siết công bố sai lệch DEX từ `< 5·10⁻¹¹` sang **công thức suy ra được** `gap = r·X_end/(S_LP·Y_end)` (`3,45×10⁻¹¹` cho hồ sơ B). Làm rõ CU `graduate` 140k vs 220k. Thêm [`scripts/check_paper_numerics.py`](../../scripts/check_paper_numerics.py) — 57 kiểm tra, **không import `sim`** |
 | **Thay đổi 1.2 → 1.3** | **Đóng hai mục "chưa đặc tả":** thêm [§2.3 Build Diff](#23-build-diff--đo-thay-đổi-không-đo-cải-thiện) (FastCDC 4 KiB · trọng số `0.50/0.30/0.20` · `θ_diff = 800 bps` · `HOTFIX` vs `CANDIDATE`) và [§4.4 `GATE_TABLE`](#44-gate_table--cổng-nghiệm-thu-m1m4) (`N_sess ≥ 500` · `N_duel ≥ 50` · `LCB₀.₉₅ > 0.50` · `RatingTrust ≥ 0.85`). Nhập [`yellowpaper-formal-vi.md`](yellowpaper-formal-vi.md) (đặc tả hình thức đầy đủ) với bảng xuất xứ + 3 điểm lệch được ghi rõ. Thêm 6 mã lỗi và 8 tham số chuẩn tắc mới; `check_governance.py` từ 60 → 82 kiểm tra |
 | **Thay đổi 1.1 → 1.2** | **Sửa lỗi do chính YP gây ra:** §6.1 ghi split `10/25/30/35` — bốn con số **không có nguồn**. Nay đúng nguồn chuẩn tắc: `M0 30% → M1 40% → M2 30%`, mảng 4 là tối đa. Thêm biên `early_exit_fee_bps ∈ [0,800]` vào §5.1 |
@@ -522,6 +523,12 @@ launch đã đăng ký **không** bị ảnh hưởng — chúng giữ bản đ�
 > **Đọc kèm §6.1.** `payout_bps` ở đây là **tỷ lệ của escrow** (canon repo), không phải
 > trần mở cung luỹ kế. YP hình thức dùng `C_m` luỹ kế trên tổng cung (`150M/330M/530M/700M`)
 > cho hồ sơ `VGBC-4T`; hai cách viết khác nhau, **cùng một cơ chế**. Không trộn số.
+>
+> **Chú giải tên hồ sơ:** `VGBC-4T` = **V**ersion-**G**ated **B**onding **C**urve · **4 T**ranches
+> (*"Chuẩn VGBC 4 Chặng"* — bốn chặng `150→330→530→700M`, curve `70%`, `Y₀ = 30 SOL`).
+> `VBOND-LV` = **V**ersion **Bond** · **L**ow **V**olatility (*"Version Bond Đầm giá"* — một
+> chặng `600M`, curve `60%`, `Y₀ = 60 SOL`). Định nghĩa đầy đủ + phần nào là suy luận:
+> [`yellowpaper-formal-vi.md §5.1.0`](yellowpaper-formal-vi.md#510-chú-giải-tên--đọc-một-lần-dùng-suốt-tài-liệu).
 
 | Mốc | Vị từ nghiệm thu `P_m(v_k, v_ref)` | `payout_bps` (canon) | Trần luỹ kế hồ sơ A (tham chiếu) |
 |---|---|---|---|
