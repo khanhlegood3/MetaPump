@@ -1,0 +1,172 @@
+# Tham số cấu hình — Build Diff, thể loại, và chính sách công bố
+#
+# NGUỒN CHUẨN TẮC LÀ `docs/11-whitepaper/yellowpaper-vi.md` §12. File này là
+# bản máy đọc được của §12 cho các tham số dưới đây. Nếu lệch, §12 đúng và
+# `scripts/check_params_toml.py` sẽ báo đỏ.
+#
+# Mỗi tham số là MỘT bảng con, tự mang xuất xứ của nó. Trường `source` là trường
+# quan trọng nhất — nó trả lời "con số này từ đâu ra":
+#   "measured"  — đo trên dữ liệu trong repo, tái lập được bằng script
+#   "derived"   — suy ra từ nguồn công khai đã dẫn; có công thức
+#   "assumed"   — KHÔNG có nguồn. Là giả thuyết, phải thay khi có dữ liệu thật
+#   "canon"     — chốt bởi quyết định của PO, không phải từ đo
+#
+# `mutability = "multisig"` nghĩa là chỉ sửa được bằng 4/7 chữ ký + timelock 48h
+# (ADR-0007), KHÔNG sửa trực tiếp trong PR thường.
+
+[meta]
+yp_version = "1.8"
+updated = "2026-11-21"
+canonical_doc = "docs/11-whitepaper/yellowpaper-vi.md#12-tham-so-chuan-tac"
+adr = [
+  "docs/08-adr/ADR-0021-builddiff-toan-cuc.md",
+  "docs/08-adr/ADR-0022-the-loai-cong-bang.md",
+]
+
+
+# ── Build Diff (yp-1.7, ADR-0021) ─────────────────────────────────────────────
+# Đại lượng quyết định là SỐ KHỐI đối xứng hiệu Δ_k = |S_k Δ S_{k-1}|, không
+# phải tỷ lệ: tỷ lệ có mẫu số là kích thước gói nên phạt oan gói lớn.
+
+[build_diff.theta_abs_chunks]
+value = 8
+# 8 khối = 32 KiB nội dung thực đổi. Sàn tự nhiên là 2 (một khối mất, một khối
+# sinh) nên 8 cách sàn 4×. Đo: `node scripts/build_diff_granularity.mjs`
+# (50 KB ⇒ 8 khối ở cả 4 game, 70 KB – 4,8 MB).
+source = "measured"
+measured_by = "scripts/build_diff_granularity.mjs"
+mutability = "multisig"
+
+[build_diff.content_files_min]
+value = 1
+# Vế thứ hai của CANDIDATE: ≥ 1 tệp .asset/.data mới.
+source = "canon"
+mutability = "multisig"
+
+[build_diff.cdc_chunk_bytes]
+value = 4096          # FastCDC/Rabin, khối trung bình 4 KiB
+source = "canon"
+mutability = "immutable"   # đổi = mọi Δ_k cũ mất nghĩa
+
+
+# ── Thể loại (yp-1.8, ADR-0022) ───────────────────────────────────────────────
+# Danh mục ĐÓNG 6 nhóm. Thêm nhóm thứ 7 phải sửa cả YP §4.4a lẫn file này;
+# `check_params_toml.py` so hai bên.
+
+[genres]
+# Thứ tự này là thứ tự hiển thị; CI so với bảng §4.4a.
+order = [
+  "hyper-casual",
+  "puzzle",
+  "arcade-action",
+  "idle-incremental",
+  "multiplayer-arena",
+  "simulation-strategy",
+]
+source = "canon"
+mutability = "multisig"
+
+[genres.rules]
+required_on_upload = true
+# Đổi thể loại sau M2 cần HITL — chặn "genre shopping" (trượt phân vị thì đổi
+# thể loại). Đây là luật cấp giao thức, không phải tuỳ chọn UI.
+locked_after_gate = "M2"
+change_requires = "HITL_curator"
+source = "canon"
+mutability = "multisig"
+
+
+# ── θ_D7,C — ngưỡng giữ chân ngày 7 theo thể loại (yp-1.8, ADR-0022 Q5) ───────
+# Neo vào TOP 25% của thể loại, không neo trung vị: trung vị nghĩa là một nửa
+# số game trượt, vô nghĩa với cổng "phát hành toàn cầu".
+#
+# Bất biến do CI khoá: value >= floor (sàn = trung vị thể loại đã dẫn nguồn).
+# Nguồn nền: Mistplay 2023 (D7 theo thể loại), GameAnalytics 2026 (16.262 game:
+# median < 4%, top 25% 6–7%). Hai nguồn lệch nhau vì CHỌN MẪU, không phải sai số.
+
+[theta_D7.hyper-casual]
+value = 0.080
+floor = 0.059          # Mistplay 2023: hyper-casual D7 = 5,90%
+source = "derived"
+basis = "Mistplay 2023 D7 5.90% → nới lên top-25% band 8–12%"
+mutability = "multisig"
+
+[theta_D7.puzzle]
+value = 0.140
+floor = 0.122          # Mistplay 2023: puzzle D7 = 12,18%
+source = "derived"
+basis = "Mistplay 2023 D7 12.18% → làm tròn lên"
+mutability = "multisig"
+
+[theta_D7.arcade-action]
+value = 0.090
+floor = 0.065          # Mistplay 2023: shooting 6,45%; action 7,64%
+source = "derived"
+basis = "Mistplay action 7.64% / shooting 6.45% → 9%"
+mutability = "multisig"
+
+[theta_D7.idle-incremental]
+value = 0.120
+floor = 0.0            # KHÔNG có số nền ⇒ không được đặt sàn giả
+source = "assumed"
+basis = "KHÔNG CÓ NGUỒN. Suy từ puzzle (vòng lặp quay lại ngắn). Thay khi có dữ liệu."
+mutability = "multisig"
+
+[theta_D7.multiplayer-arena]
+value = 0.100
+floor = 0.0            # KHÔNG có số nền
+source = "assumed"
+basis = "KHÔNG CÓ NGUỒN. Suy từ strategy (phiên dài). Thay khi có dữ liệu."
+mutability = "multisig"
+
+[theta_D7.simulation-strategy]
+value = 0.100
+floor = 0.081          # Mistplay 2023: strategy 8,06%; simulation 8,71%
+source = "derived"
+basis = "Mistplay simulation 8.71% / strategy 8.06% → 10%"
+mutability = "multisig"
+
+
+# ── Đo lường theo thể loại (yp-1.8) ──────────────────────────────────────────
+
+[percentile.C_min]
+value = 0.60           # percentile_C(v_k) >= 0.60 ở M3, đã khoá từ yp-1.6
+source = "canon"
+mutability = "multisig"
+
+[percentile.min_samples_per_genre]
+value = 200
+# Dưới ngưỡng ⇒ suy giảm về toàn cục và cắm cờ percentile_basis = "global".
+# Phân vị trên vài game là số vô nghĩa, không phải phân vị.
+source = "canon"
+mutability = "multisig"
+
+
+# ── Chính sách công bố (yp-1.8, ADR-0022 Q6) ─────────────────────────────────
+# Nguyên tắc: công bố số của mình, không công bố số của người khác.
+#   B1 benchmark ngành (đã công khai)   → công bố ngay
+#   B2 phân bố Δ_k của bản nộp          → chỉ tổng hợp, theo lịch
+#   B3 D_7 từng studio                  → KHÔNG BAO GIỜ
+#
+# Các ngưỡng này KHÔNG chặn việc xét cổng. percentile_C vẫn chạy với n < 50.
+# Chỉ VIỆC CÔNG BỐ mới cần đủ mẫu.
+
+[publish.min_submissions]
+value = 50             # B2: dưới ngưỡng ⇒ "chưa có dữ liệu"
+source = "canon"
+mutability = "multisig"
+
+[publish.min_per_cell]
+value = 5              # ô < 5 game ⇒ gộp hoặc bỏ (chống tái nhận dạng)
+source = "canon"
+mutability = "multisig"
+
+[publish.cadence]
+value = "quarterly"    # theo tuần + biết lịch release ⇒ suy ra được
+source = "canon"
+mutability = "multisig"
+
+[publish.publish_studio_d7]
+value = false          # B3 — không có đường bật, kể cả multisig
+source = "canon"
+mutability = "immutable"

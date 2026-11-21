@@ -57,6 +57,12 @@ jobs:
       - name: Governance spec consistency
         run: python3 scripts/check_governance.py
 
+      # `params.toml` là bản máy đọc được của YP §12. Không có phép kiểm này
+      # nó sẽ lệch khỏi YP trong vài PR — đúng thứ đã xảy ra với GATE_TABLE ở
+      # yp-1.7 (đặc tả đổi sang Δ_k, bảng cổng vẫn ghi δ_k).
+      - name: params.toml ↔ YP §12
+        run: python3 scripts/check_params_toml.py
+
       - name: BDD scenarios have IDs and are referenced by tests
         run: python3 scripts/check_bdd.py
 

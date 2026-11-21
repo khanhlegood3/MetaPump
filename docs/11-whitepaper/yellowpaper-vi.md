@@ -1020,6 +1020,12 @@ Mỗi mã lỗi là một phần của API — client dựa vào nó để hiể
 
 **Đây là nguồn duy nhất.** Mọi tài liệu khác trích từ bảng này; nếu lệch, bảng này đúng.
 
+Bản máy đọc được của các tham số dưới đây nằm ở [`params.toml`](../../params.toml), mỗi
+mục tự khai `source` (`measured` / `derived` / `assumed` / `canon`). Đồng bộ giữa hai
+nơi do [`scripts/check_params_toml.py`](../../scripts/check_params_toml.py) khoá trong CI —
+lệch là đỏ. Trường `source` là chỗ nói thẳng **con số nào chưa có nguồn**: hiện có
+**2 ô `θ_D7,C`** là `assumed` (`idle-incremental`, `multiplayer-arena`), xem §4.4b.
+
 | Tham số | Giá trị | Ràng buộc protocol | Kiểm bởi |
 |---|---|---|---|
 | `virtual_sol` `V` | 60 SOL | ∈ [30, 100] | `sim/` |
