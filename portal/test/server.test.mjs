@@ -286,7 +286,7 @@ describe('merge — portal không bao giờ merge', () => {
 
   test('AI gọi merge ⇒ bị chặn, không phải 500', async () => {
     const ai = await asAi();
-    const r = await call('/api/issues/MP-1008/merge', { method: 'POST', cookie: ai.cookie });
+    const r = await call('/api/issues/WK-001/merge', { method: 'POST', cookie: ai.cookie });
     assert.equal(r.status, 409);
     assert.match(r.body.error, /role_denied|ai_cannot_merge/);
   });

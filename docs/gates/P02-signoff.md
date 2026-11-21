@@ -6,7 +6,8 @@
 | **Owner (người ký)** | PO + Lead Designer |
 | **Artifact chính** | `prototype/index.html` |
 | **Trạng thái** | 🟡 AI-COMPLETE — **chờ ký** |
-| **Ngày sinh** | 2026-11-18 |
+| **Ngày sinh** | 2026-11-18 — ngày sinh **artifact**, không phải ngày mở gate |
+| **Hạn ký (SLA)** | 2026-11-19 — **24 giờ** kể từ ngày sinh (`docs/gates/README.md` §Quy tắc) |
 
 > AI đã sinh artifact. Gate **chưa** được pass.
 > Để pass: tick **toàn bộ** checklist, điền tên + ngày + commit hash.

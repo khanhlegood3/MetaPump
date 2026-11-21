@@ -21,7 +21,7 @@ const issue = {
 };
 
 const bug = {
-  key: 'MP-1008',
+  key: 'WK-001',
   title: 'Link private cho phép email lạ tự tạo dòng viewer',
   labels: ['bug', 'area:m11', 'severity:high'],
   module: 'M11',
@@ -81,10 +81,10 @@ describe('tên nhánh', () => {
 
   test('bug dùng tiền tố fix, slug dài bị cắt ở ranh giới từ', () => {
     const b = branchName(bug);
-    assert.equal(b.startsWith('fix/mp-1008-link-private-cho-phep-email-la-tu-tao-dong'), true, b);
+    assert.equal(b.startsWith('fix/wk-001-link-private-cho-phep-email-la-tu-tao-dong'), true, b);
     // không cắt giữa từ: mọi đoạn sau tiền tố phải là một từ trọn vẹn của tiêu đề
     // Phải so với tiêu đề ĐÃ bỏ dấu — "lạ" thành "la" mới khớp slug.
-    const slug = b.replace('fix/mp-1008-', '');
+    const slug = b.replace('fix/wk-001-', '');
     const flat = deaccent(bug.title).toLowerCase();
     assert.equal(slug.split('-').every((w) => flat.includes(w)), true, slug);
   });

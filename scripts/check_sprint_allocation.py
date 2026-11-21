@@ -38,6 +38,19 @@ for sid, _theme, ids, count, pts in alloc_rows:
     if unknown:
         problems.append(f"{sid}: story không có trong backlog: {unknown}")
 
+# Dòng "Tổng" phải khớp cộng thật của các dòng trên.
+# Từng lỗi thật: dòng Tổng ghi 81 trong khi cộng lại là 80 và backlog có 80 —
+# check cũ chỉ so từng dòng nên không bắt được.
+tot = re.search(r"\|\s*\*\*Tổng\*\*\s*\|[^|]*\|[^|]*\|\s*\*\*(\d+)\*\*\s*\|\s*\*\*(\d+)\*\*", rm)
+if tot:
+    sum_n = sum(len(v) for v in allocated.values())
+    sum_p = sum(sum(stories.get(i, 0) for i in v) for v in allocated.values())
+    if int(tot.group(1)) != sum_n:
+        problems.append(f"dòng Tổng ghi {tot.group(1)} story nhưng cộng các sprint là {sum_n}")
+    if int(tot.group(2)) != sum_p:
+        problems.append(f"dòng Tổng ghi {tot.group(2)} điểm nhưng cộng các sprint là {sum_p}")
+
+
 flat = [i for lst in allocated.values() for i in lst]
 dupes = sorted({i for i in flat if flat.count(i) > 1})
 missing = sorted(set(stories) - set(flat))

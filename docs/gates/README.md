@@ -4,18 +4,22 @@
 > AI **không bao giờ** được tự đổi trạng thái sang 🟢. Chỉ người có tên trong `Owner` mới được ký.
 > Ký = điền tên + ngày + commit hash + tick toàn bộ checklist. Bất kỳ mục nào không tick ⇒ **REJECTED**.
 
-| Gate | Owner | Artifact | Trạng thái |
-|---|---|---|---|
-| [P01 Requirement](P01-signoff.md) | Product Owner | PRD, personas, backlog, BDD | 🟡 chờ ký |
-| [P02 UX](P02-signoff.md) | PO + Lead Designer | IA, flows, screen specs, prototype | 🟡 chờ ký |
-| [P03 API + Data](P03-signoff.md) | Tech Lead + Architect | OpenAPI, conventions, ERD, DDL | 🟡 chờ ký |
-| [P04 Backend](P04-signoff.md) | Dev Lead | Code, tests, coverage | ⚪ chưa bắt đầu |
-| [P05 NFR + WAF + Security](P05-signoff.md) | Principal Architect + Security | NFR, WAF gap, STRIDE, audit | 🟡 chờ ký (phần off-chain) |
-| [P06 Deploy](P06-signoff.md) | Release Manager + PO | CI/CD, observability, runbook, drills | 🟡 chờ ký |
+| Gate | Owner | Artifact | Hạn ký (SLA) | Trạng thái |
+|---|---|---|---|---|
+| [P01 Requirement](P01-signoff.md) | Product Owner | PRD, personas, backlog, BDD | 2026-11-19 | 🟡 chờ ký |
+| [P02 UX](P02-signoff.md) | PO + Lead Designer | IA, flows, screen specs, prototype | 2026-11-19 | 🟡 chờ ký |
+| [P03 API + Data](P03-signoff.md) | Tech Lead + Architect | OpenAPI, conventions, ERD, DDL | 2026-11-19 | 🟡 chờ ký |
+| [P04 Backend](P04-signoff.md) | Dev Lead | Code, tests, coverage | 2026-11-19 | ⚪ chưa bắt đầu |
+| [P05 NFR + WAF + Security](P05-signoff.md) | Principal Architect + Security | NFR, WAF gap, STRIDE, audit | 2026-11-19 | 🟡 chờ ký (phần off-chain) |
+| [P06 Deploy](P06-signoff.md) | Release Manager + PO | CI/CD, observability, runbook, drills | 2026-11-19 | 🟡 chờ ký |
+
+> **Hạn ký** = `Ngày sinh` + 24 giờ (SLA ở §Quy tắc). `Ngày sinh` là ngày sinh **artifact**, không phải ngày gate thực sự mở — gate chưa mở thì hạn không bắt đầu chạy. Máy kiểm được cấu trúc và phần đã trôi qua; việc gate đã mở chưa là do người xác nhận.
+>
+> Theo dõi: `python3 scripts/check_gate_deadlines.py` (bảng) hoặc `--json` (cho job nhắc). Job [`.github/workflows/gate-reminders.yml`](../../.github/workflows/gate-reminders.yml) chạy **08:00 thứ Hai hằng tuần** (giờ VN), cập nhật một issue nhắc duy nhất — không tạo issue mới mỗi tuần.
 
 ## Quy tắc
 
-- Gate SLA: **24 giờ**. Quá SLA ⇒ escalate, **không** auto-approve.
+- Gate SLA: **24 giờ** kể từ khi gate mở. Quá SLA ⇒ escalate qua issue nhắc hằng tuần, **không** auto-approve. Cột `Hạn ký` bắt buộc có trong mỗi tệp `Pxx-signoff.md` — `scripts/check_gate_deadlines.py` đỏ nếu thiếu.
 - Reviewer không được là tác giả của artifact (AI sinh, người khác ký).
 - Mọi reject phải có lý do cụ thể + mục nào fail. "Không thích" không phải lý do.
 - Sau khi ký, commit hash được ghi lại ⇒ artifact sau đó thay đổi phải ký lại.

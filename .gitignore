@@ -49,3 +49,6 @@ portal/data/
 # Build/artefact của portal khi deploy
 portal/public.tmp/
 node_modules/
+
+# Nhật ký lần chạy sync backlog → GitHub (sinh lúc chạy, không phải nguồn sự thật)
+.backlog-sync-last.json

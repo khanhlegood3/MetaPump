@@ -133,7 +133,7 @@ fail nếu một story không được phân bổ, hoặc tổng điểm lệch 
 | **S10** | Sybil v2, disputes, A/B & dossier | MP-207, MP-209, MP-210, MP-707, MP-804, MP-806, MP-904, MP-905, MP-1004, MP-1005, MP-1006, MP-1007 | 12 | 40 |
 | **S11** | Hardening & audit remediation | — | 0 | 0 |
 | **S12** | GA Phase 1 | — | 0 | 0 |
-| **Tổng** | | | **81** | **290** |
+| **Tổng** | | | **80** | **290** |
 
 **Đọc bảng này thế nào:**
 
@@ -209,3 +209,30 @@ P01 signoff ─▶ P02 signoff ─▶ P03 core ─▶ S6 (curve) ─▶ Audit#1 
 | **Phase 2** (mở quyền launch) | 3 tháng vận hành không sự cố; contribution margin > 0 | Studio tier Bronze được launch; force-graduate; collections; self-host bundle |
 | **Phase 3** (mở rộng) | 6 tháng; > 250k VPH/tuần | Multi-region; AMM riêng; SDK cho Unity/Godot chính thức; mở SEA |
 | Phase 4 (nếu có) | — | DAO cho treasury allocation, tournament mode, creator marketplace |
+
+---
+
+## 8. Công cụ PM — ba lệnh, một nguồn
+
+> Quyết định ở [ADR-0020](../08-adr/ADR-0020-backlog-single-source.md). `backlog.md` là nguồn duy nhất; GitHub Issues và portal là **bản chiếu một chiều**.
+
+| Việc cần làm | Lệnh |
+|---|---|
+| Sửa/ thêm story | Sửa `docs/01-requirements/backlog.md` §2 (bảng 8 cột) và `roadmap.md` §3b |
+| Cập nhật portal | `node scripts/build_backlog_manifest.mjs` |
+| Đẩy lên GitHub Issues | `node scripts/sync_backlog_issues.mjs` (thêm `--dry-run` để xem trước) |
+| Kiểm mọi thứ khớp | `python3 scripts/check_backlog_sync.py` |
+| Xem hạn ký cổng | `python3 scripts/check_gate_deadlines.py` |
+
+**Sync làm gì và không làm gì**
+
+| Làm | Không làm |
+|---|---|
+| Tạo issue còn thiếu, tiêu đề `[MP-xxx] <user story>` | Không sửa `backlog.md` (một chiều) |
+| Cập nhật title/body/label khi backlog đổi | Không đóng issue khi story bị xoá — chỉ cảnh báo |
+| Tạo label còn thiếu (`epic:`, `module:`, `moscow:`, `points:`, `sprint:`) | Không đụng issue không có marker `[MP-*]` |
+| Chạy lại bao nhiêu lần cũng cho cùng kết quả | Không lưu bảng ánh xạ (tiêu đề tự mang khoá) |
+
+**Trạng thái thật của công việc không nằm ở `backlog.md`.** Đang làm / đã xong / PR nào — ở GitHub (issue state, PR, project). Sync chỉ đẩy *định nghĩa* story, cố ý không đẩy trạng thái: nếu ghi ngược trạng thái vào `backlog.md` thì nó hết là nguồn chuẩn.
+
+**Bug và việc nội bộ portal** dùng khoá `WK-*` trong `portal/lib/seed.mjs`, không dùng `MP-*` — chúng không phải story sản phẩm. Trước đây seed dùng `MP-1008`…`MP-1105` cho chúng, và 7 trong số đó **không tồn tại** trong backlog.
