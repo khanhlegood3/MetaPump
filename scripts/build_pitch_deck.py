@@ -223,7 +223,7 @@ def s01_cover(c):
 
     c.setFont("DJB", 34)
     c.setFillColor(WHITE)
-    c.drawString(M, H - 96, "Game9K")
+    c.drawString(M, H - 96, "Game9K Launchpad")
     c.setFont("DJB", 17)
     c.setFillColor(GREEN)
     c.drawString(M, H - 124, "Bệ phóng Vốn đồng bộ theo phiên bản Game đầu tiên trên Thế giới")

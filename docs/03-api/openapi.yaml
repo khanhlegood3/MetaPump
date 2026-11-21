@@ -2,7 +2,7 @@ openapi: 3.1.0
 info:
   title: Game9K API
   version: 1.0.0
-  summary: Game Portal + Version Launchpad trên Solana
+  summary: Game9K Launchpad — portal game + launchpad phiên bản trên Solana
   description: |
     Hợp đồng API duy nhất giữa Portal/Creator Console/Trust Console và backend.
 

@@ -1,6 +1,6 @@
-# Game9K
+# Game9K Launchpad
 
-**Game Portal + Version Launchpad trên Solana.**
+**Portal game + launchpad phiên bản trên Solana.**
 Phân phối game như Poki, đánh giá theo *từng phiên bản* như arena.io, huy động & minh bạch hoá dòng tiền như Pump.fun, và vòng lặp tăng trưởng chống bot như Notcoin — nhưng đơn vị tăng trưởng là **VERSION**, không phải con game.
 
 > Đơn vị khan hiếm của Game9K không phải "game", mà là **phiên bản game**.

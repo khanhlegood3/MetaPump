@@ -1,8 +1,8 @@
-# Game9K — Product Requirements Document
+# Game9K Launchpad — Product Requirements Document
 
 | | |
 |---|---|
-| **Sản phẩm** | Game9K — Game Portal + Version Launchpad (Solana) |
+| **Sản phẩm** | **Game9K Launchpad** — portal game + launchpad phiên bản (Solana) |
 | **Phiên bản tài liệu** | v1.0 (AI-generated draft) |
 | **Trạng thái gate** | 🟡 P01 AI-COMPLETE — chờ Product Owner ký ([`P01.signoff.md`](../gates/P01-signoff.md)) |
 | **Owner** | Product Owner (chưa gán người — xem [Open Question Q-01](#11-assumptions--open-questions)) |
