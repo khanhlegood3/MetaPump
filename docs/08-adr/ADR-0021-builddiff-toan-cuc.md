@@ -71,7 +71,7 @@ Hệ quả thực tế: game HTML5 thương mại thường 1–10 MB. Với `θ
 
 **Vì vậy ADR này CHƯA đóng vấn đề.** Nó chỉ sửa được lỗi cấu trúc và lỗi "sửa 1 dòng". Nghịch lý kích thước cần một quyết định riêng.
 
-## 5. Phương án cho nghịch lý kích thước (chưa chọn)
+## 5. Phương án cho nghịch lý kích thước — **ĐÃ CHỌN: A**
 
 | Phương án | Ý tưởng | Ưu | Nhược |
 |---|---|---|---|
@@ -80,7 +80,33 @@ Hệ quả thực tế: game HTML5 thương mại thường 1–10 MB. Với `θ
 | **C. Bỏ vế 1, chỉ dùng `content_files_added`** | Cổng chỉ kiểm "có nội dung mới" | Đơn giản, độc lập kích thước | Một tệp `.json` rác vẫn qua |
 | **D. Giữ nguyên, ghi nhận là hạn chế** | Không làm gì | Không rủi ro | Game lớn không bao giờ qua cổng ⇒ chặn oan |
 
-**Đề xuất của AI: A** — vì nó đo cùng đại lượng (`δ`) bằng một đơn vị độc lập kích thước, và đã có sẵn khung đo (`cdc_chunk_bytes = 4096`). Nhưng **cần PO quyết**, và cần corpus nhiều thể loại hơn trước khi chốt `θ_abs`.
+**Quyết định: PO chọn A** (2026-11-21, trên cơ sở đề xuất của AI). A đo cùng đại lượng bằng một đơn vị độc lập kích thước, và đã có sẵn khung đo (`cdc_chunk_bytes = 4096`).
+
+### 5.1 Thi hành — `yp-1.7`
+
+Đại lượng quyết định không còn là tỷ lệ mà là **số khối đối xứng hiệu**:
+
+```
+Δ_k = |S_k Δ S_{k−1}|        θ_abs = 8 khối (32 KiB)
+CANDIDATE ⟺ Δ_k ≥ θ_abs ∧ content_files_added ≥ 1
+```
+
+`θ_abs` được **đo, không đoán** — chạy `node scripts/build_diff_granularity.mjs` (tất định, tái lập được):
+
+| Thay đổi | pacman 70 KB | asteroids 247 KB | devil 257 KB | slither 4,8 MB |
+|---|---:|---:|---:|---:|
+| sửa `1 byte` | 2 | 2 | 2 | 2 |
+| thêm feature `2 KB` | 1 | 1 | 1 | 1 |
+| thêm sprite `50 KB` | **8** | **8** | **8** | **8** |
+| thêm `300 KB` | 46 | 46 | 46 | 46 |
+
+Hai tính chất quyết định:
+1. **Độc lập kích thước.** `50 KB` cho đúng `8` khối ở cả bốn gói, chênh nhau `70×` về kích thước. Đây là thứ tỷ lệ `δ` không có: cùng sprite đó cho `1.257 bps` ở gói 70 KB (qua) và `116 bps` ở gói 4,8 MB (trượt).
+2. **Sàn tự nhiên `2`.** Mọi sửa cục bộ đều cho `2` khối (một khối cũ mất, một khối mới sinh). `θ_abs = 8` cách sàn `4×`, nên ba kiểu sửa vặt đo được đều bị chặn.
+
+**Đánh đổi đã biết:** thêm feature `2 KB` (1 khối) bị chặn. Đây là chủ ý — bản chỉ sửa `.js` đúng là `HOTFIX` theo định nghĩa. Hạ `θ_abs` xuống `4` sẽ mở loại này nhưng cho lọt sửa `30 byte` rải rác (`12–60` khối tuỳ mật độ).
+
+**Sửa đổi kèm theo:** `MilestoneAttestation` `150..151` = `build_diff_chunks` (1 B, `uint8`) thay `build_diff_bps` (2 B); `151..152` thành `reserved = 0`; tổng vẫn `162 B`. `check_governance.py` 88 → **98** kiểm tra, trong đó có guard chống tỷ lệ quay lại (kiểm trực tiếp dòng vị từ `CANDIDATE`, đã test đảo chiều).
 
 ## 6. Hệ quả
 

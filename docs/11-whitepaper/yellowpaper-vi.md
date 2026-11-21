@@ -3,7 +3,8 @@
 
 | | |
 |---|---|
-| **Phiên bản đặc tả** | `yp-1.6` · 2026-11-21 |
+| **Phiên bản đặc tả** | `yp-1.7` · 2026-11-21 |
+| **Thay đổi 1.6 → 1.7** | **`BuildDiff` chuyển từ TỶ LỆ sang TUYỆT ĐỐI (PO chốt phương án A của ADR-0021 §5).** `δ_k` (Jaccard) → `Δ_k = |S_k Δ S_{k−1}|` (số khối đối xứng hiệu); `θ_diff = 800 bps` → `θ_abs = 8` khối. Lý do đo được: tỷ lệ có mẫu số là kích thước gói nên thêm sprite 50 KB qua ngưỡng ở gói 70 KB (`1.257 bps`) nhưng trượt ở gói 4,8 MB (`116 bps`); một game 5 MB cần đổi > 400 KB mới qua `8%`. Với `Δ_k`, cùng 50 KB cho **đúng 8 khối ở cả 4 game** (70 KB – 4,8 MB). Đo lại: `scripts/build_diff_granularity.mjs`. Xem [ADR-0021 §8](../08-adr/ADR-0021-builddiff-toan-cuc.md) |
 | **Thay đổi 1.5 → 1.6** | **Sửa lỗi cấu trúc trong `BuildDiff` (PO đã chốt Q1+Q2).** Bỏ trọng số lớp `0.50/0.30/0.20` — nó khiến một lớp **rỗng** tặng `30%`/`20%` miễn phí, độc lập kích thước gói; thay bằng **Jaccard toàn cục**. Thêm vế thứ hai `content_files_added ≥ 1` (`content_files_min`) vào vị từ `CANDIDATE`, mã lỗi `E_NO_CONTENT_ADDED`, và trường `160..162` của `MilestoneAttestation` (tổng vẫn `162 B`, `expiry_ts` rút còn `6 B`). Đo trên 4 game HTML5 thật + 1 cặp phiên bản thật: [ADR-0021](../08-adr/ADR-0021-builddiff-toan-cuc.md). `θ_diff` **giữ nguyên** `800 bps` — chỉ cách tính đổi |
 | **Thay đổi 1.0 → 1.1** | Thêm [§2.4](#25-quản-trị-nâng-cấp--đặc-tả-cơ-chế-immutable-sau-90-ngày) (quản trị nâng cấp) + I13; phát hiện mâu thuẫn `trade_fee_bps` (§2.4.7) |
 | **Thay đổi 1.4 → 1.5** | **Ba quyết định PO đã chốt:** (1) thêm [chú giải tên hồ sơ `VGBC-4T`/`VBOND-LV`](#44-gate_table--cổng-nghiệm-thu-m1m4) — `VGBC-4T` = *Version-Gated Bonding Curve · 4 Tranches*, `VBOND-LV` = *Version Bond · Low Volatility*, ghi rõ phần nào là suy luận; (2) **phí graduation tính trên TỔNG `R_end`** cho cả hai hồ sơ (bỏ công thức thặng dư của hồ sơ A); (3) **khoá trần `b_exit ≤ 800 bps`** — `1,100 bps` của thiết kế gốc hồ sơ A **không cài được**, nên `−12,88%` là *cận lý thuyết*; số chạy được là `−12,71%` (đo, trần 800) và `−8,92%` (hồ sơ B). Trần được cưỡng chế trong `sim.Curve.__post_init__` |
@@ -140,49 +141,90 @@ sắp xếp theo byte UTF-8) chia thành ba lớp **chỉ để định nghĩa "
 thước trung bình `4 KiB`) — không theo vị trí byte, để chèn một dòng ở đầu file
 không làm lệch toàn bộ phần sau.
 
-**Khoảng cách — Jaccard toàn cục, KHÔNG trọng số lớp** (trên tập khối `S` của toàn
-bộ gói):
+**Đại lượng đo — ĐỐI XỨNG HIỆU KHỐI, tuyệt đối** (`[1.7]`):
 
 ```
-δ_k = 1 − ( Σ_{x ∈ S_k ∩ S_{k−1}} size(x) ) / ( Σ_{x ∈ S_k ∪ S_{k−1}} size(x) ) ∈ [0, 1]
+Δ_k = | S_k Δ S_{k−1} |      (số khối nội dung chỉ có ở một trong hai bản)
 ```
 
-> **Vì sao bỏ trọng số lớp.** Bản `1.5` dùng `δ = 0.50·δ_code + 0.30·δ_asset +
-> 0.20·δ_data` với mỗi `δ_c` là Jaccard **trong lớp đó**. Nếu một lớp **rỗng** ở
-> gói cũ, thì `δ_c = 1` khi gói mới có thêm một tệp bất kỳ thuộc lớp đó — nghĩa là
-> **mỗi lớp rỗng tặng 30% / 20% miễn phí**, bất kể gói lớn bao nhiêu. Đo trên gói
-> thật: thêm một `.png` rỗng 300 B cho `3.000 bps`; thêm bộ sprite 50 KB cho
-> `3.414 bps` ở gói 70 KB nhưng `2.314 bps` ở gói 4,8 MB — tức ngưỡng đo **thành
-> phần lơ lửng của gói**, không đo mức thay đổi. Công thức trên khử được số hạng đó.
+`θ_abs = 8` khối (tương đương `32 KiB` nội dung thực đổi).
+
+> **Vì sao không còn tỷ lệ `δ`.** Hai phiên bản trước đều dùng **tỷ lệ**, và tỷ lệ
+> có mẫu số là kích thước gói — nên **cùng một lượng công việc cho hai kết luận
+> khác nhau tuỳ gói lớn hay nhỏ**:
+>
+> | Vấn đề | Đo được |
+> |---|---|
+> | `1.5` — trọng số lớp | lớp rỗng tặng `30%`/`20%` miễn phí; thêm `.png` rỗng 300 B ⇒ `3.000 bps` |
+> | `1.6` — Jaccard toàn cục | thêm sprite 50 KB ⇒ `1.257 bps` ở gói 70 KB (qua) nhưng `116 bps` ở gói 4,8 MB (trượt) |
+>
+> `1.6` sửa được lỗi cấu trúc nhưng **vẫn phạt gói lớn**: một game 5 MB cần thay
+> đổi **> 400 KB** mới qua ngưỡng `8%` — gần như không bao giờ. Đại lượng tuyệt đối
+> khử mẫu số, nên nó chỉ phụ thuộc **nội dung đã đổi**, không phụ thuộc gói to hay nhỏ.
+>
+> **Đo trên 4 game HTML5 thật** (`70 KB` – `4,8 MB`) — số khối thay đổi:
+>
+> | Thay đổi | pacman 70 KB | asteroids 247 KB | devil 257 KB | slither 4,8 MB |
+> |---|---:|---:|---:|---:|
+> | sửa `1 byte` | 2 | 2 | 2 | 2 |
+> | thêm feature `2 KB` | 1 | 1 | 1 | 1 |
+> | thêm sprite `50 KB` | **8** | **8** | **8** | **8** |
+> | thêm `300 KB` | 46 | 46 | 46 | 46 |
+>
+> **`50 KB` cho đúng `8` khối ở cả bốn gói, chênh lệch `70×` về kích thước.** Đó là
+> tính chất mà tỷ lệ không có.
+>
+> Đo lại bằng: `node scripts/build_diff_granularity.mjs` (kết quả tất định).
 
 **Ngưỡng và phân loại.** `CANDIDATE` cần **hai** vế:
 
 ```
-CANDIDATE  ⟺  δ_k ≥ θ_diff  ∧  content_files_added(k) ≥ 1
+CANDIDATE  ⟺  Δ_k ≥ θ_abs  ∧  content_files_added(k) ≥ 1
 ```
 
 | Tham số | Giá trị | Nghĩa |
 |---|---|---|
-| `θ_diff` | `800 bps` (`8%`) | mức thay đổi tối thiểu |
+| `θ_abs` | **`8` khối** (`32 KiB`) | số khối nội dung thay đổi tối thiểu — **tuyệt đối** |
 | `content_files_added` | `≥ 1` | số tệp **`.asset` hoặc `.data`** có ở `k` mà không có ở `k−1` |
 
 | Trạng thái | Điều kiện | Hệ quả |
 |---|---|---|
-| `IDENTICAL` | `δ_k = 0` | từ chối — `E_IDENTICAL_BUILD` |
-| **`HOTFIX`** | `0 < δ_k < θ_diff` **hoặc** `content_files_added = 0` | deploy được (sau quét CSP/malware), **cấm gọi `record_version_milestone`** |
-| **`CANDIDATE`** | `δ_k ≥ θ_diff` **và** `content_files_added ≥ 1` | vào phễu đo lường để mở cột mốc |
+| `IDENTICAL` | `Δ_k = 0` | từ chối — `E_IDENTICAL_BUILD` |
+| **`HOTFIX`** | `0 < Δ_k < θ_abs` **hoặc** `content_files_added = 0` | deploy được (sau quét CSP/malware), **cấm gọi `record_version_milestone`** |
+| **`CANDIDATE`** | `Δ_k ≥ θ_abs` **và** `content_files_added ≥ 1` | vào phễu đo lường để mở cột mốc |
 
-> **Vì sao cần vế thứ hai `content_files_added`.** `δ_k` một mình đo **byte**, nên
-> một bản sửa một dòng trong tệp lớn vẫn có thể vượt ngưỡng ở gói nhỏ, và một bản
-> thêm tính năng 2 KB bị chặn ở gói lớn. Đo trên 4 game thật (70 KB – 4,8 MB): vế
-> thứ hai phân biệt **sạch ở mọi kích thước gói** — sửa 1 dòng cho `0` tệp nội dung
-> mới, thêm sprite/màn chơi cho `1`. Đây là lý do cổng này cần cả hai vế, không thể
-> chỉ tinh chỉnh `θ_diff`.
+**Vì sao `θ_abs = 8` khối** — đo trên 4 game thật, kiểm cả hai chiều:
+
+| Hành vi | Số khối | Với `θ_abs = 8` | Cần |
+|---|---:|---|---|
+| sửa `1` dòng lỗi | `2` | `HOTFIX` | ✅ chặn đúng |
+| thêm `1` dòng chú thích | `2` | `HOTFIX` | ✅ chặn đúng |
+| đổi màu `1` nút (CSS) | `2` | `HOTFIX` | ✅ chặn đúng |
+| thêm feature `2 KB` | `1` | `HOTFIX` | ⚠️ chặn — xem dưới |
+| thêm sprite `50 KB` | `8–9` | `CANDIDATE` | ✅ cho qua |
+
+`2` khối là sàn tự nhiên: sửa một chỗ làm **một khối cũ mất, một khối mới sinh**,
+nên mọi sửa cục bộ đều cho `2`. `θ_abs = 8` cách sàn đó `4×`.
+
+> **Vì sao cần vế thứ hai `content_files_added`.** `Δ_k` đo **lượng**, không đo
+> **loại**. Thêm một tệp `.js` 300 KB vẫn cho `Δ_k` rất cao nhưng không phải nội
+> dung người chơi thấy. Vế hai đòi ít nhất một tệp `.asset`/`.data` mới. Hai vế
+> trả lời hai câu khác nhau: *"đổi đủ nhiều chưa?"* và *"đổi cái gì?"*
 >
-> **Giới hạn còn lại, phải nói rõ:** luật vẫn đo **lượng**. Một bản thêm đúng một
-> tệp `.json` rác (vài trăm byte) vẫn qua vế hai. Chặn hoàn toàn cần đo **giá trị**,
-> và việc đó thuộc `M3`/`M4` (`percentile_C`, `D_7`, `HITL`) — không phải việc của
-> cổng thay đổi. Cổng này chỉ trả lời "có gì mới để đo không".
+> **`θ_abs` cố định `8`, không phải config** — nó là ranh giới chống lạm dụng, phải
+> sửa qua đa chữ ký như `θ_diff` (`[1.6]`), không phải chỉnh nóng.
+>
+> **Giới hạn còn lại, phải nói rõ:**
+> 1. Luật vẫn đo **lượng**. Một bản thêm đúng một tệp `.json` rác vẫn qua vế hai ⇒
+>    cần `HITL` ở `M3`/`M4` mới chặn được. Cổng này chỉ trả lời *"có gì mới để đo"*.
+> 2. **Thêm feature `2 KB` bị chặn** (1 khối). Đây là lựa chọn có chủ ý: một tính
+>    năng mới thật thường kèm `.data`/`.asset`, còn bản chỉ sửa `.js` 2 KB thì đúng
+>    là `HOTFIX` theo định nghĩa. Nếu PO muốn mở cho loại này, hạ `θ_abs` xuống `4`
+>    — nhưng khi đó sửa `30 byte` rải rác (12–60 khối tuỳ mật độ) sẽ lọt.
+> 3. Sửa **rải rác nhiều chỗ** cho nhiều khối hơn sửa **tập trung một chỗ** cùng
+>    lượng byte (đo: `300 byte` rải rác ⇒ `12–227` khối; `300 byte` liền ⇒ `1`
+>    khối). Cùng lượng công việc, khác kết quả. Đây là thuộc tính của CDC, không
+>    sửa được ở tầng ngưỡng — `HITL` là lưới an toàn.
 
 **Cưỡng chế trên chuỗi.** `record_version_milestone` đọc ba trường của
 `MilestoneAttestation` và từ chối nếu vi phạm:
@@ -855,7 +897,7 @@ Mỗi mã lỗi là một phần của API — client dựa vào nó để hiể
 | | `E_IDENTICAL_BUILD` | `h_k = h_{k−1}` — nộp lại đúng gói cũ |
 | | `E_NON_MONOTONIC_COUNT` | `rating_count` giảm |
 | | `E_ORPHAN_BASE` | `h_base,k ≠ h_{k−1}` — không chứng minh được phả hệ |
-| | `E_BUILD_DIFF_TOO_SMALL` | `build_diff_bps < 800` — chỉ là `HOTFIX`, không mở được cột mốc |
+| | `E_BUILD_DIFF_TOO_SMALL` | `build_diff_chunks < θ_abs` — chỉ là `HOTFIX`, không mở được cột mốc |
 | | `E_NO_CONTENT_ADDED` | `content_files_added = 0` — `δ_k` đủ lớn nhưng không thêm tệp `.asset`/`.data` nào; vẫn là `HOTFIX` |
 | | `E_DUEL_SAMPLE_SMALL` | `N_duel < 50` |
 | | `E_LCB_NOT_SIGNIFICANT` | `LCB₀.₉₅ ≤ 0.50` |
@@ -887,7 +929,7 @@ Mỗi mã lỗi là một phần của API — client dựa vào nó để hiể
 | `MAX_BUY_LAMPORTS` | 10 SOL | chống fat-finger | — |
 | `graduation_fee_bps` | 200 (2%) | — | `sim/` |
 | `liquidity_bps` | 500 (5%) | — | `sim/` |
-| `theta_diff_bps` `θ_diff` | 800 (8%) | ∈ [500, 1500] | `check_governance.py` |
+| `theta_abs_chunks` `θ_abs` | **8 khối** (`32 KiB`) | cố định `[1.7]` — sửa qua đa chữ ký | `check_governance.py` |
 | `content_files_min` | 1 | `≥ 1`, cố định `[1.6]` | `check_governance.py` |
 | `cdc_chunk_bytes` | 4096 (4 KiB, FastCDC/Rabin) | — | — |
 | `n_sess_min` (`M2`) | 500 | — | `check_governance.py` |
@@ -899,7 +941,10 @@ Mỗi mã lỗi là một phần của API — client dựa vào nó để hiể
 | `total_supply` | 10¹⁵ base units | — | I9 |
 
 > **`diff_w_code/asset/data` đã bị bỏ ở `1.6`.** Trọng số lớp khiến một lớp rỗng
-> tặng 30% / 20% miễn phí — xem §2.3. Thay bằng `content_files_min` (hội với `θ_diff`).
+> tặng 30% / 20% miễn phí — xem §2.3.
+>
+> **`theta_diff_bps` (`800 bps`) đã bị bỏ ở `1.7`.** Tỷ lệ có mẫu số là kích thước
+> gói nên phạt oan gói lớn — thay bằng `theta_abs_chunks` (`8` khối, tuyệt đối).
 
 **Kiểm tự động:** [`scripts/check_whitepaper_math.py`](../../scripts/check_whitepaper_math.py)
 tính lại `G`, `p(s)`, `R(s)` và các tỷ lệ phân chia từ bảng này. Đổi một ô mà không

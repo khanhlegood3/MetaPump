@@ -316,8 +316,8 @@ def check_build_diff_and_gates() -> None:
     # [1.6] Trọng số lớp đã bị bỏ vì khiến lớp rỗng tặng 30%/20% miễn phí.
     # Phép kiểm đảo chiều: công thức toàn cục phải có, và trọng số lớp KHÔNG
     # được quay lại (nếu quay lại, con số 30% miễn phí cũng quay lại).
-    need("Jaccard toàn cục" in flat or "không trọng số lớp" in flat,
-         "Build Diff dùng Jaccard toàn cục (không trọng số lớp)")
+    need("không trọng số lớp" in flat or "không còn tỷ lệ" in flat,
+         "Build Diff đã bỏ trọng số lớp (và bỏ cả tỷ lệ ở 1.7)")
     need("diff_w_code/asset/data` đã bị bỏ" in flat or "đã bị bỏ ở `1.6`" in flat,
          "YP ghi rõ diff_w_code/asset/data đã bị bỏ")
     # Cho phép công thức cũ xuất hiện trong câu giải thích "vì sao bỏ" — chỉ
@@ -329,8 +329,40 @@ def check_build_diff_and_gates() -> None:
             if not re.search(r"bỏ|1\.5", sent):
                 legacy_ok = False
     need(legacy_ok, "công thức trọng số lớp chỉ còn trong câu giải thích 'vì sao bỏ'")
-    need("800 bps" in flat or "θ_diff" in flat or "theta_diff_bps" in flat,
-         "Build Diff nêu ngưỡng θ_diff = 800 bps")
+    # [1.7] Ngưỡng chuyển sang TUYỆT ĐỐI. Phép kiểm đảo chiều: θ_abs phải có mặt
+    # và KHÔNG được là một tỷ lệ. Đây là guard chống "tỷ lệ quay lại" — mọi dạng
+    # `δ ≥ x bps` hay `delta_k >= 0.0x` đều bị từ chối.
+    need("θ_abs" in flat and "8" in flat,
+         "Build Diff nêu ngưỡng tuyệt đối θ_abs = 8 khối")
+    need("theta_abs_chunks" in yp,
+         "bảng tham số §12 có `theta_abs_chunks`")
+    need("Δ_k" in flat or "chunks_changed" in flat,
+         "Build Diff dùng Δ_k (số khối đối xứng hiệu), không phải tỷ lệ")
+    need("đối xứng hiệu" in flat or "TUYỆT ĐỐI" in flat,
+         "Build Diff nói rõ đại lượng là tuyệt đối")
+    # Guard chống "tỷ lệ quay lại" — kiểm TRỰC TIẾP, không dựa vào câu chữ.
+    # (a) Vị từ CANDIDATE phải dùng Δ_k + θ_abs và KHÔNG dùng δ_k + θ_diff.
+    pred = [ln for ln in yp.splitlines() if "CANDIDATE" in ln and "⟺" in ln]
+    need(bool(pred), "YP có dòng vị từ CANDIDATE ⟺")
+    if pred:
+        line = pred[0]
+        need("Δ_k" in line and "θ_abs" in line,
+             "vị từ CANDIDATE dùng Δ_k và θ_abs")
+        need("δ_k" not in line and "θ_diff" not in line,
+             "vị từ CANDIDATE KHÔNG dùng tỷ lệ δ_k/θ_diff")
+    # (b) Bảng tham số §12 không được còn hàng `theta_diff_bps` như tham số sống.
+    tham_so = [ln for ln in yp.splitlines() if ln.lstrip().startswith("|") and "theta_diff_bps" in ln]
+    alive = [ln for ln in tham_so if not re.search(r"bỏ|thay|1\.5|1\.6|1\.7", ln, re.I)]
+    need(not alive, "θ_diff không còn hàng sống trong bảng tham số §12")
+    # (c) Công thức Jaccard chỉ còn trong câu giải thích lịch sử.
+    jac = [ln for ln in yp.splitlines() if "Σ_{x ∈ S_k ∩ S_{k−1}}" in ln or "S_k ∩ S_{k−1}" in ln]
+    live_jac = [ln for ln in jac if not re.search(r"bỏ|thay|1\.5|1\.6|1\.7", ln, re.I)]
+    need(not live_jac, "công thức Jaccard chỉ còn trong câu giải thích lịch sử")
+    # Số liệu đo phải có trong YP và khớp script tái lập được.
+    need("8" in flat and ("50 KB" in flat or "50KB" in flat),
+         "YP có bảng đo: 50 KB ⇒ 8 khối ở cả 4 gói")
+    need("build_diff_granularity.mjs" in flat,
+         "YP dẫn lại được script đo (tái lập được)")
     need("HOTFIX" in yp and "CANDIDATE" in yp,
          "Build Diff phân biệt HOTFIX vs CANDIDATE")
     # [1.6] Cổng CANDIDATE phải là HỘI của hai vế, không chỉ δ.
@@ -359,7 +391,7 @@ def check_build_diff_and_gates() -> None:
     need("HITL" in yp, "M3/M4 yêu cầu con người ký (HITL)")
 
     # --- Bảng tham số chuẩn tắc phải chứa các tham số mới ---
-    for name in ("theta_diff_bps", "content_files_min", "n_duel_min", "rating_trust_min"):
+    for name in ("theta_abs_chunks", "content_files_min", "n_duel_min", "rating_trust_min"):
         need(f"`{name}`" in yp, f"bảng tham số §12 có `{name}`")
 
     # --- Chống trộn hai hồ sơ: hồ sơ A không được trình bày như mặc định ---

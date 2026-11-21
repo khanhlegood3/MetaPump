@@ -104,13 +104,32 @@ function contentFilesAdded(rootA, rootB) {
   return added.sort();
 }
 
+/**
+ * [1.7] Δ_k = |S_k Δ S_{k−1}| — số khối nội dung chỉ có ở MỘT trong hai bản.
+ * Đây là đại lượng TUYỆT ĐỐI: không chia cho kích thước gói, nên cùng một lượng
+ * công việc cho cùng một số ở gói 70 KB và gói 5 MB (đo: scripts/build_diff_granularity.mjs).
+ */
+function chunkDelta(a, b) {
+  let n = 0;
+  for (const k of a.keys()) if (!b.has(k)) n++;
+  for (const k of b.keys()) if (!a.has(k)) n++;
+  return n;
+}
+
 function buildDiff(rootA, rootB) {
   const filesA = walk(rootA);
   const filesB = walk(rootB);
 
+  const caAll = chunkSet(filesA, rootA);
+  const cbAll = chunkSet(filesB, rootB);
+
   // [1.6] Jaccard TOÀN CỤC — không trọng số lớp.
   // Trọng số lớp cũ khiến một lớp rỗng tặng 30%/20% miễn phí, độc lập kích thước.
-  const delta = jaccard(chunkSet(filesA, rootA), chunkSet(filesB, rootB));
+  // [1.7] Giữ `delta` cho chẩn đoán/so sánh lịch sử — cổng dùng `chunks_changed`.
+  const delta = jaccard(caAll, cbAll);
+
+  // [1.7] Đại lượng quyết định (thay `delta` trong vị từ CANDIDATE).
+  const chunks_changed = chunkDelta(caAll, cbAll);
 
   // Giữ `parts` để chẩn đoán (lớp nào đổi nhiều) — nhưng KHÔNG dùng để tính δ.
   const ca = byClass(rootA), cb = byClass(rootB);
@@ -122,10 +141,17 @@ function buildDiff(rootA, rootB) {
 
   const added = contentFilesAdded(rootA, rootB);
 
-  return { delta, parts, present, content_files_added: added.length, added_files: added };
+  return {
+    chunks_changed,          // [1.7] Δ_k — đại lượng quyết định
+    delta,                   // [1.6] chỉ để chẩn đoán, KHÔNG dùng cho cổng
+    parts,
+    present,
+    content_files_added: added.length,
+    added_files: added,
+  };
 }
 
-export { buildDiff, byClass, walk };
+export { buildDiff, byClass, walk, chunkDelta };
 
 function sweep(root) {
   // Bảng độ nhạy: cùng một tệp, số byte đổi tăng dần. Mục đích là cho thấy
