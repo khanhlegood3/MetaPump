@@ -96,7 +96,7 @@ jobs:
         run: |
           node -e "
           const fs = require('fs');
-          const b = fs.readFileSync('portal/content/metapump-whitepaper-vi.pdf');
+          const b = fs.readFileSync('portal/content/game9k-whitepaper-vi.pdf');
           if (b.slice(0, 5).toString() !== '%PDF-') { console.error('❌ Không phải PDF'); process.exit(1); }
           const pages = (b.toString('latin1').match(/\\/Type\\s*\\/Page[^s]/g) || []).length;
           if (pages < 10) { console.error('❌ Chỉ ' + pages + ' trang'); process.exit(1); }

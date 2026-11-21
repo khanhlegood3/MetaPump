@@ -89,7 +89,7 @@ export function commitMessage(issue, { actorKind = 'human', summary } = {}) {
     lines.push(
       `AI-Generated: true`,
       `Prompt-Ref: ${issue.prompt_ref || 'prompts/unknown.md'}`,
-      `Co-authored-by: ${issue.actor_name || 'AI agent'} <ai@metapump.local>`,
+      `Co-authored-by: ${issue.actor_name || 'AI agent'} <ai@game9k.local>`,
       '',
       'Do NOT merge without human review. AI không tự duyệt, không tự merge.',
     );

@@ -1,6 +1,6 @@
 # Portal đóng góp mở + Playground
 
-Cửa vào cho người đóng góp bên ngoài MetaPump: nộp việc, nhận việc, tạo nhánh, và theo dõi tiến độ **mà không cần đọc mã nguồn**.
+Cửa vào cho người đóng góp bên ngoài Game9K: nộp việc, nhận việc, tạo nhánh, và theo dõi tiến độ **mà không cần đọc mã nguồn**.
 
 - Mã nguồn: [`portal/`](../../portal/)
 - Chạy: `node portal/server.mjs` → `http://localhost:8890`
@@ -8,7 +8,7 @@ Cửa vào cho người đóng góp bên ngoài MetaPump: nộp việc, nhận v
 - Kiểm giao diện thật: `node scripts/check_portal_ui.mjs` → **39 kiểm tra**
 - Kiểm khớp tài liệu: `python3 scripts/check_portal_gates.py`
 
-> **Đây là công cụ phát triển, không phải sản phẩm.** User đã chốt: MetaPump **không tự làm game**. Playground chỉ để đo tiến độ bằng thứ bấm được, và nó nằm tách khỏi phạm vi sản phẩm (M0–M11). Game duy nhất chơi được là Neon Drift — dùng làm mẫu tích hợp SDK.
+> **Đây là công cụ phát triển, không phải sản phẩm.** User đã chốt: Game9K **không tự làm game**. Playground chỉ để đo tiến độ bằng thứ bấm được, và nó nằm tách khỏi phạm vi sản phẩm (M0–M11). Game duy nhất chơi được là Neon Drift — dùng làm mẫu tích hợp SDK.
 
 ---
 
@@ -131,7 +131,7 @@ Mục `null` **không** được tính là đạt. Đây là chỗ dễ tự l�
 
 ## 6. Playground
 
-6 game lấy từ [metapump.vercel.app](https://metapump.vercel.app/). Chỉ **Neon Drift** (Linh Games, v1.5.0) có engine thật; 5 game còn lại là khung, hiện rõ nhãn "khung".
+6 game lấy từ [game9k.vercel.app](https://game9k.vercel.app/). Chỉ **Neon Drift** (Linh Games, v1.5.0) có engine thật; 5 game còn lại là khung, hiện rõ nhãn "khung".
 
 | Thành phần | Tệp | Vì sao tách |
 |---|---|---|
@@ -250,7 +250,7 @@ của từng instance, mất khi function nguội). Vì vậy tầng lưu trữ 
 | `PORTAL_DOSSIER_PASSCODE` | — | Tên cũ, vẫn được đọc (sau `PASSCODE_PDF`) để không phá cấu hình đang chạy |
 | `GOOGLE_CLIENT_ID` | ⬜ | Client ID của Google Cloud (OAuth 2.0 Client, loại Web) |
 | `GOOGLE_CLIENT_SECRET` | ⬜ | Client secret tương ứng |
-| `PORTAL_BASE_URL` | ✅ | `https://metapump.vercel.app` — để dựng `redirect_uri` |
+| `PORTAL_BASE_URL` | ✅ | `https://game9k.vercel.app` — để dựng `redirect_uri` |
 | `PORTAL_OWNER_EMAILS` | ✅ | Email nhận diện PO. **Chỉ để hiển thị** — không tự cấp quyền |
 | `PORTAL_DOSSIER_SEED` | — | `1` để tạo link tài liệu khi DB còn trống |
 | `PORTAL_DOSSIER_TOKEN` | cùng `SEED` | Token **cố định** của link nhà đầu tư |

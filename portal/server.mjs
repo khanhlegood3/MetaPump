@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * MetaPump · Portal đóng góp mở (AI-Agile) — ZERO-DEPENDENCY server.
+ * Game9K · Portal đóng góp mở (AI-Agile) — ZERO-DEPENDENCY server.
  *
  * Chạy:  node portal/server.mjs            → http://localhost:8890
  * Test:  node --test "portal/test/*.test.mjs"
@@ -1447,7 +1447,7 @@ if (isMain) {
   }
   server.listen(port, '0.0.0.0', () => {
     console.log('');
-    console.log('  MetaPump · Portal đóng góp mở (AI-Agile)');
+    console.log('  Game9K · Portal đóng góp mở (AI-Agile)');
     console.log(`  Portal        http://localhost:${port}/`);
     console.log(`  GitHub        ${github.mode.toUpperCase()} → ${repoFromEnv()}`);
     if (github.mode === 'simulated') {

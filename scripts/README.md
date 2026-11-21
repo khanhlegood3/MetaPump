@@ -12,7 +12,7 @@ nếu luật bị vi phạm, **CI đỏ và PR không merge được**.
 | `check_bdd.py` | P01 · BDD traceability | Kịch bản không có ID, ID trùng, hoặc ID không được nhắc ở tài liệu khác |
 | `check_adr_refs.py` | NFR-T-04 · quyết định phải được dẫn | Một ADR tồn tại mà không tài liệu nào tham chiếu ⇒ quyết định chết |
 | `check_gates.py` | AI-Agile HITL | Gate file thiếu cấu trúc, hoặc **AI đã tự ký** (`☑` / `✅ APPROVED`) |
-| `check_dbml_parity.py` | P03 · schema single source | `schema.sql` và `metapump.dbml` lệch danh sách bảng |
+| `check_dbml_parity.py` | P03 · schema single source | `schema.sql` và `game9k.dbml` lệch danh sách bảng |
 | `check_traceability.py` | P03 · screen → API | Screen không có trong bảng traceability, hoặc operationId mồ côi |
 | `check_req_mapping.py` | P01 · không yêu cầu mồ côi | Một REQ trong PRD không có dòng mapping ở backlog §4 |
 | `check_sprint_allocation.py` | P01/P06 · cam kết có ngày | Story không nằm trong sprint nào, hoặc điểm sprint lệch backlog |

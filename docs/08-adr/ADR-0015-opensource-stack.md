@@ -21,7 +21,7 @@ Kết quả đầy đủ ở [`docs/10-opensource/README.md`](../10-opensource/R
 
 Ba phát hiện quyết định câu trả lời:
 
-1. **Không có repo nào làm được "đánh giá theo version"**. Đây chính là lợi thế cạnh tranh của MetaPump.
+1. **Không có repo nào làm được "đánh giá theo version"**. Đây chính là lợi thế cạnh tranh của Game9K.
    Repo gần nhất (`afonsoft/gamehub`) có rating theo *game*, không theo *version* — và chỉ có **1 star**.
 2. **License của các repo "gần nhất" đều rủi ro**: `afonsoft/gamehub` **tự mâu thuẫn** (README ghi GPL-3.0,
    file LICENSE ghi MIT, GitHub API nhận MIT). `CloudArcade` là GPL-3.0. Fork GPL vào sản phẩm thương mại

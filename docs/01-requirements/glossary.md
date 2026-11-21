@@ -1,10 +1,10 @@
-# Glossary — MetaPump
+# Glossary — Game9K
 
 Thuật ngữ dùng trong toàn bộ tài liệu. Khi tài liệu và glossary lệch nhau, **glossary thắng** và phải sửa tài liệu.
 
 | Thuật ngữ | Định nghĩa | Ghi chú cho UI (ngôn ngữ người chơi) |
 |---|---|---|
-| **Version** | Một build cụ thể của một game, có `version_id` riêng, curve riêng, rating riêng. Đơn vị kinh tế gốc của MetaPump. | "Bản cập nhật" |
+| **Version** | Một build cụ thể của một game, có `version_id` riêng, curve riêng, rating riêng. Đơn vị kinh tế gốc của Game9K. | "Bản cập nhật" |
 | **Game** | Sản phẩm phần mềm, chứa nhiều version. | "Game" |
 | **VPH** (Verified Play Hours) | Tổng giờ chơi đã qua Risk Engine, theo version/tuần. North-star metric. | "Giờ chơi đã xác thực" |
 | **PoPW** (Proof-of-Play Weight) | Điểm 0–1 gán cho mỗi session/wallet, dùng làm trọng số cho rating và điều kiện nhận thưởng. Không phải tiền. | "Uy tín chơi" |
@@ -39,7 +39,7 @@ Thuật ngữ dùng trong toàn bộ tài liệu. Khi tài liệu và glossary l
 | **Token-2022** | Chuẩn SPL token mở rộng: transfer hook, permanent delegate, non-transferable. | — |
 ## Hồ sơ dự án (M11)
 
-| Thuật ngữ | Nghĩa chính xác trong MetaPump |
+| Thuật ngữ | Nghĩa chính xác trong Game9K |
 |---|---|
 | **Dossier** | Tài liệu của studio cho một game (white paper công nghệ, kiến trúc, pitch deck…), có vòng đời duyệt riêng |
 | **Share link** | Đường dẫn `/v/{token}` để người ngoài xem dossier. Ba chế độ: `public` / `email` / `private` |
@@ -48,4 +48,4 @@ Thuật ngữ dùng trong toàn bộ tài liệu. Khi tài liệu và glossary l
 | **Kill switch** | Thu hồi **mọi** link còn sống của một dossier trong một thao tác |
 | **Allowlist / blocklist** | Danh sách email được mời / bị chặn. Blocklist thắng mọi chế độ, kể cả `public` |
 | **Pixel-burn** | Cách bảo vệ mạnh hơn: render PDF thành ảnh và đốt watermark vào pixel. **Chưa làm ở v1** ([ADR-0018](../08-adr/ADR-0018-document-drm-posture.md)) |
-| **Nói đúng về giới hạn** | Không có cách chặn screenshot trên web. MetaPump hứa *truy được nguồn rò rỉ*, **không** hứa *không copy được* |
+| **Nói đúng về giới hạn** | Không có cách chặn screenshot trên web. Game9K hứa *truy được nguồn rò rỉ*, **không** hứa *không copy được* |

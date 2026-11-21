@@ -1,4 +1,4 @@
-# MetaPump · Tokenomics simulation results
+# Game9K · Tokenomics simulation results
 
 > Sinh tự động bởi `sim/tokenomics_sim.py`. **Không sửa tay** — CI sẽ fail.
 > SOL = $150 (giả định). Chạy lại: `python3 sim/tokenomics_sim.py`

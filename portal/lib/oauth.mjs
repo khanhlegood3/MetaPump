@@ -89,7 +89,7 @@ export async function fetchViewer({ token, fetchImpl = fetch }) {
     headers: {
       accept: 'application/vnd.github+json',
       authorization: `Bearer ${token}`,
-      'user-agent': 'metapump-portal',
+      'user-agent': 'game9k-portal',
     },
   });
   if (!res.ok) throw new Error(`Không đọc được hồ sơ GitHub (${res.status})`);
@@ -114,7 +114,7 @@ export async function checkOrgMembership({ token, org, login, fetchImpl = fetch 
     headers: {
       accept: 'application/vnd.github+json',
       authorization: `Bearer ${token}`,
-      'user-agent': 'metapump-portal',
+      'user-agent': 'game9k-portal',
     },
   });
   if (res.status === 204) return { member: true, reason: 'member' };

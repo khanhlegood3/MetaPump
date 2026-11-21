@@ -1,4 +1,4 @@
-# Information Architecture — MetaPump Portal
+# Information Architecture — Game9K Portal
 
 > P02 artifact. Mọi màn hình có ID `SCR-xx` được tham chiếu từ [backlog](../01-requirements/backlog.md) và [openapi.yaml](../03-api/openapi.yaml).
 > Nguyên tắc: **một màn hình = một quyết định của người dùng**. Nếu màn hình không giúp người dùng quyết định gì, nó không nên tồn tại.
@@ -13,7 +13,7 @@
      │              └──────────────┘              │
      │  (web, guest/ví)                            │ (web, ví + multisig)
 ┌────▼─────────────────────────────────────────────────────────┐
-│                        MetaPump Platform                       │
+│                        Game9K Platform                       │
 │   Portal · Creator Console · Trust Console · Public Data API   │
 └──┬───────────────┬────────────────┬───────────────┬───────────┘
    │               │                │               │
@@ -35,7 +35,7 @@
 | **Creator Console** | Next.js (route group `/(studio)`) | Publish, analytics, escrow, payout | — |
 | **Trust Console** | Next.js (route group `/(trust)`) | Moderation queue, evidence, audit | — |
 | **API** | NestJS + Prisma | Auth SIWS, CRUD, BFF cho launchpad, quote | PostgreSQL |
-| **Play Runtime** | iframe + `@metapump/sdk` | Sandbox game, SDK bridge, telemetry | — |
+| **Play Runtime** | iframe + `@game9k/sdk` | Sandbox game, SDK bridge, telemetry | — |
 | **Ingest/Telemetry** | Edge worker (Node) → Redis Streams | Nhận batch đã ký, dedupe, chuẩn hoá | Redis + ClickHouse |
 | **Risk Engine** | Python (FastAPI worker) | PoPW, anomaly, sybil graph | ClickHouse + PG |
 | **Launchpad BFF** | NestJS module | Build unsigned tx, quote, submit | PG + RPC |
@@ -88,7 +88,7 @@
 
 Không có sidebar ở player-facing. Portal phải giống sản phẩm tiêu dùng, không giống dashboard.
 
-## 4. Nguyên tắc UX đặc thù MetaPump
+## 4. Nguyên tắc UX đặc thù Game9K
 
 | # | Nguyên tắc | Vì sao | Cách thực hiện |
 |---|---|---|---|
@@ -111,7 +111,7 @@ Không có sidebar ở player-facing. Portal phải giống sản phẩm tiêu d
 | `--line` | `#263149` | Border |
 | `--text-0` | `#F2F5FA` | Text chính |
 | `--text-1` | `#A7B2C8` | Text phụ |
-| `--brand` | `#7C5CFF` | MetaPump primary |
+| `--brand` | `#7C5CFF` | Game9K primary |
 | `--brand-2` | `#22D3A6` | Success / "verified" |
 | `--warn` | `#F5A524` | Cảnh báo rủi ro |
 | `--danger` | `#F04438` | Lỗi / takedown |

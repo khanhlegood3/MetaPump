@@ -188,7 +188,7 @@ Ba test đáng chú ý vì chúng bắt lỗi thật đã xảy ra trong lúc l�
 
 ## 8. Liên kết tới tài liệu chính
 
-- Yêu cầu: [`PRD §5 M11`](../../docs/01-requirements/PRD-metapump.md#m11--project-dossier-hồ-sơ-dự-án)
+- Yêu cầu: [`PRD §5 M11`](../../docs/01-requirements/PRD-game9k.md#m11--project-dossier-hồ-sơ-dự-án)
 - Màn hình: [`screen-specs.md`](../../docs/02-ux/screen-specs.md) SCR-33…36
 - API: [`openapi.yaml`](../../docs/03-api/openapi.yaml) tag `Dossier`
 - Dữ liệu: [`schema.sql`](../../docs/04-data/schema.sql) §13

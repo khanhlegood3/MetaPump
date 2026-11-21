@@ -131,7 +131,7 @@ describe('export_poki_bundle — gói thật, kiểm bằng công cụ hệ đi�
       execFileSync('unzip', ['-o', '-q', path.join(out, zip), '-d', x]);
       const m = JSON.parse(fs.readFileSync(path.join(x, 'manifest.json'), 'utf8'));
 
-      assert.equal(m.format, 'metapump-poki-bundle');
+      assert.equal(m.format, 'game9k-poki-bundle');
       assert.equal(m.entry, 'index.html');
       assert.equal(m.sdk.provider, 'poki');
       assert.equal(m.sdk.url, 'https://game-cdn.poki.com/scripts/v2/poki-sdk.js');

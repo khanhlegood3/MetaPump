@@ -14,7 +14,7 @@ import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 SRC = ROOT / "scripts" / "build_pitch_deck.py"
-PDF = ROOT / "portal" / "content" / "MetaPump-Pitch-Deck.pdf"
+PDF = ROOT / "portal" / "content" / "Game9K-Pitch-Deck.pdf"
 
 FAILS: list[str] = []
 OKS = 0

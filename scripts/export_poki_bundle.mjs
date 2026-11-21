@@ -109,7 +109,7 @@ function checkSyntax(js) {
 async function checkRuns(js) {
   const r = await runBundleInFakePage({ js, frames: 120 });
   const problems = [];
-  if (!r.started) problems.push('không có window.__metapumpStart — game không có đường khởi động');
+  if (!r.started) problems.push('không có window.__game9kStart — game không có đường khởi động');
   if (r.framesRan < 10) problems.push(`chỉ chạy ${r.framesRan} khung hình — vòng lặp đã dừng`);
   if (r.drawCalls < 1) problems.push('không có lệnh vẽ nào — game im lặng');
   const want = ['init', 'gameLoadingFinished', 'gameplayStart'];
@@ -148,7 +148,7 @@ async function exportOne(spec, opts) {
   const codeSha = sha256(codeFiles.map((f) => `${f.path}\n${f.content}`).join('\n'));
 
   const manifest = {
-    format: 'metapump-poki-bundle',
+    format: 'game9k-poki-bundle',
     format_version: 1,
     game: spec.id,
     name: spec.name,

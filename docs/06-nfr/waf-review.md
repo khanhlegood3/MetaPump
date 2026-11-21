@@ -1,4 +1,4 @@
-# Well-Architected Review — MetaPump
+# Well-Architected Review — Game9K
 
 > P05 artifact. Review theo 5 pillar (tương đương AWS/Azure WAF). Mỗi gap có quyết định: **FIX** / **ACCEPT (có ADR)** / **DEFER (có ngày)**.
 > Không có gap nào được để trống — đó là tiêu chí qua gate.

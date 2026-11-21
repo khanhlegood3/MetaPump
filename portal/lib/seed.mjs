@@ -77,7 +77,7 @@ export async function seed(portal) {
    *   • Bug của module dossier (MP-1008, MP-1009 gốc) — nên thành bug thật,
    *     không phải story. Chưa mở issue GitHub vì đây là dữ liệu mẫu của portal.
    *   • Việc hạ tầng của CHÍNH portal (MP-1101…1105 gốc) — theo ADR-0019,
-   *     portal tự xây, không phải story của sản phẩm MetaPump.
+   *     portal tự xây, không phải story của sản phẩm Game9K.
    * Dùng khoá `WK-*` để không giả vờ chúng là story.
    */
   const workSpecs = [

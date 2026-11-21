@@ -36,7 +36,7 @@ Số liệu license lấy từ GitHub API ngày 2026-11-18, đọc trực tiếp
 
 **Vì sao đây là vấn đề:**
 
-- **RSALv2** cấm cung cấp Redis như một dịch vụ cho bên thứ ba. MetaPump không bán Redis, nhưng ranh giới
+- **RSALv2** cấm cung cấp Redis như một dịch vụ cho bên thứ ba. Game9K không bán Redis, nhưng ranh giới
   "internal use" vs "service" với một nền tảng SaaS là vùng xám cần luật sư, không phải kỹ sư.
 - **SSPLv1** yêu cầu mở source **toàn bộ stack** nếu cung cấp như dịch vụ. Không chấp nhận được.
 - **AGPLv3** lây nhiễm với phần mềm kết nối qua network. Redis Streams là event bus của toàn hệ thống ⇒
@@ -125,7 +125,7 @@ không copy code, không sửa program. ⇒ **Không có nghĩa vụ AGPL.**
 Đây là **crate được import vào indexer** — không phải gọi qua network như Squads.
 
 Phân tích: `yellowstone-grpc-client` được link vào binary indexer. Nếu indexer được cung cấp như
-**dịch vụ network**, AGPL có thể áp dụng. Indexer trong MetaPump là **thành phần nội bộ**, không expose
+**dịch vụ network**, AGPL có thể áp dụng. Indexer trong Game9K là **thành phần nội bộ**, không expose
 ra ngoài — nhưng binary vẫn là "phần mềm chạy trên server của ta".
 
 **Ba phương án:**

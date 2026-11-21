@@ -1,8 +1,8 @@
-// MetaPump — DBML (dbdiagram.io / dbdocs.io)
+// Game9K — DBML (dbdiagram.io / dbdocs.io)
 // Nguồn: docs/04-data/schema.sql. Dùng để render ERD tương tác.
-// npx dbml2sql metapump.dbml --postgres  => SQL tham chiếu
+// npx dbml2sql game9k.dbml --postgres  => SQL tham chiếu
 
-Project MetaPump {
+Project Game9K {
   database_type: 'PostgreSQL'
   Note: '''
   OLTP schema cho Portal + Version Launchpad.

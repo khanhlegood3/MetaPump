@@ -1,12 +1,12 @@
-# METAPUMP YELLOW PAPER
+# GAME9K YELLOW PAPER
 
 ## Đặc tả Hình thức Giao thức Bệ phóng Vốn Đồng bộ theo Phiên bản Game
 ### *(A Formal Specification of Version-Synced Game Capital Formation, Proof-of-Play-Work & Self-Binding On-Chain Governance)*
 
 | Thuộc tính Đặc tả | Chi tiết |
 |---|---|
-| **Định danh Giao thức** | `METAPUMP-YP-1.0` (`khanhlegood1/GameFun`) |
-| **Phiên bản** | `v1.0 (bản gốc) → v1.3 trong repo` · nhập vào MetaPump ngày `2026-11-18` |
+| **Định danh Giao thức** | `GAME9K-YP-1.0` (`khanhlegood1/GameFun`) |
+| **Phiên bản** | `v1.0 (bản gốc) → v1.3 trong repo` · nhập vào Game9K ngày `2026-11-18` |
 | **Ngày công bố** | Tháng 11 / 2026 |
 | **Môi trường Thực thi Đích** | Solana SVM (Runtime `BPF/SBF`, Anchor `0.30–0.32`, SPL Token-2022, `Ed25519SigVerify`) + Open Web Sandbox |
 | **Phân biệt với Whitepaper** | [`WHITEPAPER.md` (`v1.3`)](whitepaper-vi.md) trình bày *luận điểm chiến lược, thị trường, đối thủ và gọi vốn*; **Yellow Paper** này định nghĩa *hệ tiên đề, máy trạng thái, số học điểm cố định `u128`, cấu trúc mật mã, định lý bất biến và chứng minh an toàn kinh tế* đủ chính xác để hai nhóm kỹ sư hoặc kiểm toán viên độc lập cài đặt ra cùng một kết quả đến từng `lamport`. |
@@ -15,7 +15,7 @@
 
 > ### Xuất xứ & phạm vi của tài liệu này
 >
-> Đây là bản **Yellow Paper hình thức đầy đủ** của giao thức MetaPump, viết độc lập với bộ tài liệu kỹ thuật
+> Đây là bản **Yellow Paper hình thức đầy đủ** của giao thức Game9K, viết độc lập với bộ tài liệu kỹ thuật
 > trong repo. Nó **không thay thế** [`yellowpaper-vi.md`](yellowpaper-vi.md) — bản đó là đặc tả *đang được
 > cài đặt*, đã canh khớp với `sim/tokenomics_sim.py` và `scripts/check_yellowpaper_math.py`.
 >
@@ -44,7 +44,7 @@
 > và **khớp** với repo.
 
 
-> **Tóm tắt Học thuật (Abstract).** Chúng tôi định nghĩa hình thức giao thức **MetaPump** — một máy trạng thái lai (*hybrid replicated state machine*) biến mỗi **phiên bản trò chơi web** v_k thành một đơn vị tài sản có thể kiểm chứng mật mã, xếp hạng xác suất và giải ngân vốn có điều kiện. Giao thức giải quyết đồng thời ba bài toán mở của thị trường khởi tạo vốn phi tập trung: *(i)* **lạm phát phiên bản** (*version inflation*), thông qua cấu trúc đồ thị có hướng phi chu trình (DAG) neo mã băm `SHA-256` kèm hàm khoảng cách thay đổi δ(v_k, v_k-1); *(ii)* **lựa chọn bất lợi Akerlof** (*Market for Lemons*), thông qua vị từ `Play-Gate` cưỡng chế trên chuỗi kết hợp kiểm định giữ chân, chỉ số giờ chơi thật đã xác minh (VPH), giới hạn gian lận BotSharê ≤ 0.08, và cận dưới khoảng tin cậy 95% của mô hình đối kháng mù Bradley–Terry LCB_0.95(Pr[v_k ≻ v_k-1]) > 0.5; và *(iii)* **trục lợi đầu cơ chớp nhoáng & rủi ro bỏ dự án**, thông qua đường cong tích bất biến số nguyên `u128` có làm tròn định hướng có lợi cho két sắt, phí thoát sớm làm âm tuyệt đối lợi nhuận mua-bán vòng tròn (PnL_RT ∈ [−8,92%, −5,95%] ở trần `b_exit = 800 bps`; thiết kế gốc `−12,88%` là cận lý thuyết không cài được), di chuyển thanh khoản DEX với sai lệch giá tương đối `1,13 × 10⁻¹¹` (hồ sơ A) và `3,45 × 10⁻¹¹` (hồ sơ B), luôn dưới trần `X_end/(S_LP·Y_end)`, hoàn vốn tỷ lệ `Ragequit` bất biến theo thứ tự rút (sai lệch ≤ 1 lamport), và ôtômat quản trị tự khóa tay (`Squads 4/7` + `48h timelock` → bất biến vĩnh viễn sau 7,776,000 giây). Toàn bộ giao thức tuân thủ tiên đề phân bổ `0%` token cho nền tảng (α_plat ≡ 0) và tồn tại một phép chiếu bảo toàn trạng thái Pi_fiat sang mô hình chia sẻ doanh thu ngoài chuỗi khi gặp ràng buộc pháp lý khu vực.
+> **Tóm tắt Học thuật (Abstract).** Chúng tôi định nghĩa hình thức giao thức **Game9K** — một máy trạng thái lai (*hybrid replicated state machine*) biến mỗi **phiên bản trò chơi web** v_k thành một đơn vị tài sản có thể kiểm chứng mật mã, xếp hạng xác suất và giải ngân vốn có điều kiện. Giao thức giải quyết đồng thời ba bài toán mở của thị trường khởi tạo vốn phi tập trung: *(i)* **lạm phát phiên bản** (*version inflation*), thông qua cấu trúc đồ thị có hướng phi chu trình (DAG) neo mã băm `SHA-256` kèm hàm khoảng cách thay đổi δ(v_k, v_k-1); *(ii)* **lựa chọn bất lợi Akerlof** (*Market for Lemons*), thông qua vị từ `Play-Gate` cưỡng chế trên chuỗi kết hợp kiểm định giữ chân, chỉ số giờ chơi thật đã xác minh (VPH), giới hạn gian lận BotSharê ≤ 0.08, và cận dưới khoảng tin cậy 95% của mô hình đối kháng mù Bradley–Terry LCB_0.95(Pr[v_k ≻ v_k-1]) > 0.5; và *(iii)* **trục lợi đầu cơ chớp nhoáng & rủi ro bỏ dự án**, thông qua đường cong tích bất biến số nguyên `u128` có làm tròn định hướng có lợi cho két sắt, phí thoát sớm làm âm tuyệt đối lợi nhuận mua-bán vòng tròn (PnL_RT ∈ [−8,92%, −5,95%] ở trần `b_exit = 800 bps`; thiết kế gốc `−12,88%` là cận lý thuyết không cài được), di chuyển thanh khoản DEX với sai lệch giá tương đối `1,13 × 10⁻¹¹` (hồ sơ A) và `3,45 × 10⁻¹¹` (hồ sơ B), luôn dưới trần `X_end/(S_LP·Y_end)`, hoàn vốn tỷ lệ `Ragequit` bất biến theo thứ tự rút (sai lệch ≤ 1 lamport), và ôtômat quản trị tự khóa tay (`Squads 4/7` + `48h timelock` → bất biến vĩnh viễn sau 7,776,000 giây). Toàn bộ giao thức tuân thủ tiên đề phân bổ `0%` token cho nền tảng (α_plat ≡ 0) và tồn tại một phép chiếu bảo toàn trạng thái Pi_fiat sang mô hình chia sẻ doanh thu ngoài chuỗi khi gặp ràng buộc pháp lý khu vực.
 
 ---
 
@@ -100,7 +100,7 @@ Toàn bộ phép cộng, trừ, nhân trên hợp đồng thực thi dưới d�
 
 - **Tiên đề A1 (Tính Nguyên tử của Phiên bản — *Version Atomicity*):** Đơn vị gốc của kiểm định, xếp hạng và giải ngân vốn là bộ phiên bản bất biến v_k ∈ V_g, không phải định danh tựa game g ∈ G.
 - **Tiên đề A2 (Tính Đơn điệu Chất lượng — *"Không Tốt hơn — Không Cho Mở Thanh khoản Mới"*):** Thứ tự tăng của chỉ số phiên bản (k > k-1) chỉ là điều kiện cần để lưu trữ; điều kiện đủ để cho phép mở trần thanh khoản/cung mới C_m > C_m-1 là bằng chứng thống kê v_k đạt ngưỡng giữ chân tối thiểu và thắng v_k-1 trên tập người chơi thật.
-- **Tiên đề A3 (Trung lập Đạo đức Tuyệt đối — *Zero Platform Token Allocation*):** Tỷ lệ phân bổ token dự án/phiên bản cho nền tảng MetaPump hằng bằng không với mọi đợt phát hành: ∀ g ∈ G, α_plat(g) ≡ 0.
+- **Tiên đề A3 (Trung lập Đạo đức Tuyệt đối — *Zero Platform Token Allocation*):** Tỷ lệ phân bổ token dự án/phiên bản cho nền tảng Game9K hằng bằng không với mọi đợt phát hành: ∀ g ∈ G, α_plat(g) ≡ 0.
 - **Tiên đề A4 (Bảo toàn & Khả năng Thanh toán Đóng — *Closed Solvency*):** Mọi trạng thái khả đạt Σ_t phải có đủ tài sản thực trong két sắt để tất toán 100% nghĩa vụ bán lại hoặc hoàn vốn `Ragequit` mà không cần bất kỳ dòng vốn ngoại sinh nào.
 - **Tiên đề A5 (Tự Khóa Tay Không Đảo ngược — *Irreversible Self-Binding*):** Tập quyền quản trị P_gov(t) là hàm giảm đơn điệu theo thời gian và hội tụ về tập rỗng đối với lô-gic `Play-Gate` khi t ≥ t_0 + T_imm.
 
@@ -161,7 +161,7 @@ v_k = (g, k, ell_k, ν_k, h_k, h_base,k, δ_k, κ_k, m_k, t_k)
  - Gói HTML5 được giải nén thành tập hữu hạn các tệp hợp lệ F_k = (p_i, b_i)_i=1^N_k, sắp xếp tăng dần theo thứ tự byte UTF-8 của đường dẫn chuẩn hóa p_i (loại bỏ dấu thời gian ZIP để đảm bảo tái tạo tất định 100%). Mã băm gói build được tính:
  
 ```text
-h_k ≜ H("METAPUMP_BUILD_V1" ‖ ‖_i=1^N_k (len(p_i) ‖ p_i ‖ len(b_i) ‖ H(b_i)))
+h_k ≜ H("GAME9K_BUILD_V2_" ‖ ‖_i=1^N_k (len(p_i) ‖ p_i ‖ len(b_i) ‖ H(b_i)))
 ```
 
  - **Ràng buộc phả hệ (`Ancestry Guard`):** Với k = 1, yêu cầu h_base,1 = 0^32. Với mọi k ≥ 2, bắt buộc h_base,k = h_k-1 và h_k ≠ h_k-1; nếu sai, từ chối với ERR_ORPHAN_BASE hoặc ERR_IDENTICAL_BUILD.
@@ -373,7 +373,7 @@ xuyên suốt cả ba tài liệu; bảng này là **nguồn định nghĩa duy 
 
 > **Không bao giờ trộn số giữa hai cột.** Mọi mục dưới đây ghi rõ hồ sơ khi con số khác nhau.
 
-Hợp đồng `metapump_curve` tổng quát hóa cả hai chế độ vận hành dưới cùng một bộ tham số bất biến Θ chụp cứng vào `terms_hash` khi khởi tạo:
+Hợp đồng `game9k_curve` tổng quát hóa cả hai chế độ vận hành dưới cùng một bộ tham số bất biến Θ chụp cứng vào `terms_hash` khi khởi tạo:
 
 | Tham số Hình thức | Ký hiệu | **Hồ sơ A: `VGBC-4T`** *(Toàn vòng đời Game)* | **Hồ sơ B: `VBOND-LV`** *(Version Bond Đầm giá)* |
 |---|---|---|---|
@@ -521,7 +521,7 @@ Hợp đồng không tự thực thi phép nhân đường cong elliptic tốn C
 
 ```text
 [1] PopBuyAttestation (106 bytes, little-endian)
- 0..16 (16 B) : domain = b"METAPUMP_POP_V10"
+ 0..16 (16 B) : domain = b"GAME9K_POP_V20_"
  16..17 (1 B) : cluster_id = 1 (Mainnet) | 2 (Devnet) | 3 (Localnet)
  17..49 (32 B) : curve_pubkey = Pubkey của BondingCurve PDA
  49..81 (32 B) : buyer_pubkey = Pubkey ví người chơi ký giao dịch
@@ -532,7 +532,7 @@ Hợp đồng không tự thực thi phép nhân đường cong elliptic tốn C
  99..106 (7 B) : expiry_ts_u56 = Hạn hiệu lực chữ ký (TTL <= 300 giây)
 
 [2] MilestoneAttestation (162 bytes, little-endian)
- 0..16 (16 B) : domain = b"METAPUMP_MILE_V1"
+ 0..16 (16 B) : domain = b"GAME9K_MILE_V2_"
  16..17 (1 B) : cluster_id = 1 | 2 | 3
  17..49 (32 B) : game_registry = Pubkey của GameRegistry PDA
  49..50 (1 B) : milestone_level = m* = highest_milestone + 1
@@ -553,7 +553,7 @@ Hợp đồng không tự thực thi phép nhân đường cong elliptic tốn C
 
 
 ```text
-terms_hash = H("METAPUMP_TERMS_V1" ‖ program_id ‖ borsh(Θ) ‖ H(GATE_TABLE) ‖ deadline_schedule)
+terms_hash = H("GAME9K_TERMS_V2_" ‖ program_id ‖ borsh(Θ) ‖ H(GATE_TABLE) ‖ deadline_schedule)
 ```
 
 
@@ -688,7 +688,7 @@ C_corrupt(m) > V_extract^max(m), ∀ m ∈ 1, 2, 3, 4
  - Để vượt `M2`, studio gian lận cần ≥ 500 phiên người thật từ các tài khoản có lịch sử đa game sạch (ρ_u cao, BotSharê ≤ 0.08, RatingTrust ≥ 0.85) chơi tích cực > 3 phút cộng ≥ 50 trận đấu mù Arena thắng với LCB_0.95 > 0.50, đồng thời vượt qua lấy mẫu hậu kiểm `0.5%`.
  - Ngay cả nếu lách qua `M2`, nhà phát triển nhận được **`0 SOL` giải ngân trực tiếp** (`DevVestingVault` chỉ rút được sau khi hoàn tất `M4` và qua duyệt con người `HITL` tại `M3/M4`!), và phí giao dịch tối đa tích lũy trên chặng `M2` (`15.59 SOL` dự trữ) chỉ đạt ≈ 0.05–0.15 SOL (`~8–25`) — đồng thời bị **tịch thu 100%** nếu sau 90 ngày không vượt được `M3`! Suy ra E[Pi_wash] = V_extract^max(M_2) - C_corrupt(M_2) < 0.
 2. **Tấn công Tự Mua Đẩy Tốt nghiệp (*Self-Pumping to Graduation*):**
- - Khác với sàn không cổng (nơi kẻ tấn công tạo token giả, tự mua đủ đường cong rồi xả trên DEX), trên MetaPump kẻ tấn công *(a)* không thể tự chuyển chặng `M1 → M4` bằng tiền vì cổng kiểm tra `VPH` & `Arena` chứ không kiểm tra số SOL nạp vào; *(b)* chịu phí giao dịch trên toàn bộ vòng vốn tự quay; và *(c)* phần S_LP bị khóa cứng nên không thể rút ruột thanh khoản (*LP rug-pull*).
+ - Khác với sàn không cổng (nơi kẻ tấn công tạo token giả, tự mua đủ đường cong rồi xả trên DEX), trên Game9K kẻ tấn công *(a)* không thể tự chuyển chặng `M1 → M4` bằng tiền vì cổng kiểm tra `VPH` & `Arena` chứ không kiểm tra số SOL nạp vào; *(b)* chịu phí giao dịch trên toàn bộ vòng vốn tự quay; và *(c)* phần S_LP bị khóa cứng nên không thể rút ruột thanh khoản (*LP rug-pull*).
 3. **Tấn công Mua Chặn Đầu Khối 0 (*Block-0 Sniper & Multi-Wallet Bundling*):**
  - Trong 24 giờ đầu mỗi chặng, lệnh `buy_public` bị khóa cứng ở tầng hợp đồng; lệnh `buy_priority` đòi hỏi `PopBuyAttestation` gắn với `VPH` thật. Nhờ `INV-07` (`BuyerPosition` không chuyển nhượng trước `M4`) và giới hạn Epoch `600s`, bot không thể dùng Jito bundle gom 50 ví ảo trong 1 slot để thâu tóm cung giá đáy.
 
@@ -722,7 +722,7 @@ R_fiat(t) = (V_m(t) / 1,000) · r_ad,net^(1000) + R_B2B(t) ≥ C_infra(t) + C_Op
 ```
 
 
-Trong mô hình 4 năm của MetaPump, bất đẳng thức này đạt được toàn phần ở Năm 4 (R_fiat = 25.0text{M} > C_{text{total}} = 24.0M).
+Trong mô hình 4 năm của Game9K, bất đẳng thức này đạt được toàn phần ở Năm 4 (R_fiat = 25.0text{M} > C_{text{total}} = 24.0M).
 
 ---
 
@@ -734,15 +734,15 @@ Theo công thức chuẩn của Solana Runtime rent_min(L) = (128 + L) × 6,960 
 
 | Tài khoản PDA | Chương trình | Kích thước L (Bytes, gồm `8 B` discriminator) | Ký quỹ `Rent-Exempt` (`lamports`) | Quy đổi (`SOL`) |
 |---|---|---|---|---|
-| `RegistryConfig` | `metapump_registry` | `74 B` | `1,405,920` | `0.001406 SOL` |
-| `GameRegistry` | `metapump_registry` | `103 B` | `1,607,760` | `0.001608 SOL` |
-| `VersionMilestone` | `metapump_registry` | `158 B` | `1,990,560` | `0.001991 SOL` |
-| `CurveConfig` | `metapump_curve` | `128 B` | `1,781,760` | `0.001782 SOL` |
-| `BondingCurve` | `metapump_curve` | `368 B` | `3,452,160` | `0.003452 SOL` |
-| `BuyerPosition` | `metapump_curve` | `100 B` | `1,586,880` | `0.001587 SOL` |
-| `DevVestingVault` | `metapump_rewards` | `234 B` | `2,519,520` | `0.002520 SOL` |
-| `RewardEpoch` | `metapump_rewards` | `118 B` | `1,712,160` | `0.001712 SOL` |
-| `UserClaimState` | `metapump_rewards` | `89 B` | `1,510,320` | `0.001510 SOL` |
+| `RegistryConfig` | `game9k_registry` | `74 B` | `1,405,920` | `0.001406 SOL` |
+| `GameRegistry` | `game9k_registry` | `103 B` | `1,607,760` | `0.001608 SOL` |
+| `VersionMilestone` | `game9k_registry` | `158 B` | `1,990,560` | `0.001991 SOL` |
+| `CurveConfig` | `game9k_curve` | `128 B` | `1,781,760` | `0.001782 SOL` |
+| `BondingCurve` | `game9k_curve` | `368 B` | `3,452,160` | `0.003452 SOL` |
+| `BuyerPosition` | `game9k_curve` | `100 B` | `1,586,880` | `0.001587 SOL` |
+| `DevVestingVault` | `game9k_rewards` | `234 B` | `2,519,520` | `0.002520 SOL` |
+| `RewardEpoch` | `game9k_rewards` | `118 B` | `1,712,160` | `0.001712 SOL` |
+| `UserClaimState` | `game9k_rewards` | `89 B` | `1,510,320` | `0.001510 SOL` |
 
 Tổng tiền ký quỹ tạo 4 PDA lõi khi khởi chạy một dự án mới chỉ là **`9,570,000 lamports` (`0.009570 SOL` ≈ 1.44@ `150/SOL`)** — làm cho các đợt tài trợ phiên bản quy mô nhỏ của studio indie hoàn toàn khả thi về mặt kinh tế.
 
@@ -753,7 +753,7 @@ Tổng tiền ký quỹ tạo 4 PDA lõi khi khởi chạy một dự án mới 
 | `Ed25519SigVerify` + `buy_priority` | ≤ 48,000 CU | ≈ 690 B ≤ 1,232 B | Chữ ký `64 B` + khóa `32 B` + thông điệp `106 B` nằm gọn trong 1 gói UDP không cần ALT. |
 | `buy_public` / `sell` | ≤ 28,000 CU | ≈ 380 B ≤ 1,232 B | Thuần số học `u128` + 1–3 lệnh chuyển lamports hệ thống, phí mạng < $0.002. |
 | `trigger_stall` / `ragequit` | ≤ 42,000 CU | ≈ 440 B ≤ 1,232 B | Kèm 1 CPI đóng băng `DevVestingVault` hoặc đốt token SPL Token-2022. |
-| `graduate_to_dex` | ≤ 220,000 CU | Dùng Versioned Tx `v0` + ALT | **~140k** cho phần MetaPump tự thực thi; **~220k** là tổng cộng dồn khi tính cả CU mà CPMM bên ngoài (Meteora DAMM v2 / Raydium) tiêu cho khởi tạo pool + khoá LP NFT — cả hai nằm dưới trần `1.400.000 CU`/transaction. Xem `instructions.md §B5`. |
+| `graduate_to_dex` | ≤ 220,000 CU | Dùng Versioned Tx `v0` + ALT | **~140k** cho phần Game9K tự thực thi; **~220k** là tổng cộng dồn khi tính cả CU mà CPMM bên ngoài (Meteora DAMM v2 / Raydium) tiêu cho khởi tạo pool + khoá LP NFT — cả hai nằm dưới trần `1.400.000 CU`/transaction. Xem `instructions.md §B5`. |
 | `claim_stream_reward` | ≤ 38,000 CU | ≈ 780 B *(cây 2^16 lá)* | Xác minh nhánh Merkle độ sâu ≤ 16 (`512 B` proof) + 1 CPI chuyển Token-2022. |
 
 ### 11.3. Phân tách Đường ống Telemetry (`90%` Lưu lượng)

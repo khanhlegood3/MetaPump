@@ -1,4 +1,4 @@
-# C4 Architecture — MetaPump
+# C4 Architecture — Game9K
 
 > **P05 artifact**, dựa trên [Structurizr C4 model](https://c4model.com) (Simon Brown).
 > Bốn tầng: **Context (L1) → Container (L2) → Component (L3) → Code (L4)**.
@@ -23,7 +23,7 @@
 | Dynamic | Một luồng chạy qua những container nào, theo thứ tự nào | Dev, QA | [`dynamic-views.md`](dynamic-views.md) |
 
 **Cảnh báo về L4:** C4 nói L4 thường không nên vẽ bằng tay vì nó lệch ngay sau 1 sprint.
-Với MetaPump, L4 **được sinh từ code/schema thật**:
+Với Game9K, L4 **được sinh từ code/schema thật**:
 bảng = `schema.sql`, account on-chain = `accounts.md`, endpoint = `openapi.yaml`.
 Ta không vẽ lại chúng bằng hình — ta **trích dẫn** và để CI kiểm tính khớp
 (`scripts/check_dbml_parity.py`, `scripts/check_traceability.py`).
@@ -50,7 +50,7 @@ Ta không vẽ lại chúng bằng hình — ta **trích dẫn** và để CI ki
                 │                                   ▼                        ▼
                 │                 ┌─────────────────────────────────────────────────────┐
                 │                 │                                                     │
-                └────────────────▶│                  MetaPump Platform                  │
+                └────────────────▶│                  Game9K Platform                  │
                                   │                                                     │
                                   │   Portal · Studio Console · Trust Console           │
                                   │   Public Data API (minh bạch, không cần auth)       │
@@ -66,26 +66,26 @@ Ta không vẽ lại chúng bằng hình — ta **trích dẫn** và để CI ki
 
 ### Bảng actor & external system
 
-| Thành phần | Loại | Trách nhiệm với MetaPump | Giao thức | Ghi chú |
+| Thành phần | Loại | Trách nhiệm với Game9K | Giao thức | Ghi chú |
 |---|---|---|---|---|
 | **Player** | Person | Chơi game, đánh giá version, nhận thưởng | HTTPS | **Không cần ví để chơi** ([ADR-0004](../08-adr/ADR-0004-guest-first.md)) |
 | **Game Studio** | Person (org) | Upload build, quản version, chạy launch, nhận payout | HTTPS | Silver+ mới được launch ([ADR-0005](../08-adr/ADR-0005-permissioned-launch.md)) |
 | **Moderator / Trust** | Person (nội bộ) | Duyệt game/version, xử lý report, takedown, audit | HTTPS | Không được là tác giả nội dung |
 | **Solana mainnet-beta** | Hệ thống ngoài | Nguồn sự thật cho token, curve, escrow, reward | RPC + Geyser | Xem [overview](../05-contracts/overview.md) |
 | **Ad mediation** | Hệ thống ngoài | Chọn quảng cáo theo region/floor | HTTPS server-side | Player **không** thấy SDK quảng cáo trực tiếp (giống Poki) |
-| **Payment / off-ramp** | Hệ thống ngoài | Chỉ dùng cho payout USDC → fiat | HTTPS | **Chưa bật GA1**; không có fiat on-ramp ([REQ-M5-009](../01-requirements/PRD-metapump.md)) |
+| **Payment / off-ramp** | Hệ thống ngoài | Chỉ dùng cho payout USDC → fiat | HTTPS | **Chưa bật GA1**; không có fiat on-ramp ([REQ-M5-009](../01-requirements/PRD-game9k.md)) |
 | **Object storage** | Hệ thống ngoài | Game bundle, thumbnail, evidence pack | S3 API | Cloudflare R2 ([ADR-0016](../08-adr/ADR-0016-license-compliance.md)) |
-| **KYC provider** | Hệ thống ngoài | Xác minh danh tính khi payout > ngưỡng | HTTPS | Bắt buộc theo [REQ-M9-001](../01-requirements/PRD-metapump.md) |
+| **KYC provider** | Hệ thống ngoài | Xác minh danh tính khi payout > ngưỡng | HTTPS | Bắt buộc theo [REQ-M9-001](../01-requirements/PRD-game9k.md) |
 
 ### Ngoài phạm vi (quan trọng — nêu rõ để tránh hiểu sai)
 
 | Không làm | Vì sao |
 |---|---|
-| **Không tự phát triển game** | MetaPump là nền tảng phân phối, không phải studio. Xem [personas §anti-persona](../01-requirements/personas-jtbd.md) |
+| **Không tự phát triển game** | Game9K là nền tảng phân phối, không phải studio. Xem [personas §anti-persona](../01-requirements/personas-jtbd.md) |
 | **Không làm trọng tài đầu tư** | Portal không phán quyết milestone, không giữ tiền. Escrow on-chain + verifier độc lập |
 | **Không giữ khoá người dùng** | Non-custodial ([ADR-0003](../08-adr/ADR-0003-non-custodial.md)) |
 | **Không hứa lợi nhuận / APY** | Yêu cầu pháp lý, ghi trong PRD §non-goals |
-| **Không có fiat on-ramp GA1** | Chargeback + quy định ([REQ-M5-009](../01-requirements/PRD-metapump.md)) |
+| **Không có fiat on-ramp GA1** | Chargeback + quy định ([REQ-M5-009](../01-requirements/PRD-game9k.md)) |
 | **Không expose Grafana ra internet** | [ADR-0016](../08-adr/ADR-0016-license-compliance.md) |
 
 ---
@@ -105,7 +105,7 @@ Ta không vẽ lại chúng bằng hình — ta **trích dẫn** và để CI ki
 │             │                        │                        │            │
 │  ┌──────────▼──────────────────────────────────────┐         │            │
 │  │ Play Runtime — iframe sandbox (origin riêng)     │         │            │
-│  │ + @metapump/sdk (postMessage bridge)             │         │            │
+│  │ + @game9k/sdk (postMessage bridge)             │         │            │
 │  │ KHÔNG có quyền truy cập ví / token / DOM portal  │         │            │
 │  └──────────┬───────────────────────────────────────┘         │            │
 └─────────────┼──────────────────────────┬──────────────────────┼────────────┘
@@ -141,7 +141,7 @@ Ta không vẽ lại chúng bằng hình — ta **trích dẫn** và để CI ki
    │                                              └───────────┬─────────────┘
    │                                                          │
 ┌──▼──────────────────────────────────────────────────────────▼─────────────┐
-│ SOLANA: metapump_registry · metapump_curve · metapump_escrow · metapump_rewards│
+│ SOLANA: game9k_registry · game9k_curve · game9k_escrow · game9k_rewards│
 └───────────────────────────────────────────────────────────────────────────┘
 ```
 
@@ -152,7 +152,7 @@ Ta không vẽ lại chúng bằng hình — ta **trích dẫn** và để CI ki
 | 1 | **Portal Web** | Next.js 14 App Router, RSC + islands | Discover → play → rate → claim | Không state tiền | CDN + SSR | — |
 | 2 | **Studio Console** | Next.js route group `/(studio)` | Publish, version, analytics, escrow, payout | — | CDN | — |
 | 3 | **Trust Console** | Next.js route group `/(trust)` | Moderation queue, evidence, audit trail | — | CDN | — |
-| 4 | **Play Runtime** | iframe + `@metapump/sdk` | Chạy game trong sandbox, bridge telemetry | Ephemeral | CDN | — |
+| 4 | **Play Runtime** | iframe + `@game9k/sdk` | Chạy game trong sandbox, bridge telemetry | Ephemeral | CDN | — |
 | 5 | **API** | NestJS 10 + Prisma, Node 22 | Contract trong `openapi.yaml`, 99 operation | Stateless | HPA 3–20 | [0012](../08-adr/ADR-0012-modular-monolith.md) |
 | 6 | **Ingest Edge** | Node worker, tách deployment | Nhận telemetry đã ký, dedupe, clamp size | Stateless | 2–8 | — |
 | 7 | **Event Bus** | **Valkey Streams** (không phải Redis 8) | Fan-out telemetry → risk engine | Persist AOF | Cluster | [0008](../08-adr/ADR-0008-redis-streams.md), [0016](../08-adr/ADR-0016-license-compliance.md) |
@@ -344,7 +344,7 @@ Chi tiết đầy đủ ở [`docs/05-contracts/`](../05-contracts/). Ở đây 
 ```
 ┌─────────────────────────── Solana ─────────────────────────────┐
 │                                                                 │
-│  metapump_registry        metapump_curve                       │
+│  game9k_registry        game9k_curve                       │
 │  ┌──────────────────┐     ┌──────────────────────────────┐     │
 │  │ VersionAccount   │     │ LaunchAccount                │     │
 │  │ register_version │     │ register_launch / open       │     │
@@ -352,7 +352,7 @@ Chi tiết đầy đủ ở [`docs/05-contracts/`](../05-contracts/). Ở đây 
 │  │ update_play_proof│     │ graduate                     │     │
 │  └──────────────────┘     └──────────────────────────────┘     │
 │                                                                 │
-│  metapump_escrow          metapump_rewards                      │
+│  game9k_escrow          game9k_rewards                      │
 │  ┌──────────────────┐     ┌──────────────────────────────┐     │
 │  │ EscrowAccount    │     │ SeasonAccount                │     │
 │  │ fund_escrow      │     │ init_season / claim          │     │
@@ -377,12 +377,12 @@ Chi tiết đầy đủ ở [`docs/05-contracts/`](../05-contracts/). Ở đây 
 ### Nguyên tắc: L4 không vẽ tay
 
 C4 khuyến nghị L4 (class diagram) thường **không đáng vẽ tay** vì lệch sau 1 sprint.
-MetaPump dùng cách khác: **L4 là artifact máy sinh, có CI kiểm khớp**.
+Game9K dùng cách khác: **L4 là artifact máy sinh, có CI kiểm khớp**.
 
 | L4 view | Nguồn sự thật | Sinh/kiểm bởi | Cập nhật khi |
 |---|---|---|---|
 | **Data model (45 bảng)** | [`schema.sql`](../04-data/schema.sql) | `pglast` parse (136 stmt) | đổi schema → sửa SQL trước |
-| **ERD tương tác** | [`metapump.dbml`](../04-data/metapump.dbml) | `scripts/check_dbml_parity.py` (SQL ↔ DBML) | cùng lúc với SQL |
+| **ERD tương tác** | [`game9k.dbml`](../04-data/game9k.dbml) | `scripts/check_dbml_parity.py` (SQL ↔ DBML) | cùng lúc với SQL |
 | **On-chain account layout** | [`accounts.md`](../05-contracts/accounts.md) | review tay (10 account) | khi đổi struct |
 | **Instruction spec** | [`instructions.md`](../05-contracts/instructions.md) | review tay (20 instruction) | khi đổi handler |
 | **API shape** | [`openapi.yaml`](../03-api/openapi.yaml) | Redocly lint + `scripts/check_traceability.py` | contract-first |

@@ -87,7 +87,7 @@ jobs:
 
           report+="\n---\n"
           report+="**Bước tiếp theo:** Portal Admin (Game Portal Admin) mở "
-          report+="https://metapump.vercel.app/#play và bấm **Duyệt lên Staging 1**. "
+          report+="https://game9k.vercel.app/#play và bấm **Duyệt lên Staging 1**. "
           report+="Không có đường nào tự động đưa bản nộp lên staging.\n"
 
           {

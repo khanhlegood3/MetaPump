@@ -231,7 +231,7 @@ export function issueBody(s, sprint) {
 }
 
 /** Đuôi nhận dạng do tool này tạo — dùng để không đụng vào issue người tạo. */
-export const MANAGED_MARKER = '<!-- metapump:backlog-sync -->';
+export const MANAGED_MARKER = '<!-- game9k:backlog-sync -->';
 
 export function digest({ stories, epics, problems }) {
   const totalPoints = stories.reduce((a, s) => a + (s.points || 0), 0);

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Sinh MetaPump-Pitch-Deck.pdf từ nội dung đã đối chiếu với whitepaper v1.5.
+"""Sinh Game9K-Pitch-Deck.pdf từ nội dung đã đối chiếu với whitepaper v1.5.
 
 Mọi con số trong deck này lấy từ một trong ba nguồn, và mỗi slide ghi rõ nguồn nào:
   [WP]  docs/11-whitepaper/whitepaper-vi.md
@@ -20,7 +20,7 @@ except ImportError:
     sys.exit("❌ Thiếu reportlab. Cài: pip install reportlab")
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-OUT = ROOT / "portal" / "content" / "MetaPump-Pitch-Deck.pdf"
+OUT = ROOT / "portal" / "content" / "Game9K-Pitch-Deck.pdf"
 
 FONT_DIR = pathlib.Path("/usr/share/fonts/truetype/dejavu")
 FONTS = {
@@ -122,7 +122,7 @@ def footer(c, page, total=14):
     c.line(M, 26, W - M, 26)
     c.setFont("DJ", 6.8)
     c.setFillColor(GREY_D)
-    c.drawString(M, 15, f"METAPUMP · INVESTOR PITCH DECK {VERSION} · CONFIDENTIAL (THÁNG 11/2026)")
+    c.drawString(M, 15, f"GAME9K · INVESTOR PITCH DECK {VERSION} · CONFIDENTIAL (THÁNG 11/2026)")
     c.drawRightString(W - M, 15, f"{page:02d} / {total}")
 
 
@@ -223,7 +223,7 @@ def s01_cover(c):
 
     c.setFont("DJB", 34)
     c.setFillColor(WHITE)
-    c.drawString(M, H - 96, "MetaPump")
+    c.drawString(M, H - 96, "Game9K")
     c.setFont("DJB", 17)
     c.setFillColor(GREEN)
     c.drawString(M, H - 124, "Bệ phóng Vốn đồng bộ theo phiên bản Game đầu tiên trên Thế giới")
@@ -474,7 +474,7 @@ def s04_5w1h(c):
                  bx + bw / 2 + 8, by + bh - 48, bw / 2 - 30, "DJ", 7.4, GREY, 10)
 
     draw_wrapped(c, "Căn cứ: Nghị quyết 05/2025/NQ-CP — tài sản mã hoá thí điểm chỉ được chào bán cho nhà đầu tư "
-                    "nước ngoài, qua đơn vị được cấp phép. MetaPump không chào bán token cho người Việt Nam ở Giai đoạn 1. "
+                    "nước ngoài, qua đơn vị được cấp phép. Game9K không chào bán token cho người Việt Nam ở Giai đoạn 1. "
                     "Fallback đã thiết kế: bỏ bond → revenue-share off-chain cho studio.",
                  bx + 12, by + 30, bw - 24, "DJ", 6.7, GREY_D, 9)
 
@@ -486,7 +486,7 @@ def s04_5w1h(c):
 
 def s05_market(c):
     header(c, "04", "Quy mô thị trường", "Giao điểm của Web Gaming ($8–10B) & Khởi tạo Tài sản Tiêu dùng On-Chain",
-           "Phân khúc MetaPump nhắm tới là indie HTML5 cần kiểm định người chơi thật và kênh gọi vốn theo cột mốc.")
+           "Phân khúc Game9K nhắm tới là indie HTML5 cần kiểm định người chơi thật và kênh gọi vốn theo cột mốc.")
 
     tiers = [
         ("TAM · TOTAL ADDRESSABLE", "$18B – $22B / năm", BLUE,
@@ -515,7 +515,7 @@ def s05_market(c):
     c.drawString(M, 234, "ĐỐI CHIẾU THỰC CHỨNG THỊ TRƯỜNG (2025–2026)")
 
     rows = [
-        ["Nền tảng", "Quy mô công bố", "Ý nghĩa với MetaPump"],
+        ["Nền tảng", "Quy mô công bố", "Ý nghĩa với Game9K"],
         ["Poki (Web2 leader)", "100M+ MAU · 1B plays/tháng · ~65 FTE", "~1,500 game tuyển chọn, chi phí vận hành cực gọn"],
         ["CrazyGames (Web2 #2)", "60M+ MAU · ~3B plays/năm", "Xác nhận tăng trưởng bền của HTML5 Instant Games"],
         ["Pump.fun (Solana launchpad)", ">$800M doanh thu luỹ kế", "Sức cầu khổng lồ với bonding curve minh bạch"],
@@ -523,7 +523,7 @@ def s05_market(c):
         ["FOMO App (social trading)", "$33.7M doanh thu/12 tháng", "Chứng minh thị trường chịu chi cho tài sản ứng dụng"],
     ]
     tablette(c, rows, M, 222, [150, 200, CW - 350], size=7.4)
-    note(c, "Các con số thị trường ở trên là số công khai có năm, không phải ước lượng của MetaPump. "
+    note(c, "Các con số thị trường ở trên là số công khai có năm, không phải ước lượng của Game9K. "
             "TAM/SAM là ước tính phân khúc, không phải doanh thu dự kiến.", M, 82, CW, AMBER, 7.2, "▸")
     footer(c, 5)
 
@@ -723,7 +723,7 @@ def s08_competition(c):
            "Khảo sát Web2 Portals, Web3 Gaming, Agent/Meme Launchpads và Social Trading Apps (số liệu 2025–2026).")
 
     rows = [
-        ["Tiêu chí cốt lõi", "MetaPump", "Poki / Crazy", "B3 / BSMNT", "Virtuals", "Pump.fun", "FOMO"],
+        ["Tiêu chí cốt lõi", "Game9K", "Poki / Crazy", "B3 / BSMNT", "Virtuals", "Pump.fun", "FOMO"],
         ["Chơi web tức thì (0 ví, 0 cài)", "CÓ", "Có", "Thiên Web3", "Không", "Không", "Không"],
         ["Sổ cái Version SHA-256 + Diff", "CÓ", "Nội bộ đóng", "Nhãn chữ", "Không", "Không", "Không"],
         ["Blind A/B Arena + Fit 500 lượt", "CÓ", "Fit nội bộ", "Sao gộp", "DAO hậu kỳ", "Không", "Không"],
@@ -758,7 +758,7 @@ def s08_competition(c):
         c.drawString(x + 11, 130 + 100 - 31, verdict)
         draw_wrapped(c, txt, x + 11, 130 + 100 - 46, cw - 22, "DJ", 7.0, GREY, 9.7)
 
-    note(c, "Ma trận trên là đánh giá của MetaPump dựa trên tài liệu công khai của từng đối thủ, "
+    note(c, "Ma trận trên là đánh giá của Game9K dựa trên tài liệu công khai của từng đối thủ, "
             "không phải kiểm định độc lập. Đối thủ có thể thay đổi.", M, 118, CW, AMBER, 7.2, "▸")
     footer(c, 8)
 
@@ -782,7 +782,7 @@ def s09_governance(c):
         "Phí thương mại ACP sụt 99,998% ($345.197 → $5,48) khi thị trường nhận ra chất lượng.",
     ], M + 11, y, cw - 22, 7.2, GREY)
 
-    card(c, M + cw + 16, 262, cw, 110, "METAPUMP · GATE-FIRST & 4 NGUYÊN TẮC", GREEN)
+    card(c, M + cw + 16, 262, cw, 110, "GAME9K · GATE-FIRST & 4 NGUYÊN TẮC", GREEN)
     y = 262 + 110 - 34
     c.setFont("DJB", 8)
     c.setFillColor(GREEN)
@@ -867,7 +867,7 @@ def s10_business(c):
 
 def s11_roadmap(c):
     header(c, "10", "Kiến trúc gọi vốn đa vòng", "Lộ trình 4 Vòng: Pre-Seed $1M → Seed $3M → Series A $12M → Series B $25M",
-           "MetaPump áp kỷ luật Gate-First với chính nguồn vốn của mình: mỗi vòng mới chỉ mở khi "
+           "Game9K áp kỷ luật Gate-First với chính nguồn vốn của mình: mỗi vòng mới chỉ mở khi "
            "cột mốc người chơi & doanh thu thực đã đạt.")
 
     rounds = [
@@ -1005,7 +1005,7 @@ def s12_usefunds(c):
         y -= 9
 
     note(c, "Phân bổ trên là NGÂN SÁCH KẾ HOẠCH cho vòng đang gọi, không phải dự phóng OpEx nhiều năm. "
-            "MetaPump chưa công bố bảng OpEx/EBITDA theo năm ở bất kỳ tài liệu nào — xem slide 12.",
+            "Game9K chưa công bố bảng OpEx/EBITDA theo năm ở bất kỳ tài liệu nào — xem slide 12.",
          M, 92, CW, AMBER, 7.2, "▸")
     footer(c, 12)
 
@@ -1290,8 +1290,8 @@ class BoundsCheckedCanvas(rl_canvas.Canvas):
 
 def main() -> int:
     c = BoundsCheckedCanvas(str(OUT), pagesize=(W, H))
-    c.setTitle(f"MetaPump — Investor Pitch Deck {VERSION}")
-    c.setAuthor("MetaPump")
+    c.setTitle(f"Game9K — Investor Pitch Deck {VERSION}")
+    c.setAuthor("Game9K")
     c.setSubject("Lộ trình gọi vốn đa vòng · Pre-Seed $1M")
 
     first = True

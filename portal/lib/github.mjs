@@ -37,7 +37,7 @@ async function gh(path, { method = 'GET', body, token, fetchImpl = fetch } = {})
       'x-github-api-version': '2022-11-28',
       authorization: `Bearer ${token}`,
       'content-type': 'application/json',
-      'user-agent': 'metapump-portal',
+      'user-agent': 'game9k-portal',
     },
     body: body ? JSON.stringify(body) : undefined,
   });

@@ -30,7 +30,7 @@ Ghi trong phần "Hệ quả" ở trên. Rủi ro còn lại phải được the
 
 ## Tài liệu tham chiếu
 
-- [PRD](../01-requirements/PRD-metapump.md)
+- [PRD](../01-requirements/PRD-game9k.md)
 - [Kiến trúc](../05-contracts/overview.md)
 - [NFR](../06-nfr/nfr-spec.md)
 - [Roadmap](../07-delivery/roadmap.md)

@@ -1,4 +1,4 @@
-# Screen Specs — MetaPump (P02)
+# Screen Specs — Game9K (P02)
 
 > Mỗi spec phải đủ để dev FE build mà không cần hỏi, và đủ để dev BE suy ra endpoint.
 > Mọi màn hình có 4 state mặc định: `empty · loading · error · disabled`. Spec nào không nêu khác ⇒ áp dụng mặc định.

@@ -11,7 +11,7 @@
 
 ## Bối cảnh & vấn đề
 
-Trong AI-Agile Framework, P01→P06 được mô tả như một pipeline tuyến tính cho một sản phẩm. MetaPump có 11 module với mức phức tạp rất khác nhau (từ i18n tới bonding curve), và tham số kinh tế on-chain là **yêu cầu sản phẩm**, không phải chi tiết kỹ thuật.
+Trong AI-Agile Framework, P01→P06 được mô tả như một pipeline tuyến tính cho một sản phẩm. Game9K có 11 module với mức phức tạp rất khác nhau (từ i18n tới bonding curve), và tham số kinh tế on-chain là **yêu cầu sản phẩm**, không phải chi tiết kỹ thuật.
 
 **Quyết định:** chạy P01/P02/P03 một lần cho *platform core* (identity, discovery, play runtime, rating), và **lặp lại** cho từng module nặng (launchpad, rewards, payouts). Mỗi vòng lặp có gate riêng và artifact riêng.
 
@@ -36,7 +36,7 @@ Ghi trong phần "Hệ quả" ở trên. Rủi ro còn lại phải được the
 
 ## Tài liệu tham chiếu
 
-- [PRD](../01-requirements/PRD-metapump.md)
+- [PRD](../01-requirements/PRD-game9k.md)
 - [Kiến trúc](../05-contracts/overview.md)
 - [NFR](../06-nfr/nfr-spec.md)
 - [Roadmap](../07-delivery/roadmap.md)

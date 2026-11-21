@@ -253,7 +253,7 @@ describe('seed link cố định (serverless)', () => {
 
   test('có token ⇒ tạo link ĐÚNG token đó, mở được bằng mã', async () => {
     const { seedDossierLink, DOCUMENTS: DOCS } = await import('../lib/dossier.mjs');
-    const TOKEN = 'metapump-nha-dau-tu-2026-link-chinh-x9f3kq';
+    const TOKEN = 'game9k-nha-dau-tu-2026-link-chinh-x9f3kq';
     const link = await seedDossierLink(d, { env: { PORTAL_DOSSIER_TOKEN: TOKEN } });
     assert.equal(link.token, TOKEN);
     const gate = await d.evaluate(await d.findByToken(TOKEN), DOCS[0], GOOD);
@@ -262,7 +262,7 @@ describe('seed link cố định (serverless)', () => {
 
   test('idempotent: chạy lại không tạo link thứ hai', async () => {
     const { seedDossierLink } = await import('../lib/dossier.mjs');
-    const TOKEN = 'metapump-nha-dau-tu-2026-link-chinh-x9f3kq';
+    const TOKEN = 'game9k-nha-dau-tu-2026-link-chinh-x9f3kq';
     await seedDossierLink(d, { env: { PORTAL_DOSSIER_TOKEN: TOKEN } });
     assert.equal(await seedDossierLink(d, { env: { PORTAL_DOSSIER_TOKEN: TOKEN } }), null);
     assert.equal((await d.links()).length, 1);
@@ -270,7 +270,7 @@ describe('seed link cố định (serverless)', () => {
 
   test('token cố định KHÔNG được lưu thô trong DB', async () => {
     const { seedDossierLink } = await import('../lib/dossier.mjs');
-    const TOKEN = 'metapump-nha-dau-tu-2026-link-chinh-x9f3kq';
+    const TOKEN = 'game9k-nha-dau-tu-2026-link-chinh-x9f3kq';
     await seedDossierLink(d, { env: { PORTAL_DOSSIER_TOKEN: TOKEN } });
     const rows = await d.links();
     assert.equal(JSON.stringify(rows).includes(TOKEN), false);

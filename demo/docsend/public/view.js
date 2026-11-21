@@ -32,7 +32,7 @@ async function api(path, { method = 'GET', body } = {}) {
 function card(...kids) {
   $app.replaceChildren(
     el('div', { class: 'gate' },
-      el('div', { class: 'logo-big' }, el('span', { class: 'dot' }), 'MetaPump'),
+      el('div', { class: 'logo-big' }, el('span', { class: 'dot' }), 'Game9K'),
       el('div', { class: 'card pad' }, ...kids),
     ),
   );
@@ -159,7 +159,7 @@ async function openViewer() {
 
   const pagesLine = el('span', { class: 'hint', text: `trang ${mine.page} / ${v.page_count}` });
   const bar = el('div', { class: 'vbar' },
-    el('div', { class: 'logo' }, el('span', { class: 'dot' }), 'MetaPump'),
+    el('div', { class: 'logo' }, el('span', { class: 'dot' }), 'Game9K'),
     el('span', { class: 'chip brand', text: v.filename }),
     el('span', { class: 'chip', text: v.page_count + ' trang' }),
     pagesLine,

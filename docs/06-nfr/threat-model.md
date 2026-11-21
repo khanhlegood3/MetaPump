@@ -1,4 +1,4 @@
-# Threat Model (STRIDE) — MetaPump
+# Threat Model (STRIDE) — Game9K
 
 > P05 artifact. Phủ cả off-chain (portal, API, data) và on-chain (programs). On-chain chi tiết ở [`05-contracts/security.md`](../05-contracts/security.md).
 > Quy tắc: **mỗi threat có ít nhất một mitigation đã triển khai được và một cách phát hiện.** Threat không phát hiện được là threat chưa xử lý.
@@ -88,7 +88,7 @@
 | D-03 | Flood API | WAF + per-IP/per-key limit + circuit breaker |
 | D-04 | Flood `prepare-buy` để làm cạn quote pool | 30/phút/wallet; quote stateless (không lưu DB) |
 | D-05 | Kéo sập risk worker bằng event độc hại | Validate schema trước khi vào queue; giới hạn depth |
-| D-06 | Tấn công indexer bằng spam tx on-chain | Chỉ index program ID của MetaPump; bỏ qua tx khác sớm |
+| D-06 | Tấn công indexer bằng spam tx on-chain | Chỉ index program ID của Game9K; bỏ qua tx khác sớm |
 | D-07 | Làm nghẽn claim bằng nhiều ví nhỏ | Batching + minimum claim amount |
 
 ### E — Elevation of Privilege
@@ -97,7 +97,7 @@
 |---|---|---|
 | E-01 | Studio tự approve version của mình | Route moderation tách biệt; test: studio role **không** gọi được `decideModerationCase` |
 | E-02 | Moderator tự publish game | Tách role; audit |
-| E-03 | SSRF qua `bundle_url` | Chỉ cho phép domain allowlist (S3 bucket của MetaPump); fetch với timeout, không follow redirect |
+| E-03 | SSRF qua `bundle_url` | Chỉ cho phép domain allowlist (S3 bucket của Game9K); fetch với timeout, không follow redirect |
 | E-04 | IDOR trên `session_id`/`claim_id` | Mọi resource có owner check; fuzz test với 2 user |
 | E-05 | SQL injection | Prisma/sqlx parameterized; test SAST |
 | E-06 | RCE qua upload | Không nhận file thực thi; chỉ bundle ZIP đã scan; upload riêng, không vào API process |

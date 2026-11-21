@@ -1,8 +1,8 @@
-# MetaPump — Product Requirements Document
+# Game9K — Product Requirements Document
 
 | | |
 |---|---|
-| **Sản phẩm** | MetaPump — Game Portal + Version Launchpad (Solana) |
+| **Sản phẩm** | Game9K — Game Portal + Version Launchpad (Solana) |
 | **Phiên bản tài liệu** | v1.0 (AI-generated draft) |
 | **Trạng thái gate** | 🟡 P01 AI-COMPLETE — chờ Product Owner ký ([`P01.signoff.md`](../gates/P01-signoff.md)) |
 | **Owner** | Product Owner (chưa gán người — xem [Open Question Q-01](#11-assumptions--open-questions)) |
@@ -14,7 +14,7 @@
 
 ## 0. TL;DR cho người bận
 
-MetaPump là portal phân phối web game (đăng game HTML5, chơi trong iframe, kiếm tiền từ ads + IAP) **cộng** một launchpad trên Solana trong đó **đơn vị được launch là phiên bản game**. Mỗi version có: curve giá riêng, escrow ngân sách mở khoá theo milestone, bộ điểm uy tín riêng, và một phiên "arena" để người chơi đánh giá có trọng số.
+Game9K là portal phân phối web game (đăng game HTML5, chơi trong iframe, kiếm tiền từ ads + IAP) **cộng** một launchpad trên Solana trong đó **đơn vị được launch là phiên bản game**. Mỗi version có: curve giá riêng, escrow ngân sách mở khoá theo milestone, bộ điểm uy tín riêng, và một phiên "arena" để người chơi đánh giá có trọng số.
 
 Ba cơ chế chống lại thất bại đã biết của các sản phẩm tham chiếu:
 
@@ -30,7 +30,7 @@ Ba cơ chế chống lại thất bại đã biết của các sản phẩm tham
 
 Web game portal là thị trường lớn nhưng cấu trúc giá trị đang lệch: nền tảng giữ traffic và ad inventory, developer nhỏ (đặc biệt Đông Nam Á) nhận phần nhỏ và **không có cách nào huy động vốn cho từng bản cập nhật**. Ở chiều ngược lại, crypto launchpad cho phép huy động cực nhanh nhưng gần như không có tín hiệu chất lượng: ~98% token không hoàn thành curve, và phần lớn giá trị bị trích xuất bởi bot trước khi người dùng thật kịp tham gia.
 
-MetaPump đặt hai thị trường đó cạnh nhau và dùng **dữ liệu chơi thật** làm tài sản thế chấp cho dòng vốn.
+Game9K đặt hai thị trường đó cạnh nhau và dùng **dữ liệu chơi thật** làm tài sản thế chấp cho dòng vốn.
 
 ### 1.2 Vì sao bây giờ
 
@@ -40,7 +40,7 @@ MetaPump đặt hai thị trường đó cạnh nhau và dùng **dữ liệu ch�
 
 ### 1.3 Định vị một câu
 
-> **MetaPump = Poki (phân phối) × arena.io (rating theo version) × pump.fun (launch minh bạch) × Notcoin (tăng trưởng cộng đồng) — nhưng đơn vị kinh tế là VERSION và tài sản thế chấp là PLAY đã xác thực.**
+> **Game9K = Poki (phân phối) × arena.io (rating theo version) × pump.fun (launch minh bạch) × Notcoin (tăng trưởng cộng đồng) — nhưng đơn vị kinh tế là VERSION và tài sản thế chấp là PLAY đã xác thực.**
 
 ---
 
@@ -64,7 +64,7 @@ MetaPump đặt hai thị trường đó cạnh nhau và dùng **dữ liệu ch�
 ### 2.2 Phi mục tiêu (Non-goals) — giai đoạn 1
 
 - ❌ Không phát hành game native (iOS/Android); chỉ HTML5/WebGL/WASM.
-- ❌ Không tự làm game; MetaPump là bên phân phối & hạ tầng.
+- ❌ Không tự làm game; Game9K là bên phân phối & hạ tầng.
 - ❌ Không mở curve cho **mọi** người ngay từ ngày 1 (permissioned launch — xem [ADR-0005](../08-adr/ADR-0005-permissioned-launch.md)).
 - ❌ Không cung cấp dịch vụ lưu ký (custody) cho token của người dùng; chỉ embedded wallet không giữ private key.
 - ❌ Không hứa lợi nhuận, không có "APY" marketing. Mọi tài liệu public phải qua review pháp lý ([ADR-0011](../08-adr/ADR-0011-legal-posture.md)).
@@ -86,7 +86,7 @@ MetaPump đặt hai thị trường đó cạnh nhau và dùng **dữ liệu ch�
 
 ## 3. Cơ chế cốt lõi: 4 vòng lặp
 
-MetaPump không phải "portal có thêm token". Nó là **bốn vòng lặp khoá vào nhau**, mỗi vòng cho ăn vòng kế tiếp.
+Game9K không phải "portal có thêm token". Nó là **bốn vòng lặp khoá vào nhau**, mỗi vòng cho ăn vòng kế tiếp.
 
 ```
         ┌───────────────────────────── 1. PLAY ─────────────────────────────┐
@@ -114,7 +114,7 @@ MetaPump không phải "portal có thêm token". Nó là **bốn vòng lặp kho
 
 **Mục tiêu:** biến "play" thành một đại lượng đo được, khó giả, và có thể dùng làm trọng số kinh tế.
 
-- Game tích hợp **MetaPump SDK** (API tương thích tập con Poki SDK ⇒ giảm chi phí port: `gameLoadingFinished`, `gameplayStart`, `gameplayStop`, `commercialBreak`, `rewardedBreak`, `measure`).
+- Game tích hợp **Game9K SDK** (API tương thích tập con Poki SDK ⇒ giảm chi phí port: `gameLoadingFinished`, `gameplayStart`, `gameplayStop`, `commercialBreak`, `rewardedBreak`, `measure`).
 - SDK gửi **telemetry batch đã ký** (session key) mỗi 30s hoặc khi pause; payload ≤ 5KB.
 - Server tính **PoPW** (§3.4) — không phải "số phút gửi lên", mà là điểm đã qua kiểm chứng độc lập.
 
@@ -127,7 +127,7 @@ MetaPump không phải "portal có thêm token". Nó là **bốn vòng lặp kho
 - Mỗi `version_id` có: `score_bayes` (Bayesian shrinkage), `score_raw`, `n_weighted`, histogram, `trend_7d`.
 - **Trọng số rating** `w ∈ [0,1]` = hàm của PoPW: `w = 0` nếu không có play verified (bị đẩy sang "comment", không tính điểm).
 - **Version diff view**: so sánh 2 version (`v1.4.2 → v1.5.0`): changelog, score delta, retention delta, top complaint tags.
-- **Merkle anchor**: mỗi giờ publish root của snapshot rating lên on-chain (program `metapump_registry`) ⇒ chống sửa số liệu sau này.
+- **Merkle anchor**: mỗi giờ publish root của snapshot rating lên on-chain (program `game9k_registry`) ⇒ chống sửa số liệu sau này.
 - **Brigading defense:** burst detection theo (wallet age, PoPW distribution, rating variance, IP ASN clustering).
 
 **Acceptance:** với 1 game nhận 200 rating trong 10 phút từ ví tạo cùng ngày → hệ thống giảm trọng số batch đó ≥ 80% và gắn cờ cho moderator.
@@ -144,14 +144,14 @@ MetaPump không phải "portal có thêm token". Nó là **bốn vòng lặp kho
 | Player Reward Pool | 20% | trả cho người chơi thật của version (không bán được trên curve) |
 | Creator (vest theo play) | 20% | mở khoá tuyến tính **chỉ khi** version đạt milestone tuần |
 | Treasury/thanh khoản sau graduate | 10% | seed pool khi graduate |
-| Team/MetaPump | 5% | 12 tháng linear, 6 tháng cliff |
+| Team/Game9K | 5% | 12 tháng linear, 6 tháng cliff |
 
 **Cơ chế chống bot & chống xả (chi tiết ở [anti-abuse-design](../09-tokenomics/anti-abuse-design.md)):**
 
 1. **Play-gate + epoch cap:** epoch = 10 phút. **Global cap** 10% cung curve/epoch (chặn bơm vốn làm méo giá); **per-ví cap** 5% cung curve/epoch. Trong **24h đầu**, ví phải có **≥ 10 phút play verified** mới được mua (enforce on-chain, không chỉ API).
 2. **Exit fee động:** bán trong 72h đầu hoặc từ ví Tier < 2 ⇒ phí 4% (thay vì 1%); **100% exit fee chảy vào Player Reward Pool của chính version đó** ⇒ bot xả = tài trợ player.
 3. **Creator vest theo play:** allocation creator không phải "mở khoá theo lịch", mà theo `VPH × milestone`. Nếu version chết, token creator đơn giản **không tồn tại** ⇒ không thể xả.
-4. **Escrow theo milestone:** số SOL huy động được **không** vào ví creator ngay. Nó nằm trong `metapump_escrow`, giải ngân theo milestone có thể kiểm chứng on-chain/off-chain (xem §5.5).
+4. **Escrow theo milestone:** số SOL huy động được **không** vào ví creator ngay. Nó nằm trong `game9k_escrow`, giải ngân theo milestone có thể kiểm chứng on-chain/off-chain (xem §5.5).
 5. **Refund path:** nếu version không đạt Milestone 0 (build live) trong 14 ngày ⇒ bond holders được refund theo giá mua, trừ phí protocol.
 
 **Curve tham số khởi điểm** (mô phỏng ở [tokenomics §7](../05-contracts/tokenomics.md#7-mô-phỏng--kiểm-chứng-tham-số)):
@@ -238,7 +238,7 @@ Quy ước ID yêu cầu: `REQ-<module>-<số>`. Mỗi yêu cầu có mức ưu 
 | ID | Yêu cầu | MoSCoW |
 |---|---|---|
 | REQ-M3-001 | Iframe sandbox: `allow-scripts` không `allow-same-origin` khi khác origin; CSP nghiêm; postMessage protocol có nonce. | Must |
-| REQ-M3-002 | SDK JS (≤ 12KB gzip) expose tập con Poki API + `metapump.earnReward()`; không chặn game nếu SDK fail (fail-open cho gameplay, fail-closed cho reward). | Must |
+| REQ-M3-002 | SDK JS (≤ 12KB gzip) expose tập con Poki API + `game9k.earnReward()`; không chặn game nếu SDK fail (fail-open cho gameplay, fail-closed cho reward). | Must |
 | REQ-M3-003 | Telemetry: batch 30s, gzip, chữ ký session key (ephemeral, rotate mỗi session), idempotent theo `batch_id`. | Must |
 | REQ-M3-004 | Ad mediation: pre-roll/interstitial/rewarded; floor price theo region; đảm bảo "no ad during gameplay" như Poki. | Must |
 | REQ-M3-005 | **Risk Engine**: chấm PoPW mỗi session; flags: `too_fast`, `impossible_input`, `asn_cluster`, `device_reuse`, `headless`, `background_tab`. | Must |
@@ -268,7 +268,7 @@ Quy ước ID yêu cầu: `REQ-<module>-<số>`. Mỗi yêu cầu có mức ưu 
 | REQ-M5-002 | **Permissioned launch** giai đoạn 1: chỉ studio Tier Silver+ (xem [ADR-0005](../08-adr/ADR-0005-permissioned-launch.md)). | Must |
 | REQ-M5-003 | Mua/bán trên curve với slippage guard, hiển thị **giá thực trả sau phí**, **price impact**, và "bạn sẽ nhận được bao nhiêu nếu bán ngay" (exit fee preview). | Must |
 | REQ-M5-004 | Epoch cap + play gate (24h đầu) enforce on-chain, không chỉ ở API. | Must |
-| REQ-M5-005 | Graduation → chuyển thanh khoản sang AMM pool (MetaPump AMM hoặc Raydium CPMM), LP token burn hoặc lock 12 tháng. | Must |
+| REQ-M5-005 | Graduation → chuyển thanh khoản sang AMM pool (Game9K AMM hoặc Raydium CPMM), LP token burn hoặc lock 12 tháng. | Must |
 | REQ-M5-006 | Escrow theo milestone: 3 milestone mặc định (M0 build live, M1 traction, M2 retention); giải ngân từng phần khi bằng chứng được verify. | Must |
 | REQ-M5-007 | Refund path nếu fail M0 trong 14 ngày. | Must |
 | REQ-M5-008 | Trang launch có: tiến độ curve, số ví unique (weighted theo tier), phân bố holder (top 10%), cảnh báo rủi ro bằng ngôn ngữ bình thường. | Must |
@@ -387,8 +387,8 @@ Chi tiết: [`user-flows.md`](../02-ux/user-flows.md) · [`screen-specs.md`](../
 
 | Nguồn | Cách tính | Chia |
 |---|---|---|
-| **Ad revenue** (interstitial/rewarded) | eCPM × impression, mediation | Creator 70% / MetaPump 30% (traffic nội bộ); 100% creator nếu self-sourced (giống Poki) |
-| **IAP** (game pass, cosmetic) | MetaPump Payments | Creator 85% / MetaPump 15% |
+| **Ad revenue** (interstitial/rewarded) | eCPM × impression, mediation | Creator 70% / Game9K 30% (traffic nội bộ); 100% creator nếu self-sourced (giống Poki) |
+| **IAP** (game pass, cosmetic) | Game9K Payments | Creator 85% / Game9K 15% |
 | **Curve trade fee** | 1% mỗi trade | 50% protocol, 50% version treasury (chảy vào player reward pool) |
 | **Exit fee** | 4% (điều kiện) | 100% → Player Reward Pool của version |
 | **Graduation fee** | 2% lượng SOL migrate | 100% protocol (trả hạ tầng + audit) |
@@ -427,14 +427,14 @@ Kết quả công khai: **1.233 agent đã "tốt nghiệp" (graduate), 85% ch�
 
 ```
 Virtuals:  mở vốn  →  ai cũng vào được  →  85% chết  →  thêm hạ tầng  →  vẫn chết
-MetaPump:  đặt cổng  →  chỉ người chơi thật vào  →  ít dự án hơn  →  nhưng sống
+Game9K:  đặt cổng  →  chỉ người chơi thật vào  →  ít dự án hơn  →  nhưng sống
 ```
 
 **Điều này nghĩa là gì với một người làm kinh doanh?**
 
-Hãy hình dung MetaPump như một **quỹ đầu tư nhỏ cho game**. Bạn có hai lựa chọn:
+Hãy hình dung Game9K như một **quỹ đầu tư nhỏ cho game**. Bạn có hai lựa chọn:
 
-| Cách A — "mở cửa tự do" (kiểu Virtuals) | Cách B — "có điều kiện" (MetaPump) |
+| Cách A — "mở cửa tự do" (kiểu Virtuals) | Cách B — "có điều kiện" (Game9K) |
 |---|---|
 | Ai có tiền cũng mua được | Phải chơi thật ≥ 10 phút mới mua được |
 | Số dự án gọi vốn được: **nhiều** | Số dự án gọi vốn được: **ít hơn** |
@@ -450,7 +450,7 @@ vì có một lúc nào đó trong tháng, ai đó sẽ nói: *"nới điều ki
 Volume tăng thật. Số liệu đẹp thật. Hậu quả chỉ hiện ra 2–3 quý sau, khi người mua thua lỗ bỏ đi
 và không ai quay lại. Lúc đó không sửa được nữa, vì **niềm tin đã mất**.
 
-**Cách MetaPump tự khoá tay mình (quan trọng nhất):**
+**Cách Game9K tự khoá tay mình (quan trọng nhất):**
 
 | Cơ chế | Tác dụng kinh doanh |
 |---|---|

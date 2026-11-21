@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-MetaPump · Tokenomics simulation & parameter assertions.
+Game9K · Tokenomics simulation & parameter assertions.
 
 Chạy:
     python3 sim/tokenomics_sim.py           # in bảng + ghi sim/RESULTS.md
@@ -153,7 +153,7 @@ def main() -> int:
         print(s)
         out.append(s)
 
-    p("# MetaPump · Tokenomics simulation results")
+    p("# Game9K · Tokenomics simulation results")
     p()
     p("> Sinh tự động bởi `sim/tokenomics_sim.py`. **Không sửa tay** — CI sẽ fail.")
     p(f"> SOL = ${SOL_USD:,.0f} (giả định). Chạy lại: `python3 sim/tokenomics_sim.py`")

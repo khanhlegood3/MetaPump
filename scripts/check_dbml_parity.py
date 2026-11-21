@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""schema.sql và metapump.dbml phải cùng danh sách bảng, và mỗi bảng phải được nêu trong erd.md."""
+"""schema.sql và game9k.dbml phải cùng danh sách bảng, và mỗi bảng phải được nêu trong erd.md."""
 import os, re, sys
 os.chdir(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 sql = open('docs/04-data/schema.sql', encoding='utf-8').read()
-dbml = open('docs/04-data/metapump.dbml', encoding='utf-8').read()
+dbml = open('docs/04-data/game9k.dbml', encoding='utf-8').read()
 erd = open('docs/04-data/erd.md', encoding='utf-8').read()
 
 s = set(re.findall(r'^CREATE TABLE (\w+)', sql, re.M))

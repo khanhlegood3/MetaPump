@@ -76,7 +76,7 @@ MP-503..505, MP-801..803, MP-407, MP-408.
 
 ### S6 · Curve program (2 tuần)
 MP-601, 602, 605, 606.
-**Output:** `metapump_curve` trên devnet: `register_launch`, `buy`, `sell` với play-gate + epoch cap; Trident fuzz bắt đầu.
+**Output:** `game9k_curve` trên devnet: `register_launch`, `buy`, `sell` với play-gate + epoch cap; Trident fuzz bắt đầu.
 **Chú ý:** đây là sprint rủi ro cao nhất; nếu trượt, dời GA chứ không cắt test.
 
 ### S7 · Escrow, graduation, indexer (2 tuần)

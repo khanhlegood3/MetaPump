@@ -144,7 +144,7 @@ export function buildPokiSdkBridge() {
     return function (p) { return p.then(done, done); };
   }
 
-  /* Điểm nối với game. window.__metapumpStart do phần khởi động gán. */
+  /* Điểm nối với game. window.__game9kStart do phần khởi động gán. */
   var hooked = false;
 
   /* Cờ "đang chơi". Không có nó, gameplayStop bị gọi HAI lần cho một lần
@@ -194,17 +194,17 @@ export function buildPokiSdkBridge() {
     sdkCall('gameLoadingFinished').then(startPlay);
 
     /* (2) Theo dõi sự kiện game. onEvent của render đã đẩy ra
-     * window 'metapump:gameevent'; nghe lại ở đây để không phải sửa render. */
+     * window 'game9k:gameevent'; nghe lại ở đây để không phải sửa render. */
     var wasPlaying = false;
-    window.addEventListener('metapump:gameevent', function (ev) {
+    window.addEventListener('game9k:gameevent', function (ev) {
       var e = ev && ev.detail;
       if (!e || !e.type) return;
 
       if (e.type === 'run.start') {
         wasPlaying = true;
         /* Lượt mới sau khi đã chết ⇒ chơi lại ⇒ quảng cáo ngắt giữa lượt. */
-        if (window.__metapumpNeedsAd) {
-          window.__metapumpNeedsAd = false;
+        if (window.__game9kNeedsAd) {
+          window.__game9kNeedsAd = false;
           commercialThenResume();
         } else {
           startPlay();
@@ -215,11 +215,11 @@ export function buildPokiSdkBridge() {
          * hồi sinh (rewarded) hoặc chơi lại (commercial). Quảng cáo tự động
          * ngay khi chết làm mất lượt hồi sinh — và Inspector coi đó là
          * "Unexpected Behavior". */
-        window.__metapumpNeedsAd = true;
+        window.__game9kNeedsAd = true;
         stopPlay();
         /* Màn hình chờ: không có gameplay đang chạy. */
-        if (window.__metapumpOnRunEnd) {
-          try { window.__metapumpOnRunEnd(game); } catch (err) {}
+        if (window.__game9kOnRunEnd) {
+          try { window.__game9kOnRunEnd(game); } catch (err) {}
         }
       }
     });
@@ -254,7 +254,7 @@ export function buildPokiSdkTag() {
  * VÌ SAO KHÔNG ĐỂ TRONG `index.html`: CSP của cổng game chặn script inline.
  * VÌ SAO KHÔNG TÁCH TỆP RIÊNG: bản đầu tôi tách `poki-boot.js` và nó có một
  * lỗi thật — `boot.js` chạy TRƯỚC `game.js`, gọi `start()` khi
- * `window.__metapumpStart` chưa tồn tại, đánh dấu "đã khởi động" rồi không
+ * `window.__game9kStart` chưa tồn tại, đánh dấu "đã khởi động" rồi không
  * làm gì; `game.js` nạp sau thấy `PokiSDK` có mặt nên cũng không tự chạy.
  * Kết quả: game im lặng, không lỗi nào được ném. Gộp vào một tệp thì thứ tự
  * không còn phụ thuộc hai thẻ script.
@@ -265,7 +265,7 @@ export function buildPokiSdkTag() {
 export function buildPokiInit() {
   return `
   /* ---- Poki: init → chạy game (dù init lỗi) ---- */
-  window.__metapumpStart = boot;
+  window.__game9kStart = boot;
   if (window.PokiSDK && typeof window.PokiSDK.init === 'function') {
     window.PokiSDK.init().then(boot, function (e) {
       console.error('[poki] init lỗi, vẫn chạy game:', e);

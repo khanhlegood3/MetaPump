@@ -1,11 +1,11 @@
-# Instruction Specs — MetaPump Programs
+# Instruction Specs — Game9K Programs
 
 > 14 instruction. Mỗi instruction ghi: accounts, args, validation, effect, lỗi, CU budget.
 > Quy ước mã lỗi: `#[error_code] E_*` — liệt kê trong [`security.md`](security.md#7-lỗi-và-cách-client-xử-lý).
 
 ---
 
-## A. `metapump_registry`
+## A. `game9k_registry`
 
 ### A1. `register_version`
 **Mục đích:** ghi một version đã approved lên chain, tạo danh tính bất biến cho nó.
@@ -85,7 +85,7 @@ pub struct UpdatePlayProofArgs {
 
 ---
 
-## B. `metapump_curve`
+## B. `game9k_curve`
 
 ### B1. `register_launch`
 **Mục đích:** tạo bond cho một version. Chỉ gọi được **một lần** cho mỗi version.
@@ -266,7 +266,7 @@ transaction). Hai con số không mâu thuẫn — chúng là hai đại lượn
 > [`scripts/check_yellowpaper_math.py`](../../scripts/check_yellowpaper_math.py) mục
 > "LP DEX khớp giá cuối curve".
 >
-> **Ghi chú LP:** Phase 1 dùng **MetaPump AMM** (program `metapump_pool`, ngoài scope 4 program, hoặc Raydium CPMM qua CPI). Quyết định cuối ở [Q-03](../01-requirements/PRD-metapump.md#11-assumptions--open-questions). Thiết kế hiện tại giả định CPI tới CPMM có sẵn; nếu chọn tự viết AMM ⇒ thêm 1 program + 1 audit ⇒ +4 tuần.
+> **Ghi chú LP:** Phase 1 dùng **Game9K AMM** (program `game9k_pool`, ngoài scope 4 program, hoặc Raydium CPMM qua CPI). Quyết định cuối ở [Q-03](../01-requirements/PRD-game9k.md#11-assumptions--open-questions). Thiết kế hiện tại giả định CPI tới CPMM có sẵn; nếu chọn tự viết AMM ⇒ thêm 1 program + 1 audit ⇒ +4 tuần.
 
 ### B6. `close_holder`
 **Mục đích:** đóng `HolderAccount` khi holder bán hết và hết thời gian hold, trả rent về user.
@@ -276,7 +276,7 @@ transaction). Hai con số không mâu thuẫn — chúng là hai đại lượn
 
 ---
 
-## C. `metapump_escrow`
+## C. `game9k_escrow`
 
 ### C1. `fund_escrow`
 Chỉ gọi được bởi `curve` program qua CPI (owner check `launch.status == Graduated`).
@@ -355,7 +355,7 @@ Sau `refund_deadline + 30 days`, phần còn lại → treasury. Chỉ verifier 
 
 ---
 
-## D. `metapump_rewards`
+## D. `game9k_rewards`
 
 ### D1. `init_season`
 ```rust

@@ -1,4 +1,4 @@
-# Runbook vận hành — MetaPump
+# Runbook vận hành — Game9K
 
 > Mỗi mục tương ứng 1 alert trong [observability §5](observability.md#5-alert-catalog-mỗi-alert-có-runbook-link).
 > Định dạng: **Triệu chứng → Kiểm tra nhanh → Hành động → Nếu không được → Người gọi**.
@@ -25,13 +25,13 @@
 ```bash
 kubectl -n prod logs -l app=api --since=5m | grep -c '"status":5'
 kubectl -n prod top pod -l app=api
-curl -s https://api.metapump.gg/v1/health | jq
+curl -s https://api.game9k.gg/v1/health | jq
 ```
 
 **Hành động**
 1. Nếu DB down ⇒ theo §3 (DB connections).
 2. Nếu 1 endpoint cụ thể ⇒ dùng feature flag tắt module đó (nếu không phải đường tiền).
-3. Nếu deploy gần đây (< 30') ⇒ **rollback ngay**: `argocd app rollback metapump-api <prev-revision>`.
+3. Nếu deploy gần đây (< 30') ⇒ **rollback ngay**: `argocd app rollback game9k-api <prev-revision>`.
 4. Nếu do traffic ⇒ scale: `kubectl scale deploy/api --replicas=20`.
 
 **Không được:** tắt endpoint mua/claim mà không thông báo — đó là đường tiền; phải banner "tạm bảo trì" và ghi incident.
@@ -189,10 +189,10 @@ Mục tiêu **≤ 15 phút**:
 ```bash
 # ghi lại thời điểm bắt đầu
 date -u
-argocd app history metapump-api | head -3
-argocd app rollback metapump-api <prev>
+argocd app history game9k-api | head -3
+argocd app rollback game9k-api <prev>
 kubectl -n prod rollout status deploy/api --timeout=300s
-curl -s https://api.metapump.gg/v1/health | jq -r .status   # ok
+curl -s https://api.game9k.gg/v1/health | jq -r .status   # ok
 date -u
 ```
 Kết quả phải được ghi vào `docs/07-delivery/drills/YYYY-MM-DD.md` (kèm log).

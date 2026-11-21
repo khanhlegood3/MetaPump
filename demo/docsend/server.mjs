@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * MetaPump · Demo "Hồ sơ dự án" kiểu DocSend — máy chủ ZERO-DEPENDENCY.
+ * Game9K · Demo "Hồ sơ dự án" kiểu DocSend — máy chủ ZERO-DEPENDENCY.
  *
  * Chạy:   node demo/docsend/server.mjs
  * Mở:     http://localhost:8787
@@ -602,13 +602,13 @@ function assertCanManage(doc, actor, role) {
 
 /* ------------------------------------------------------------------ seed */
 
-/** Dữ liệu mẫu để mở lên là thấy ngay. Không phải nội dung thật của MetaPump. */
+/** Dữ liệu mẫu để mở lên là thấy ngay. Không phải nội dung thật của Game9K. */
 export function seedDemo(store) {
   const studio = store.upsertStudio({ slug: 'linh-games', displayName: 'Linh Games' });
   const game = store.upsertGame({ studioId: studio.studio_id, slug: 'neon-drift', title: 'Neon Drift' });
 
   const pdf = minimalPdf([
-    'MetaPump — White paper cong nghe (ban demo)',
+    'Game9K — White paper cong nghe (ban demo)',
     'Trang 2: Van de thi truong',
     'Trang 3: Co che proof-of-play',
   ]);
@@ -667,7 +667,7 @@ export function minimalPdf(lines) {
   const contentIds = lines.map((line, i) => {
     const stream = [
       `BT /F1 18 Tf 56 760 Td (${escapePdf(line)}) Tj ET`,
-      `BT /F1 11 Tf 56 720 Td (MetaPump demo - page ${i + 1} / ${lines.length}) Tj ET`,
+      `BT /F1 11 Tf 56 720 Td (Game9K demo - page ${i + 1} / ${lines.length}) Tj ET`,
     ].join('\n');
     return push(`<< /Length ${Buffer.byteLength(stream, 'latin1')} >>\nstream\n${stream}\nendstream`);
   });
@@ -710,7 +710,7 @@ if (isMain) {
   server.listen(port, '0.0.0.0', () => {
     const base = `http://localhost:${port}`;
     console.log('');
-    console.log('  MetaPump · demo "Ho so du an" (DocSend-style)');
+    console.log('  Game9K · demo "Ho so du an" (DocSend-style)');
     console.log(`  Studio console     ${base}/`);
     console.log(`  Admin duyet        ${base}/?role=admin`);
     console.log(`  Outbox (email gia) ${base}/api/_dev/outbox`);

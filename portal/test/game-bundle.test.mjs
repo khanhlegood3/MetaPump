@@ -361,8 +361,8 @@ describe('Poki SDK — hợp đồng thật, không phải "trông giống"', ()
     // Poki mô tả đúng một chuỗi ba bước. Xoá giữa chừng dễ dẫn tới việc ép mã
     // gọi gameplayStop hai lần, và một stop thừa làm lệch số giờ chơi.
     r.sdkLog.length = 0;
-    await r.dispatch('metapump:gameevent', { type: 'run.end', score: 5 });
-    await r.dispatch('metapump:gameevent', { type: 'run.start' });
+    await r.dispatch('game9k:gameevent', { type: 'run.end', score: 5 });
+    await r.dispatch('game9k:gameevent', { type: 'run.start' });
     await new Promise((res) => setImmediate(res));
     assert.deepEqual(r.sdkLog, ['gameplayStop', 'commercialBreak', 'gameplayStart']);
     assert.equal(r.sdkLog.filter((x) => x === 'gameplayStop').length, 1,

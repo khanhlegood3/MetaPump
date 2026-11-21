@@ -1,6 +1,6 @@
 openapi: 3.1.0
 info:
-  title: MetaPump API
+  title: Game9K API
   version: 1.0.0
   summary: Game Portal + Version Launchpad trên Solana
   description: |
@@ -17,15 +17,15 @@ info:
 
     **Không có endpoint nào** cho phép nạp tiền fiat, rút tiền mặt, hoặc chuyển token giữa người dùng.
   contact:
-    name: MetaPump Platform Team
+    name: Game9K Platform Team
     url: https://github.com/lexuankhanh1612/MetaPump
   license:
     name: Proprietary (all rights reserved)
     identifier: LicenseRef-Proprietary
 servers:
-  - url: https://api.metapump.gg/v1
+  - url: https://api.game9k.gg/v1
     description: Production
-  - url: https://staging-api.metapump.gg/v1
+  - url: https://staging-api.game9k.gg/v1
     description: Staging (dữ liệu mô phỏng)
 tags:
   - name: Auth
@@ -769,7 +769,7 @@ paths:
                       display_name: Linh Games
                       is_verified: true
                     current_version: '1.5.0'
-                    thumbnail_url: https://cdn.metapump.gg/nd-1600.webp
+                    thumbnail_url: https://cdn.game9k.gg/nd-1600.webp
                     score_bayes: 4.06
                     rating_count_weighted: 1203
                     vph_7d: 42118
@@ -3212,7 +3212,7 @@ components:
       type: object
       required: [type, title, status, code]
       properties:
-        type: { type: string, example: https://errors.metapump.gg/play-gate }
+        type: { type: string, example: https://errors.game9k.gg/play-gate }
         title: { type: string }
         status: { type: integer }
         code:

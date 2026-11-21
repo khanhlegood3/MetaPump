@@ -1,6 +1,6 @@
-# Product Backlog — MetaPump v1
+# Product Backlog — Game9K v1
 
-> P01 artifact. Nguồn: [PRD](PRD-metapump.md). Mỗi story phải có: persona, MoSCoW, estimate, BDD ref, screen ref, API op.
+> P01 artifact. Nguồn: [PRD](PRD-game9k.md). Mỗi story phải có: persona, MoSCoW, estimate, BDD ref, screen ref, API op.
 > Story thiếu 1 trong 6 trường ⇒ không đạt **DoR**, không vào sprint.
 
 **Estimate:** Fibonacci (1,2,3,5,8,13) — 1 point ≈ 1 ngày-người có review.

@@ -7,19 +7,19 @@ Thiết kế đầy đủ (account layout, instruction, tokenomics, threat model
 
 | Program | Spec | Số instruction |
 |---|---|---|
-| `metapump_registry` | [instructions §A](../docs/05-contracts/instructions.md#a-metapump_registry) | 3 |
-| `metapump_curve` | [instructions §B](../docs/05-contracts/instructions.md#b-metapump_curve) | 6 |
-| `metapump_escrow` | [instructions §C](../docs/05-contracts/instructions.md#c-metapump_escrow) | 6 |
-| `metapump_rewards` | [instructions §D](../docs/05-contracts/instructions.md#d-metapump_rewards) | 5 |
+| `game9k_registry` | [instructions §A](../docs/05-contracts/instructions.md#a-game9k_registry) | 3 |
+| `game9k_curve` | [instructions §B](../docs/05-contracts/instructions.md#b-game9k_curve) | 6 |
+| `game9k_escrow` | [instructions §C](../docs/05-contracts/instructions.md#c-game9k_escrow) | 6 |
+| `game9k_rewards` | [instructions §D](../docs/05-contracts/instructions.md#d-game9k_rewards) | 5 |
 
 ## Workspace dự kiến (Anchor 0.32.x)
 
 ```
 programs/
-  metapump-registry/     Cargo.toml  src/lib.rs  src/state.rs  src/instructions/*.rs
-  metapump-curve/
-  metapump-escrow/
-  metapump-rewards/
+  game9k-registry/     Cargo.toml  src/lib.rs  src/state.rs  src/instructions/*.rs
+  game9k-curve/
+  game9k-escrow/
+  game9k-rewards/
   tests/                 bankrun integration + adversarial
   trident-tests/         property/fuzz
 Anchor.toml

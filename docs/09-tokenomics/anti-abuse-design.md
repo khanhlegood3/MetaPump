@@ -19,7 +19,7 @@ Trên một launchpad thông thường, kẻ tấn công kiếm tiền bằng ch
 
 Lợi nhuận của kẻ tấn công = **giá trị do người chơi thật tạo ra** − phí. Đây là **trích xuất giá trị**, không phải giao dịch có ích.
 
-**Định nghĩa thành công của MetaPump:**
+**Định nghĩa thành công của Game9K:**
 
 | Chỉ số | Định nghĩa | Ngưỡng GA |
 |---|---|---|
@@ -47,7 +47,7 @@ LỚP 7  Kinh tế tự cân bằng   — curve params khiến round-trip luôn 
 
 ## 2. Layer 1 — Play-gate: thời gian là tài sản thế chấp
 
-**Cơ chế:** trong 24 giờ đầu của launch, chỉ ví có ≥ 10 phút **verified play** trên bất kỳ game nào của MetaPump mới được mua. Enforce **on-chain** qua `PlayProofAccount`.
+**Cơ chế:** trong 24 giờ đầu của launch, chỉ ví có ≥ 10 phút **verified play** trên bất kỳ game nào của Game9K mới được mua. Enforce **on-chain** qua `PlayProofAccount`.
 
 **Vì sao hiệu quả:**
 - Bot không "chơi" được. Nó phải giả lập session: gửi telemetry có chữ ký, có input pattern, có visibility event, có 2 tín hiệu khớp nhau (SDK + server).
@@ -90,7 +90,7 @@ Còn lại                  → 0%
 
 **Ba tính chất quan trọng:**
 
-1. **Không vào túi MetaPump.** 100% exit fee chảy vào `PlayerRewardVault` của chính version đó. Nghĩa là: bot xả ⇒ **tài trợ trực tiếp** cho người chơi thật của game đó.
+1. **Không vào túi Game9K.** 100% exit fee chảy vào `PlayerRewardVault` của chính version đó. Nghĩa là: bot xả ⇒ **tài trợ trực tiếp** cho người chơi thật của game đó.
 2. **Dùng `first_buy_at` của launch, không phải của ví.** Một ví mua ở giây 5 bán ở giây 100 vẫn chịu 4%.
 3. **Tier ≥ 2 mới được miễn sau 72h.** Tier 2 cần 240 phút play verified — tức là ít nhất 4 giờ chơi thật. Một sniper không có 4 giờ × N ví.
 
@@ -102,10 +102,10 @@ Còn lại                  → 0%
 
 Đây là lớp **quan trọng nhất** và khác biệt nhất so với pump.fun.
 
-| Đối tượng | pump.fun | MetaPump |
+| Đối tượng | pump.fun | Game9K |
 |---|---|---|
 | Creator | Có thể mua trên curve sớm + giữ allocation ⇒ xả | **Không có allocation trên curve.** 15% ở `creator_vault`, vest 16 tuần × điều kiện 1,000 VPH |
-| Team/MetaPump | Thường có % | **Không có** trong bond (team nhận $MPUMP nền tảng với vest 30 tháng) |
+| Team/Game9K | Thường có % | **Không có** trong bond (team nhận $MPUMP nền tảng với vest 30 tháng) |
 | Early backer | Presale giá rẻ | **Không có presale** |
 | Insider biết trước | Mua trước khi public | Launch phải qua review; `opens_at` công khai trước ≥ 24h; **không ai** mua được trước `opens_at` (kể cả studio) |
 
@@ -125,7 +125,7 @@ Nếu version chết, creator nhận **0** — và không có gì để xả.
 **Học Notcoin:** zero-friction entry + phân phối rộng = tăng trưởng thần tốc.
 **Sửa lỗi Notcoin:** tap-to-earn thưởng cho hành vi vô nghĩa ⇒ sau TGE người dùng rời đi, giá sập.
 
-| MetaPump | Notcoin |
+| Game9K | Notcoin |
 |---|---|
 | Quest = "chơi 15 phút **version mới**" | Quest = "tap 100 lần" |
 | Emission chỉ mở khi version đạt **traction milestone** | Emission mở theo thời gian |

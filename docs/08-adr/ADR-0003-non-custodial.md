@@ -25,7 +25,7 @@ Có nên dùng "session key" cho phép server ký thay để UX tốt hơn?
 - (−) Người dùng phải ký mỗi giao dịch ⇒ thêm 1 bước. Đối phó: chỉ yêu cầu ký khi thực sự cần (mua, bán, claim), không ký khi chơi.
 - (−) Embedded wallet phức tạp hơn (social recovery, export). Chấp nhận.
 
-Xem [PRD REQ-M9-001/005](../01-requirements/PRD-metapump.md#m9--wallet--payout).
+Xem [PRD REQ-M9-001/005](../01-requirements/PRD-game9k.md#m9--wallet--payout).
 
 
 ## Hệ quả & rủi ro còn lại
@@ -34,7 +34,7 @@ Ghi trong phần "Hệ quả" ở trên. Rủi ro còn lại phải được the
 
 ## Tài liệu tham chiếu
 
-- [PRD](../01-requirements/PRD-metapump.md)
+- [PRD](../01-requirements/PRD-game9k.md)
 - [Kiến trúc](../05-contracts/overview.md)
 - [NFR](../06-nfr/nfr-spec.md)
 - [Roadmap](../07-delivery/roadmap.md)

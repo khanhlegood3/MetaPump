@@ -7,7 +7,7 @@
 | **Người đề xuất** | AI (Claude) — sinh trong P01/P03 cho module M11 |
 | **Người quyết** | Founder *(chờ ký)* |
 | **Ảnh hưởng** | M11 Project Dossier, chi phí hạ tầng, UX đọc tài liệu |
-| **Liên quan** | [PRD M11](../01-requirements/PRD-metapump.md#m11--project-dossier-hồ-sơ-dự-án) · [REQ-M11-007](../01-requirements/PRD-metapump.md#m11--project-dossier-hồ-sơ-dự-án) · [REQ-M11-013](../01-requirements/PRD-metapump.md#m11--project-dossier-hồ-sơ-dự-án) · [MP-W7](../01-requirements/backlog.md) · [threat-model](../06-nfr/threat-model.md) · [demo](../../demo/docsend/README.md) |
+| **Liên quan** | [PRD M11](../01-requirements/PRD-game9k.md#m11--project-dossier-hồ-sơ-dự-án) · [REQ-M11-007](../01-requirements/PRD-game9k.md#m11--project-dossier-hồ-sơ-dự-án) · [REQ-M11-013](../01-requirements/PRD-game9k.md#m11--project-dossier-hồ-sơ-dự-án) · [MP-W7](../01-requirements/backlog.md) · [threat-model](../06-nfr/threat-model.md) · [demo](../../demo/docsend/README.md) |
 
 ## Bối cảnh & vấn đề
 
@@ -79,7 +79,7 @@ Cần một quyết định dứt khoát, vì hai lựa chọn khác nhau về *
 
 ## Tài liệu tham chiếu
 
-- [PRD M11](../01-requirements/PRD-metapump.md#m11--project-dossier-hồ-sơ-dự-án) — 13 yêu cầu
+- [PRD M11](../01-requirements/PRD-game9k.md#m11--project-dossier-hồ-sơ-dự-án) — 13 yêu cầu
 - [Demo chạy thật](../../demo/docsend/README.md) — 51 test, hiện thực phương án A
 - [Screen specs SCR-33…37](../02-ux/screen-specs.md)
 - [Threat model](../06-nfr/threat-model.md) — mục "Dossier"
