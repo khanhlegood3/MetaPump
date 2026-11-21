@@ -313,12 +313,33 @@ def check_build_diff_and_gates() -> None:
     need("Build Diff" in yp, "YP có mục Build Diff")
     need("FastCDC" in yp or "Rabin" in yp, "Build Diff nêu thuật toán CDC (FastCDC/Rabin)")
     need("4 KiB" in yp or "4096" in yp, "Build Diff nêu kích thước khối 4 KiB")
-    need("0.50" in flat and "0.30" in flat and "0.20" in flat,
-         "Build Diff nêu trọng số 0.50 / 0.30 / 0.20")
+    # [1.6] Trọng số lớp đã bị bỏ vì khiến lớp rỗng tặng 30%/20% miễn phí.
+    # Phép kiểm đảo chiều: công thức toàn cục phải có, và trọng số lớp KHÔNG
+    # được quay lại (nếu quay lại, con số 30% miễn phí cũng quay lại).
+    need("Jaccard toàn cục" in flat or "không trọng số lớp" in flat,
+         "Build Diff dùng Jaccard toàn cục (không trọng số lớp)")
+    need("diff_w_code/asset/data` đã bị bỏ" in flat or "đã bị bỏ ở `1.6`" in flat,
+         "YP ghi rõ diff_w_code/asset/data đã bị bỏ")
+    # Cho phép công thức cũ xuất hiện trong câu giải thích "vì sao bỏ" — chỉ
+    # cấm nó xuất hiện như công thức ĐANG DÙNG. Nhận diện: câu chứa nó phải
+    # đồng thời nói "bỏ" hoặc "1.5".
+    legacy_ok = True
+    for sent in re.split(r"(?<=[.!?])\s+|\n", yp):
+        if "0.50·δ_code" in sent or "0.50·δ_k^code" in sent:
+            if not re.search(r"bỏ|1\.5", sent):
+                legacy_ok = False
+    need(legacy_ok, "công thức trọng số lớp chỉ còn trong câu giải thích 'vì sao bỏ'")
     need("800 bps" in flat or "θ_diff" in flat or "theta_diff_bps" in flat,
          "Build Diff nêu ngưỡng θ_diff = 800 bps")
     need("HOTFIX" in yp and "CANDIDATE" in yp,
          "Build Diff phân biệt HOTFIX vs CANDIDATE")
+    # [1.6] Cổng CANDIDATE phải là HỘI của hai vế, không chỉ δ.
+    need("content_files_added" in yp,
+         "Build Diff có vế thứ hai content_files_added")
+    need("E_NO_CONTENT_ADDED" in yp,
+         "có mã lỗi E_NO_CONTENT_ADDED cho vế thứ hai")
+    need("`content_files_min`" in yp,
+         "bảng tham số §12 có `content_files_min`")
     need("record_version_milestone" in yp,
          "Build Diff nêu HOTFIX bị cấm gọi record_version_milestone")
     need("E_IDENTICAL_BUILD" in yp and "E_ORPHAN_BASE" in yp,
@@ -338,7 +359,7 @@ def check_build_diff_and_gates() -> None:
     need("HITL" in yp, "M3/M4 yêu cầu con người ký (HITL)")
 
     # --- Bảng tham số chuẩn tắc phải chứa các tham số mới ---
-    for name in ("theta_diff_bps", "n_duel_min", "rating_trust_min"):
+    for name in ("theta_diff_bps", "content_files_min", "n_duel_min", "rating_trust_min"):
         need(f"`{name}`" in yp, f"bảng tham số §12 có `{name}`")
 
     # --- Chống trộn hai hồ sơ: hồ sơ A không được trình bày như mặc định ---

@@ -103,7 +103,7 @@ Tiêu chí: **config = sửa được mà không phá tính chất đã chứng 
 | `MAX_BUY_LAMPORTS` | 10 SOL | PO | Chống fat-finger, không ảnh hưởng kinh tế |
 | `epoch_seconds` `τ` | 600 | PO | Đổi nhịp, không đổi tổng ràng buộc |
 | `cdc_chunk_bytes` | 4.096 | Tech Lead | Tham số thuật toán |
-| `diff_w_code/asset/data` | 5000/3000/2000 | Tech Lead | Trọng số, `Σ=10000` luôn kiểm |
+| ~~`diff_w_code/asset/data`~~ | ~~5000/3000/2000~~ | — | **Đã bỏ ở `yp-1.6`** — trọng số lớp tặng 30%/20% miễn phí (xem [ADR-0021](../08-adr/ADR-0021-builddiff-toan-cuc.md)) |
 | Danh mục thể loại game | chưa có | PO | **Mới** — xem Q2 |
 | Nhãn combo box khi upload | chưa có | PO | **Mới** — xem Q3 |
 | Ngôn ngữ mặc định | vi | PO | — |

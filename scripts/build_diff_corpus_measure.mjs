@@ -82,9 +82,9 @@ for (const g of games) {
     const v2 = stage(g, fn);
     const r = buildDiff(base, v2);
     const bps = Math.round(r.delta * 10000);
-    const oldPass = bps >= 800 ? '✓' : '·';
-    const newPass = bps >= 800 ? '✓' : '·';
-    cells.push(`${String(bps).padStart(5)} bps ${oldPass}`.padEnd(22));
+    // [1.6] hai vế: δ ≥ θ_diff ∧ content_files_added ≥ 1
+    const pass = bps >= 800 && r.content_files_added >= 1 ? '✓' : '·';
+    cells.push(`${String(bps).padStart(5)} bps ${pass}`.padEnd(22));
     fs.rmSync(v2, { recursive: true, force: true });
   }
   console.log(g.slice(0, 12).padEnd(12), `${(total / 1024).toFixed(0)}KB`.padStart(9), '| ' + cells.join(' | '));
