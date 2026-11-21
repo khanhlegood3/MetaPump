@@ -25,6 +25,7 @@
 | [0018](ADR-0018-document-drm-posture.md) | **Bảo vệ tài liệu: overlay watermark trước, pixel-burn sau** | **Proposed — chờ chủ dự án** | M11, chi phí, pháp lý |
 | [0019](ADR-0019-portal-khong-fork.md) | Portal đóng góp mở: tự viết, không fork (loại Plane/OpenProject vì AGPL/GPL) | Accepted | Delivery, pháp lý |
 | [0020](ADR-0020-backlog-single-source.md) | `backlog.md` là nguồn duy nhất; GitHub Issues + portal là bản chiếu một chiều, CI kiểm | Accepted | Quy trình, công cụ PM |
+| [0021](ADR-0021-builddiff-toan-cuc.md) | `BuildDiff` dùng Jaccard toàn cục + vế `content_files_added`; **còn nghịch lý kích thước** | Accepted | On-chain, kinh tế |
 
 ## Cách thêm ADR
 

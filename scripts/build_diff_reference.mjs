@@ -84,18 +84,45 @@ function byClass(root) {
   return cls;
 }
 
+const CONTENT_CLASSES = ['asset', 'data'];
+
+/**
+ * Đếm tệp NỘI DUNG mới — vế thứ hai của cổng `CANDIDATE` (`content_files_min = 1`).
+ *
+ * Vì sao cần: `δ_k` đo **byte**. Đo trên 4 game thật (70 KB – 4,8 MB) cho thấy
+ * "sửa 1 dòng lỗi" có thể cho δ cao hơn "thêm tính năng 2 KB" — không ngưỡng nào
+ * sửa được. Đếm tệp `.asset`/`.data` mới thì phân biệt sạch ở mọi kích thước gói.
+ */
+function contentFilesAdded(rootA, rootB) {
+  const a = new Set(byClass(rootA) && walk(rootA));
+  const added = [];
+  for (const c of CONTENT_CLASSES) {
+    for (const f of byClass(rootB)[c]) {
+      if (!a.has(f)) added.push(f);
+    }
+  }
+  return added.sort();
+}
+
 function buildDiff(rootA, rootB) {
+  const filesA = walk(rootA);
+  const filesB = walk(rootB);
+
+  // [1.6] Jaccard TOÀN CỤC — không trọng số lớp.
+  // Trọng số lớp cũ khiến một lớp rỗng tặng 30%/20% miễn phí, độc lập kích thước.
+  const delta = jaccard(chunkSet(filesA, rootA), chunkSet(filesB, rootB));
+
+  // Giữ `parts` để chẩn đoán (lớp nào đổi nhiều) — nhưng KHÔNG dùng để tính δ.
   const ca = byClass(rootA), cb = byClass(rootB);
-  const d = {}, present = {};
+  const parts = {}, present = {};
   for (const c of Object.keys(W)) {
     present[c] = ca[c].length > 0 || cb[c].length > 0;
-    d[c] = present[c] ? jaccard(chunkSet(ca[c], rootA), chunkSet(cb[c], rootB)) : 0;
+    parts[c] = present[c] ? jaccard(chunkSet(ca[c], rootA), chunkSet(cb[c], rootB)) : 0;
   }
-  // Lớp vắng ở CẢ HAI bên thì không góp gì; nếu vắng 1 bên thì δ=1 cho lớp đó.
-  const total = Object.entries(W).reduce((s, [c, w]) => s + (present[c] ? w : 0), 0);
-  const delta = total === 0 ? 0 : Object.entries(W)
-    .reduce((s, [c, w]) => s + (present[c] ? (w / total) * d[c] : 0), 0);
-  return { delta, parts: d, present };
+
+  const added = contentFilesAdded(rootA, rootB);
+
+  return { delta, parts, present, content_files_added: added.length, added_files: added };
 }
 
 export { buildDiff, byClass, walk };
@@ -120,7 +147,10 @@ function sweep(root) {
     const r = buildDiff(tmpA, tmpB);
     rows.push({
       bytes_changed: n, delta_bps: Math.round(r.delta * 10000),
-      phan_loai: r.delta >= 0.08 ? 'CANDIDATE' : (r.delta === 0 ? 'IDENTICAL' : 'HOTFIX'),
+      content_files_added: r.content_files_added,
+      // [1.6] hai vế
+      phan_loai: r.delta === 0 ? 'IDENTICAL'
+        : (r.delta >= 0.08 && r.content_files_added >= 1) ? 'CANDIDATE' : 'HOTFIX',
     });
     fs.rmSync(tmpA, { recursive: true, force: true });
     fs.rmSync(tmpB, { recursive: true, force: true });
@@ -133,20 +163,32 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     const root = process.argv[3];
     console.log(`Độ nhạy ngưỡng θ_diff = 800 bps — tệp ${path.relative(root, path.join(root, 'game.js'))}`);
     console.log(`  ${fs.statSync(path.join(root, 'game.js')).size} byte\n`);
-    console.log('  byte đổi | δ (bps) | δ %    | phân loại');
-    console.log('  ---------|---------|--------|-----------');
+    console.log('  byte đổi | δ (bps) | δ %    | tệp nội dung mới | phân loại [1.6]');
+    console.log('  ---------|---------|--------|------------------|----------------');
     for (const r of sweep(root)) {
       console.log(`  ${String(r.bytes_changed).padStart(8)} | ${String(r.delta_bps).padStart(7)} | `
-        + `${(r.delta_bps / 100).toFixed(2).padStart(6)} | ${r.phan_loai}`);
+        + `${(r.delta_bps / 100).toFixed(2).padStart(6)} | `
+        + `${String(r.content_files_added).padStart(16)} | ${r.phan_loai}`);
     }
     process.exit(0);
   }
   const [a, b] = process.argv.slice(2);
   const r = buildDiff(a, b);
+  // [1.6] CANDIDATE ⟺ δ ≥ θ_diff ∧ content_files_added ≥ 1. Hai vế, không phải một.
+  const khongDoi = r.delta === 0;
+  const duDelta = r.delta >= 0.08;
+  const coNoiDung = r.content_files_added >= 1;
+  const ketLuan = khongDoi ? 'IDENTICAL (từ chối)'
+    : (duDelta && coNoiDung) ? 'CANDIDATE'
+    : 'HOTFIX';
   console.log(JSON.stringify({
     delta: r.delta, delta_bps: Math.round(r.delta * 10000),
     nguong_bps: 800,
-    ket_luan: r.delta >= 0.08 ? 'CANDIDATE' : (r.delta === 0 ? 'IDENTICAL (từ chối)' : 'HOTFIX'),
+    content_files_added: r.content_files_added,
+    added_files: r.added_files,
+    ve_1_du_delta: duDelta,
+    ve_2_co_noi_dung_moi: coNoiDung,
+    ket_luan: ketLuan,
     parts: Object.fromEntries(Object.entries(r.parts).map(([k, v]) => [k, +v.toFixed(4)])),
     present: r.present,
   }, null, 2));

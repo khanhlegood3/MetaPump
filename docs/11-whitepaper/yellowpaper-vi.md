@@ -3,11 +3,12 @@
 
 | | |
 |---|---|
-| **Phiên bản đặc tả** | `yp-1.5` · 2026-11-18 |
+| **Phiên bản đặc tả** | `yp-1.6` · 2026-11-21 |
+| **Thay đổi 1.5 → 1.6** | **Sửa lỗi cấu trúc trong `BuildDiff` (PO đã chốt Q1+Q2).** Bỏ trọng số lớp `0.50/0.30/0.20` — nó khiến một lớp **rỗng** tặng `30%`/`20%` miễn phí, độc lập kích thước gói; thay bằng **Jaccard toàn cục**. Thêm vế thứ hai `content_files_added ≥ 1` (`content_files_min`) vào vị từ `CANDIDATE`, mã lỗi `E_NO_CONTENT_ADDED`, và trường `160..162` của `MilestoneAttestation` (tổng vẫn `162 B`, `expiry_ts` rút còn `6 B`). Đo trên 4 game HTML5 thật + 1 cặp phiên bản thật: [ADR-0021](../08-adr/ADR-0021-builddiff-toan-cuc.md). `θ_diff` **giữ nguyên** `800 bps` — chỉ cách tính đổi |
 | **Thay đổi 1.0 → 1.1** | Thêm [§2.4](#25-quản-trị-nâng-cấp--đặc-tả-cơ-chế-immutable-sau-90-ngày) (quản trị nâng cấp) + I13; phát hiện mâu thuẫn `trade_fee_bps` (§2.4.7) |
 | **Thay đổi 1.4 → 1.5** | **Ba quyết định PO đã chốt:** (1) thêm [chú giải tên hồ sơ `VGBC-4T`/`VBOND-LV`](#44-gate_table--cổng-nghiệm-thu-m1m4) — `VGBC-4T` = *Version-Gated Bonding Curve · 4 Tranches*, `VBOND-LV` = *Version Bond · Low Volatility*, ghi rõ phần nào là suy luận; (2) **phí graduation tính trên TỔNG `R_end`** cho cả hai hồ sơ (bỏ công thức thặng dư của hồ sơ A); (3) **khoá trần `b_exit ≤ 800 bps`** — `1,100 bps` của thiết kế gốc hồ sơ A **không cài được**, nên `−12,88%` là *cận lý thuyết*; số chạy được là `−12,71%` (đo, trần 800) và `−8,92%` (hồ sơ B). Trần được cưỡng chế trong `sim.Curve.__post_init__` |
 | **Thay đổi 1.3 → 1.4** | **Kiểm toán số liệu:** sửa `S2` — `+383%` là phép đo trên trạng thái **không thể tới** (giả định curve vault còn 136,11 SOL trong khi vault = 0 sau graduation); số đúng là **+268%** (bán vào pool DEX) và `+401%` (đánh dấu). Siết công bố sai lệch DEX từ `< 5·10⁻¹¹` sang **công thức suy ra được** `gap = r·X_end/(S_LP·Y_end)` (`3,45×10⁻¹¹` cho hồ sơ B). Làm rõ CU `graduate` 140k vs 220k. Thêm [`scripts/check_paper_numerics.py`](../../scripts/check_paper_numerics.py) — 57 kiểm tra, **không import `sim`** |
-| **Thay đổi 1.2 → 1.3** | **Đóng hai mục "chưa đặc tả":** thêm [§2.3 Build Diff](#23-build-diff--đo-thay-đổi-không-đo-cải-thiện) (FastCDC 4 KiB · trọng số `0.50/0.30/0.20` · `θ_diff = 800 bps` · `HOTFIX` vs `CANDIDATE`) và [§4.4 `GATE_TABLE`](#44-gate_table--cổng-nghiệm-thu-m1m4) (`N_sess ≥ 500` · `N_duel ≥ 50` · `LCB₀.₉₅ > 0.50` · `RatingTrust ≥ 0.85`). Nhập [`yellowpaper-formal-vi.md`](yellowpaper-formal-vi.md) (đặc tả hình thức đầy đủ) với bảng xuất xứ + 3 điểm lệch được ghi rõ. Thêm 6 mã lỗi và 8 tham số chuẩn tắc mới; `check_governance.py` từ 60 → 82 kiểm tra |
+| **Thay đổi 1.2 → 1.3** | **Đóng hai mục "chưa đặc tả":** thêm [§2.3 Build Diff](#23-build-diff--đo-thay-đổi-không-đo-cải-thiện) (FastCDC 4 KiB · trọng số `0.50/0.30/0.20` — **đã bỏ ở `1.6`** · `θ_diff = 800 bps` · `HOTFIX` vs `CANDIDATE`) và [§4.4 `GATE_TABLE`](#44-gate_table--cổng-nghiệm-thu-m1m4) (`N_sess ≥ 500` · `N_duel ≥ 50` · `LCB₀.₉₅ > 0.50` · `RatingTrust ≥ 0.85`). Nhập [`yellowpaper-formal-vi.md`](yellowpaper-formal-vi.md) (đặc tả hình thức đầy đủ) với bảng xuất xứ + 3 điểm lệch được ghi rõ. Thêm 6 mã lỗi và 8 tham số chuẩn tắc mới; `check_governance.py` từ 60 → 82 kiểm tra |
 | **Thay đổi 1.1 → 1.2** | **Sửa lỗi do chính YP gây ra:** §6.1 ghi split `10/25/30/35` — bốn con số **không có nguồn**. Nay đúng nguồn chuẩn tắc: `M0 30% → M1 40% → M2 30%`, mảng 4 là tối đa. Thêm biên `early_exit_fee_bps ∈ [0,800]` vào §5.1 |
 | **Trạng thái** | `Design — not deployed` · xem [§14](#14-những-gì-chưa-đặc-tả-và-chưa-có-code) |
 | **Đối tượng đọc** | Kỹ sư on-chain, kiểm toán viên, người review hợp đồng |
@@ -126,42 +127,74 @@ không có ngưỡng này, studio chỉ cần đổi màu một nút bấm là m
 `"một commit, một cột mốc"`.
 
 **Phân hoạch tệp.** Gói HTML5 (đã chuẩn hóa: bỏ timestamp ZIP, đường dẫn NFC,
-sắp xếp theo byte UTF-8) chia thành ba lớp:
+sắp xếp theo byte UTF-8) chia thành ba lớp **chỉ để định nghĩa "tệp nội dung"**, không
+để tính trọng số:
 
-| Lớp | Đuôi tệp | Trọng số |
+| Lớp | Đuôi tệp | Vai trò |
 |---|---|---|
-| `code` | `.js`, `.wasm` | `0.50` |
-| `asset` | `.png`, `.webp`, `.ktx2`, `.ogg`, `.glb` | `0.30` |
-| `data` | `.json`, `.bin` | `0.20` |
+| `code` | `.js`, `.wasm` | mã thi hành |
+| `asset` | `.png`, `.webp`, `.ktx2`, `.ogg`, `.glb` | **tệp nội dung** |
+| `data` | `.json`, `.bin` | **tệp nội dung** |
 
-**Chunking.** Mỗi lớp cắt thành khối theo **nội dung** (Rabin / FastCDC, kích thước
-trung bình `4 KiB`) — không theo vị trí byte, để chèn một dòng ở đầu file không làm
-lệch toàn bộ phần sau.
+**Chunking.** Toàn bộ tệp cắt thành khối theo **nội dung** (Rabin / FastCDC, kích
+thước trung bình `4 KiB`) — không theo vị trí byte, để chèn một dòng ở đầu file
+không làm lệch toàn bộ phần sau.
 
-**Khoảng cách từng lớp** (Jaccard có trọng số dung lượng, trên tập khối `S`):
-
-```
-δ_c = 1 − ( Σ_{x ∈ S_k^c ∩ S_{k−1}^c} size(x) ) / ( Σ_{x ∈ S_k^c ∪ S_{k−1}^c} size(x) ) ∈ [0, 1]
-```
-
-**Khoảng cách tổng hợp:**
+**Khoảng cách — Jaccard toàn cục, KHÔNG trọng số lớp** (trên tập khối `S` của toàn
+bộ gói):
 
 ```
-δ_k = 0.50·δ_code + 0.30·δ_asset + 0.20·δ_data
+δ_k = 1 − ( Σ_{x ∈ S_k ∩ S_{k−1}} size(x) ) / ( Σ_{x ∈ S_k ∪ S_{k−1}} size(x) ) ∈ [0, 1]
 ```
 
-**Ngưỡng và phân loại** (`θ_diff = 800 bps`, tức `8%`):
+> **Vì sao bỏ trọng số lớp.** Bản `1.5` dùng `δ = 0.50·δ_code + 0.30·δ_asset +
+> 0.20·δ_data` với mỗi `δ_c` là Jaccard **trong lớp đó**. Nếu một lớp **rỗng** ở
+> gói cũ, thì `δ_c = 1` khi gói mới có thêm một tệp bất kỳ thuộc lớp đó — nghĩa là
+> **mỗi lớp rỗng tặng 30% / 20% miễn phí**, bất kể gói lớn bao nhiêu. Đo trên gói
+> thật: thêm một `.png` rỗng 300 B cho `3.000 bps`; thêm bộ sprite 50 KB cho
+> `3.414 bps` ở gói 70 KB nhưng `2.314 bps` ở gói 4,8 MB — tức ngưỡng đo **thành
+> phần lơ lửng của gói**, không đo mức thay đổi. Công thức trên khử được số hạng đó.
 
-| `δ_k` | Loại | Hệ quả |
+**Ngưỡng và phân loại.** `CANDIDATE` cần **hai** vế:
+
+```
+CANDIDATE  ⟺  δ_k ≥ θ_diff  ∧  content_files_added(k) ≥ 1
+```
+
+| Tham số | Giá trị | Nghĩa |
 |---|---|---|
-| `δ_k = 0` | `IDENTICAL` | từ chối — `E_IDENTICAL_BUILD` |
-| `0 < δ_k < 0.08` | **`HOTFIX`** | được deploy sửa lỗi nhanh (sau quét CSP/malware), **cấm gọi `record_version_milestone`** |
-| `δ_k ≥ 0.08` | **`CANDIDATE`** | đủ điều kiện vào phễu đo lường để mở cột mốc |
+| `θ_diff` | `800 bps` (`8%`) | mức thay đổi tối thiểu |
+| `content_files_added` | `≥ 1` | số tệp **`.asset` hoặc `.data`** có ở `k` mà không có ở `k−1` |
 
-**Cưỡng chế trên chuỗi.** `record_version_milestone` đọc `build_diff_bps` tại
-byte `150..152` của `MilestoneAttestation` và từ chối nếu `< 800`
-(`E_BUILD_DIFF_TOO_SMALL`). Con số này do oracle ghi, nhưng **ngưỡng thì nằm trong
-code** — oracle không nâng ngưỡng được.
+| Trạng thái | Điều kiện | Hệ quả |
+|---|---|---|
+| `IDENTICAL` | `δ_k = 0` | từ chối — `E_IDENTICAL_BUILD` |
+| **`HOTFIX`** | `0 < δ_k < θ_diff` **hoặc** `content_files_added = 0` | deploy được (sau quét CSP/malware), **cấm gọi `record_version_milestone`** |
+| **`CANDIDATE`** | `δ_k ≥ θ_diff` **và** `content_files_added ≥ 1` | vào phễu đo lường để mở cột mốc |
+
+> **Vì sao cần vế thứ hai `content_files_added`.** `δ_k` một mình đo **byte**, nên
+> một bản sửa một dòng trong tệp lớn vẫn có thể vượt ngưỡng ở gói nhỏ, và một bản
+> thêm tính năng 2 KB bị chặn ở gói lớn. Đo trên 4 game thật (70 KB – 4,8 MB): vế
+> thứ hai phân biệt **sạch ở mọi kích thước gói** — sửa 1 dòng cho `0` tệp nội dung
+> mới, thêm sprite/màn chơi cho `1`. Đây là lý do cổng này cần cả hai vế, không thể
+> chỉ tinh chỉnh `θ_diff`.
+>
+> **Giới hạn còn lại, phải nói rõ:** luật vẫn đo **lượng**. Một bản thêm đúng một
+> tệp `.json` rác (vài trăm byte) vẫn qua vế hai. Chặn hoàn toàn cần đo **giá trị**,
+> và việc đó thuộc `M3`/`M4` (`percentile_C`, `D_7`, `HITL`) — không phải việc của
+> cổng thay đổi. Cổng này chỉ trả lời "có gì mới để đo không".
+
+**Cưỡng chế trên chuỗi.** `record_version_milestone` đọc ba trường của
+`MilestoneAttestation` và từ chối nếu vi phạm:
+
+| Byte | Trường | Điều kiện |
+|---|---|---|
+| `150..152` | `build_diff_bps` | `≥ 800` — nếu không: `E_BUILD_DIFF_TOO_SMALL` |
+| `160..162` | `content_files_added` | `≥ 1` — nếu không: `E_NO_CONTENT_ADDED` *(mới `1.6`)* |
+
+Cả ba giá trị do oracle ghi, nhưng **ngưỡng và luật thì nằm trong code** — oracle
+không nâng ngưỡng hay khai khống `content_files_added` được (nó phải khớp với
+`h_k` và `h_{k−1}` mà chương trình tự băm lại).
 
 **Phả hệ (ancestry guard).** `h_base,1 = 0³²`; với `k ≥ 2` buộc
 `h_base,k = h_{k−1}` **và** `h_k ≠ h_{k−1}` (`E_ORPHAN_BASE` / `E_IDENTICAL_BUILD`).
@@ -823,6 +856,7 @@ Mỗi mã lỗi là một phần của API — client dựa vào nó để hiể
 | | `E_NON_MONOTONIC_COUNT` | `rating_count` giảm |
 | | `E_ORPHAN_BASE` | `h_base,k ≠ h_{k−1}` — không chứng minh được phả hệ |
 | | `E_BUILD_DIFF_TOO_SMALL` | `build_diff_bps < 800` — chỉ là `HOTFIX`, không mở được cột mốc |
+| | `E_NO_CONTENT_ADDED` | `content_files_added = 0` — `δ_k` đủ lớn nhưng không thêm tệp `.asset`/`.data` nào; vẫn là `HOTFIX` |
 | | `E_DUEL_SAMPLE_SMALL` | `N_duel < 50` |
 | | `E_LCB_NOT_SIGNIFICANT` | `LCB₀.₉₅ ≤ 0.50` |
 | | `E_RATING_TRUST_LOW` | `RatingTrust < 0.85` — huỷ cả lô |
@@ -854,7 +888,7 @@ Mỗi mã lỗi là một phần của API — client dựa vào nó để hiể
 | `graduation_fee_bps` | 200 (2%) | — | `sim/` |
 | `liquidity_bps` | 500 (5%) | — | `sim/` |
 | `theta_diff_bps` `θ_diff` | 800 (8%) | ∈ [500, 1500] | `check_governance.py` |
-| `diff_w_code/asset/data` | 5000 / 3000 / 2000 bps | `Σ = 10000` | `check_governance.py` |
+| `content_files_min` | 1 | `≥ 1`, cố định `[1.6]` | `check_governance.py` |
 | `cdc_chunk_bytes` | 4096 (4 KiB, FastCDC/Rabin) | — | — |
 | `n_sess_min` (`M2`) | 500 | — | `check_governance.py` |
 | `n_duel_min` | 50 | — | `check_governance.py` |
@@ -863,6 +897,9 @@ Mỗi mã lỗi là một phần của API — client dựa vào nó để hiể
 | `bot_share_max` `β_max` | 800 bps (8%) | ∈ [500, 1500] | `sim/` |
 | `bond_decimals` | 6 | — | — |
 | `total_supply` | 10¹⁵ base units | — | I9 |
+
+> **`diff_w_code/asset/data` đã bị bỏ ở `1.6`.** Trọng số lớp khiến một lớp rỗng
+> tặng 30% / 20% miễn phí — xem §2.3. Thay bằng `content_files_min` (hội với `θ_diff`).
 
 **Kiểm tự động:** [`scripts/check_whitepaper_math.py`](../../scripts/check_whitepaper_math.py)
 tính lại `G`, `p(s)`, `R(s)` và các tỷ lệ phân chia từ bảng này. Đổi một ô mà không

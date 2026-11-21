@@ -1,6 +1,6 @@
 # BuildDiff: đo trên 40+ game thật, và vì sao `θ_diff` phải bị thay bằng hai tham số khác
 
-**Ngày:** 2026-11-21 · **Trạng thái:** chờ PO quyết · **Tiền đề:** [ADR-0020](https://github.com/lexuankhanh1612/MetaPump/pull/113) đã merge
+**Ngày:** 2026-11-21 · **Trạng thái:** ✅ **PO đã chốt Q1 + Q2** → hiện thực ở [ADR-0021](../08-adr/ADR-0021-builddiff-toan-cuc.md). Q3–Q6 còn mở. · **Tiền đề:** [ADR-0020](https://github.com/lexuankhanh1612/MetaPump/pull/113) đã merge
 
 ## 0. Hai câu hỏi của PO, trả lời trước
 
