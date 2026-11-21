@@ -16,7 +16,7 @@
 - [ ] Docs đã cập nhật (living docs, không để drift)
 - [ ] Test thêm/cập nhật; coverage không giảm
 - [ ] Nếu đổi OpenAPI: `redocly lint` pass, bảng traceability đã cập nhật
-- [ ] Nếu đổi schema: `schema.sql` + `metapump.dbml` + `erd.md` cùng cập nhật
+- [ ] Nếu đổi schema: `schema.sql` + `game9k.dbml` + `erd.md` cùng cập nhật
 - [ ] Nếu đổi tham số kinh tế: `python3 sim/tokenomics_sim.py` đã chạy lại, ADR đã cập nhật
 - [ ] Nếu đổi program: program hash ghi lại, dry-run devnet đã chạy
 - [ ] Runbook/alert đã cập nhật nếu có đường mới

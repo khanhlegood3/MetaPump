@@ -215,7 +215,7 @@ export function bundleIntoOneFile({ modules, mountName, factoryName }) {
         window.gameport.postMessage('score', e.score || 0);
         if (e.type === 'run.end') window.gameport.postMessage('gameOver', e.score || 0);
       }
-      window.dispatchEvent(new CustomEvent('metapump:gameevent', { detail: e }));
+      window.dispatchEvent(new CustomEvent('game9k:gameevent', { detail: e }));
     }
   });
   api.start();

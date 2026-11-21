@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""MetaPump · Khoá đặc tả quản trị nâng cấp (Yellow Paper §2.4).
+"""Game9K · Khoá đặc tả quản trị nâng cấp (Yellow Paper §2.4).
 
 Mục đích: "immutable sau 90 ngày" từng là một tuyên bố KHÔNG có đặc tả kỹ thuật.
 Script này khoá ba thứ để nó không lặng lẽ mục lại:
@@ -27,7 +27,7 @@ YP = ROOT / "docs" / "11-whitepaper" / "yellowpaper-vi.md"
 SEC = ROOT / "docs" / "05-contracts" / "security.md"
 INST = ROOT / "docs" / "05-contracts" / "instructions.md"
 ADR7 = ROOT / "docs" / "08-adr" / "ADR-0007-program-upgrade-policy.md"
-PRD = ROOT / "docs" / "01-requirements" / "PRD-metapump.md"
+PRD = ROOT / "docs" / "01-requirements" / "PRD-game9k.md"
 TOK = ROOT / "docs" / "05-contracts" / "tokenomics.md"
 SIM = ROOT / "sim" / "tokenomics_sim.py"
 

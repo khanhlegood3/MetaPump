@@ -9,7 +9,7 @@
 
 ## 1. Bối cảnh
 
-MetaPump cần một cửa cho người đóng góp bên ngoài (dev, AI agent, đối tác) nộp việc và nhận việc, gắn với quy trình AI-Agile đã chốt ở [docs/00-framework/ai-agile-adoption.md](../00-framework/ai-agile-adoption.md). Có hai cách làm:
+Game9K cần một cửa cho người đóng góp bên ngoài (dev, AI agent, đối tác) nộp việc và nhận việc, gắn với quy trình AI-Agile đã chốt ở [docs/00-framework/ai-agile-adoption.md](../00-framework/ai-agile-adoption.md). Có hai cách làm:
 
 1. **Fork một portal mã nguồn mở** (Plane, Huly, OpenProject, Taiga…) rồi tuỳ biến.
 2. **Tự viết phần lõi**, chỉ dùng thư viện chuẩn của Node.
@@ -38,8 +38,8 @@ Số liệu lấy trực tiếp từ `api.github.com/repos/{owner}/{repo}` ngày
 
 Lý do, theo thứ tự quan trọng:
 
-1. **AGPL/GPL không hợp với mô hình vận hành.** MetaPump chạy portal như một dịch vụ mạng. Dùng AGPL-3.0 nghĩa là nghĩa vụ mở toàn bộ mã nguồn cho người dùng dịch vụ — kể cả phần không liên quan. Đây đúng là lý do ADR-0016 đã loại Redis, MinIO, Grafana. Không thể áp dụng luật đó cho hạ tầng rồi phá luật đó cho portal.
-2. **Điều cần nhất lại là phần dự án khác không có.** Thứ MetaPump cần không phải bảng Kanban — Kanban nào cũng có. Cần **cổng chặn của Project Owner ánh xạ 1-1 từ một tài liệu quy trình cụ thể** (§4 của framework), và **luật "AI không bao giờ merge"** kiểm ở tầng hàm. Không portal nào có sẵn hai thứ đó; fork về rồi vẫn phải viết lại toàn bộ tầng quyết định.
+1. **AGPL/GPL không hợp với mô hình vận hành.** Game9K chạy portal như một dịch vụ mạng. Dùng AGPL-3.0 nghĩa là nghĩa vụ mở toàn bộ mã nguồn cho người dùng dịch vụ — kể cả phần không liên quan. Đây đúng là lý do ADR-0016 đã loại Redis, MinIO, Grafana. Không thể áp dụng luật đó cho hạ tầng rồi phá luật đó cho portal.
+2. **Điều cần nhất lại là phần dự án khác không có.** Thứ Game9K cần không phải bảng Kanban — Kanban nào cũng có. Cần **cổng chặn của Project Owner ánh xạ 1-1 từ một tài liệu quy trình cụ thể** (§4 của framework), và **luật "AI không bao giờ merge"** kiểm ở tầng hàm. Không portal nào có sẵn hai thứ đó; fork về rồi vẫn phải viết lại toàn bộ tầng quyết định.
 3. **Bề mặt tấn công.** Portal này cấp quyền tạo nhánh và PR trên repo thật. Một hệ 200 nghìn dòng với hàng trăm dependency là bề mặt không kiểm soát nổi cho một đội nhỏ. `portal/` hiện tại: **0 dependency ngoài thư viện chuẩn Node**, toàn bộ tầng quyết định quyền là hàm thuần, test được từng nhánh.
 4. **Không phải nguồn sự thật thứ hai.** Nguyên tắc 04 của framework: GitHub là nguồn duy nhất. Portal là lớp đọc và điều phối, không lưu bản sao lâu dài. Fork một portal đầy đủ sẽ khuyến khích làm ngược lại.
 

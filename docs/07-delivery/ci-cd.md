@@ -105,7 +105,7 @@ jobs:
           python3 - <<'PY'
           import re
           sql = open('docs/04-data/schema.sql').read()
-          dbml = open('docs/04-data/metapump.dbml').read()
+          dbml = open('docs/04-data/game9k.dbml').read()
           s = set(re.findall(r'^CREATE TABLE (\w+)', sql, re.M))
           d = set(re.findall(r'^Table (\w+)', dbml, re.M))
           if s != d:
@@ -122,7 +122,7 @@ jobs:
       - name: Lighthouse CI
         run: |
           npx --yes @lhci/cli autorun \
-            --collect.url=https://preview-${PR}.metapump.dev \
+            --collect.url=https://preview-${PR}.game9k.dev \
             --assert.assertions.largest-contentful-paint=error:2500 \
             --assert.assertions.total-blocking-time=error:200 \
             --assert.assertions.cumulative-layout-shift=error:0.1

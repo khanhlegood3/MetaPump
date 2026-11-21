@@ -19,7 +19,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
-import { walk } from '/home/user/MetaPump/scripts/build_diff_reference.mjs';
+import { walk } from '/home/user/Game9K/scripts/build_diff_reference.mjs';
 
 const SKIP = /(^|\/)(\.git|node_modules)(\/|$)/;
 const EXT = /\.(js|html|css|json|png|jpg|jpeg|gif|webp|mp3|ogg|wav|glb|bin|wasm)$/i;

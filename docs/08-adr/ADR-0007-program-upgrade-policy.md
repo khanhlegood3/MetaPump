@@ -16,7 +16,7 @@ Upgrade authority là rủi ro tập trung lớn nhất trong hệ Solana.
 **Quyết định:**
 - Authority = Squads v4 multisig **4/7** (không phải single key, không phải 2/3).
 - Mọi upgrade có **timelock 48h** công khai trên chain (ai cũng thấy proposal trước khi thực thi).
-- Sau **90 ngày** kể từ GA, `metapump_curve` chuyển sang **immutable** (không còn upgrade authority).
+- Sau **90 ngày** kể từ GA, `game9k_curve` chuyển sang **immutable** (không còn upgrade authority).
 - `escrow`/`rewards` được phép upgrade lâu hơn nhưng vẫn qua cùng quy trình.
 - Không upgrade khi có launch đang trong refund window.
 
@@ -34,7 +34,7 @@ Ghi trong phần "Hệ quả" ở trên. Rủi ro còn lại phải được the
 
 ## Tài liệu tham chiếu
 
-- [PRD](../01-requirements/PRD-metapump.md)
+- [PRD](../01-requirements/PRD-game9k.md)
 - [Kiến trúc](../05-contracts/overview.md)
 - [NFR](../06-nfr/nfr-spec.md)
 - [Roadmap](../07-delivery/roadmap.md)

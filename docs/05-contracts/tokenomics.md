@@ -9,10 +9,10 @@
 
 | | **Version Bond** | **$MPUMP** |
 |---|---|---|
-| Là gì | Token riêng cho **một version**, tạo lúc launch, chết cùng version | Token nền tảng của MetaPump |
+| Là gì | Token riêng cho **một version**, tạo lúc launch, chết cùng version | Token nền tảng của Game9K |
 | Số lượng | 1e9 mỗi version, **nhiều** bond song song | 1e9 cố định, phát hành 1 lần |
 | Ai mua | Người tin vào bản cập nhật đó | Không bán; chỉ có qua thưởng/kho bạc |
-| Giá | Bonding curve, do cung cầu | Không do MetaPump đặt giá |
+| Giá | Bonding curve, do cung cầu | Không do Game9K đặt giá |
 | Quyền | % revenue share có điều kiện của version + ưu tiên beta | Phí protocol, thưởng season |
 | Rủi ro | Mất phần lớn nếu version fail | Loãng nếu emission vượt kiểm soát |
 
@@ -198,7 +198,7 @@ Launch "Neon Drift 1.5.0", graduation đúng ngưỡng:
 > 70.86 → 60.20 SOL (−15%), vì SOL phải rời escrow để mua thanh khoản thật.
 > Kiểm: [`sim/tokenomics_sim.py`](../../sim/tokenomics_sim.py) mục 3b, assertion `S3c`.
 
-**Chi phí MetaPump cho launch:** rent ~0.011 SOL + 2 CPI + compute ⇒ **< $2**. Margin gộp trên launch ≈ 1.9 SOL (~$285) ⇒ **dương** ngay từ launch đầu.
+**Chi phí Game9K cho launch:** rent ~0.011 SOL + 2 CPI + compute ⇒ **< $2**. Margin gộp trên launch ≈ 1.9 SOL (~$285) ⇒ **dương** ngay từ launch đầu.
 Phí audit/support phân bổ: nếu 600 launch/năm, chi phí audit 1 năm ($60k) ⇒ $100/launch ⇒ vẫn dương.
 
 ---
@@ -249,7 +249,7 @@ Xem kết quả: [`sim/RESULTS.md`](../../sim/RESULTS.md).
 
 ## 8. Những gì **không** làm (và vì sao)
 
-| Ý tưởng phổ biến | Vì sao MetaPump không làm |
+| Ý tưởng phổ biến | Vì sao Game9K không làm |
 |---|---|
 | Reflection / holder dividend từ volume | Tạo "yield" giả, dễ vi phạm chứng khoán, thưởng cho người giữ chứ không phải người chơi |
 | Buy-back & burn bằng doanh thu | Đẩy giá ngắn hạn, nhưng tạo kỳ vọng lợi nhuận ⇒ rủi ro pháp lý cao |

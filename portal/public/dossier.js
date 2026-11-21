@@ -40,7 +40,7 @@ async function api(path, { method = 'GET', body } = {}) {
 
 const shell = (...kids) => $app.replaceChildren(
   el('div', { class: 'gate' },
-    el('div', { class: 'brand' }, el('span', { class: 'dot' }), 'MetaPump'),
+    el('div', { class: 'brand' }, el('span', { class: 'dot' }), 'Game9K'),
     el('div', { class: 'card' }, ...kids),
   ),
 );
@@ -136,7 +136,7 @@ function renderViewer(v) {
   // ngoài phạm vi, và đã ghi trong docs/portal §8b.
 
   const bar = el('div', { class: 'vbar' },
-    el('div', { class: 'brand', style: 'margin:0' }, el('span', { class: 'dot', style: 'width:7px;height:7px' }), 'MetaPump'),
+    el('div', { class: 'brand', style: 'margin:0' }, el('span', { class: 'dot', style: 'width:7px;height:7px' }), 'Game9K'),
     el('span', { class: 'name', text: v.title }),
     el('span', { class: 'chip', text: v.page_count + ' trang' }),
     el('span', { class: 'chip lime', text: v.watermark_id }),
@@ -180,7 +180,7 @@ function watermarkSvg(text) {
   const safe = String(text).replace(/[<>&"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="420" height="240">
     <g transform="translate(210,120) rotate(-26)">
-      <text x="0" y="0" fill="#1a1a1a" font-size="12" font-family="monospace" text-anchor="middle">MetaPump</text>
+      <text x="0" y="0" fill="#1a1a1a" font-size="12" font-family="monospace" text-anchor="middle">Game9K</text>
       <text x="0" y="17" fill="#1a1a1a" font-size="9.5" font-family="monospace" text-anchor="middle">${safe}</text>
     </g></svg>`;
   return 'data:image/svg+xml;utf8,' + encodeURIComponent(svg);

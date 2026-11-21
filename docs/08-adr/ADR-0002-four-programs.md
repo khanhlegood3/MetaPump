@@ -13,7 +13,7 @@
 
 Cần quyết định: 1 program duy nhất (đơn giản) hay nhiều program (linh hoạt)?
 
-**Quyết định:** 4 program — `metapump_registry`, `metapump_curve`, `metapump_escrow`, `metapump_rewards`.
+**Quyết định:** 4 program — `game9k_registry`, `game9k_curve`, `game9k_escrow`, `game9k_rewards`.
 
 **Lý do:**
 - `curve` chứa logic kinh tế bất biến; muốn "đóng băng" nó (immutable) sau 90 ngày mà vẫn tiến hoá được các phần khác.
@@ -36,7 +36,7 @@ Ghi trong phần "Hệ quả" ở trên. Rủi ro còn lại phải được the
 
 ## Tài liệu tham chiếu
 
-- [PRD](../01-requirements/PRD-metapump.md)
+- [PRD](../01-requirements/PRD-game9k.md)
 - [Kiến trúc](../05-contracts/overview.md)
 - [NFR](../06-nfr/nfr-spec.md)
 - [Roadmap](../07-delivery/roadmap.md)

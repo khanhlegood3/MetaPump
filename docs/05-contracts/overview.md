@@ -19,10 +19,10 @@ Tiêu chí tách: **thay đổi độc lập** và **bề mặt rủi ro khác n
 
 | Program | Trách nhiệm | Thay đổi? | Rủi ro |
 |---|---|---|---|
-| `metapump_registry` | Version registry, merkle anchor rating, version proof | Hiếm (metadata) | Thấp |
-| `metapump_curve` | Version Bond: mint, bonding curve, epoch cap, play-gate, exit fee, graduation | **Không bao giờ** sau launch (kinh tế) | **Cao nhất** |
-| `metapump_escrow` | Escrow theo milestone, refund, giải ngân | Trung bình (thêm loại milestone) | Cao |
-| `metapump_rewards` | Season merkle claim, player reward pool | Trung bình | Trung bình |
+| `game9k_registry` | Version registry, merkle anchor rating, version proof | Hiếm (metadata) | Thấp |
+| `game9k_curve` | Version Bond: mint, bonding curve, epoch cap, play-gate, exit fee, graduation | **Không bao giờ** sau launch (kinh tế) | **Cao nhất** |
+| `game9k_escrow` | Escrow theo milestone, refund, giải ngân | Trung bình (thêm loại milestone) | Cao |
+| `game9k_rewards` | Season merkle claim, player reward pool | Trung bình | Trung bình |
 
 Lý do **không** gộp curve + escrow: nếu gộp, mỗi lần thêm loại milestone phải upgrade program giữ tiền ⇒ tăng rủi ro. Tách ra thì `curve` có thể bị "đóng băng" (immutable) trong khi `escrow` vẫn tiến hoá.
 
@@ -34,7 +34,7 @@ Xem [ADR-0002](../08-adr/ADR-0002-four-programs.md).
 
 ```
                     ┌──────────────────────────────────────────┐
-                    │           metapump_curve                 │
+                    │           game9k_curve                 │
                     │  register_launch  buy  sell  graduate     │
                     │  ┌────────────────────────────────────┐  │
                     │  │ CurveState (PDA)                   │  │
@@ -45,20 +45,20 @@ Xem [ADR-0002](../08-adr/ADR-0002-four-programs.md).
              CPI: transfer │                    │ CPI: invoke escrow
              SOL in/out    │                    │ to lock proceeds
                     ┌──────▼──────┐      ┌──────▼──────────────┐
-                    │ Token-2022  │      │  metapump_escrow    │
+                    │ Token-2022  │      │  game9k_escrow    │
                     │ Bond mint   │      │  (EscrowState PDA)  │
                     │ + hook      │      │  milestones[],      │
                     └──────┬──────┘      │  released, refunds  │
                            │             └──────┬──────────────┘
                            │                   │
                     ┌──────▼───────────────────▼──────────────┐
-                    │      metapump_rewards                   │
+                    │      game9k_rewards                   │
                     │  MerkleClaim (PDA), reward vault        │
                     │  claim(proof) · expire → treasury       │
                     └──────┬──────────────────────────────────┘
                            │ reads version proof
                     ┌──────▼──────────┐
-                    │ metapump_registry│   version PDA, merkle root history
+                    │ game9k_registry│   version PDA, merkle root history
                     └─────────────────┘
 ```
 

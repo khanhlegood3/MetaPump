@@ -1,4 +1,4 @@
-# Personas & Jobs-To-Be-Done — MetaPump
+# Personas & Jobs-To-Be-Done — Game9K
 
 > P01 artifact. Mỗi persona phải xuất hiện trong ≥ 1 user story của [backlog](backlog.md), nếu không ⇒ xoá persona.
 > Mỗi persona có **anti-persona** để tránh thiết kế cho người không tồn tại.
@@ -41,7 +41,7 @@
 | Đau | Số liệu portal không đủ chi tiết; lo ngại reputation; lo ngại phải tự viết smart contract |
 | Sợ nhất | Một launch thất bại làm mất uy tín studio với player hiện tại |
 | Success | A/B 2 version có ý nghĩa thống kê; escrow giải ngân đúng milestone; không có sự cố pháp lý |
-| **Anti-persona** | Studio lớn chỉ muốn dùng MetaPump làm CDN. Không ưu tiên. |
+| **Anti-persona** | Studio lớn chỉ muốn dùng Game9K làm CDN. Không ưu tiên. |
 
 **Hệ quả thiết kế:** cần A/B version routing (M7-003) với khoảng tin cậy hiển thị; cần "reputation shield" — cho phép launch **không** mở curve công khai (private placement cho cộng đồng hiện có).
 

@@ -18,7 +18,7 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
-import { buildDiff, byClass, walk } from '/home/user/MetaPump/scripts/build_diff_reference.mjs';
+import { buildDiff, byClass, walk } from '/home/user/Game9K/scripts/build_diff_reference.mjs';
 
 const root = '/tmp/corpus';
 // Danh sách CỐ ĐỊNH — không quét thư mục, vì /tmp có thể còn thư mục tạm khác.

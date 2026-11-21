@@ -1,15 +1,15 @@
-# MetaPump · Vận hành theo AI-Agile Framework
+# Game9K · Vận hành theo AI-Agile Framework
 
 > Framework gốc: *AI-Agile Product Development Framework* — Principal Architect's Process Guide v1.0
 > (AI-native · HITL-governed · Cloud-native · Frontend-first), 6 phase P01→P06.
 
-Tài liệu này là **hiến pháp vận hành** của dự án MetaPump: nó nói *ai* sinh artifact, *ai* ký, *khi nào* được sang phase tiếp theo, và *cái gì* được coi là bằng chứng hoàn thành. Mọi tài liệu khác trong `docs/` phải tuân theo đây; nếu mâu thuẫn, file này thắng và phải mở ADR để sửa.
+Tài liệu này là **hiến pháp vận hành** của dự án Game9K: nó nói *ai* sinh artifact, *ai* ký, *khi nào* được sang phase tiếp theo, và *cái gì* được coi là bằng chứng hoàn thành. Mọi tài liệu khác trong `docs/` phải tuân theo đây; nếu mâu thuẫn, file này thắng và phải mở ADR để sửa.
 
 ---
 
-## 1. Bốn nguyên tắc, cụ thể hoá cho MetaPump
+## 1. Bốn nguyên tắc, cụ thể hoá cho Game9K
 
-| Nguyên tắc framework | Cụ thể hoá ở MetaPump |
+| Nguyên tắc framework | Cụ thể hoá ở Game9K |
 |---|---|
 | **01 Frontend-First, Contract-Driven** | Không một dòng code backend nào cho một module trước khi [screen specs](../02-ux/screen-specs.md) được ký. OpenAPI **suy ra từ** màn hình đã ký, không phải từ trí tưởng tượng của backend. Mock server (Prism) chạy trong CI và là thứ frontend bind vào từ Day 1. |
 | **02 AI Generates, Humans Approve** | AI viết PRD/OpenAPI/DDL/Anchor code. Con người **ký gate** bằng file `*.signoff.md` có commit hash + tên + ngày. Không có sign-off ⇒ không merge vào `main`, không deploy. |
@@ -20,9 +20,9 @@ Tài liệu này là **hiến pháp vận hành** của dự án MetaPump: nó n
 
 ---
 
-## 2. Mapping 6 phase → module MetaPump
+## 2. Mapping 6 phase → module Game9K
 
-| Phase | Artifact bàn giao | Module MetaPump được mở khoá | Thời gian mục tiêu |
+| Phase | Artifact bàn giao | Module Game9K được mở khoá | Thời gian mục tiêu |
 |---|---|---|---|
 | **P01** Requirement Intelligence | PRD, personas/JTBD, backlog MoSCoW, BDD scenarios | Toàn bộ scope | 1–2 ngày |
 | **P02** Frontend UX Agreement | IA, user flows, screen specs, design tokens, prototype click được | M2, M4 (portal, rating UI) | 2–4 ngày |
@@ -31,13 +31,13 @@ Tài liệu này là **hiến pháp vận hành** của dự án MetaPump: nó n
 | **P05** NFR & WAF Review | NFR spec, WAF gap report, STRIDE, ADR | Trước mọi cut production | 1 ngày/domain |
 | **P06** Cloud Deployment | IaC, GitOps pipeline, dashboards, runbook | GA | 4–8 giờ IaC |
 
-Với MetaPump, P01→P03 được chạy **một lần cho platform core** và **lặp lại theo từng module** (increment). Lý do: on-chain program (P04) phụ thuộc chặt vào tham số kinh tế — mà tham số kinh tế là yêu cầu sản phẩm, không phải chi tiết kỹ thuật. Xem [ADR-0001](../08-adr/ADR-0001-modular-phase-loop.md).
+Với Game9K, P01→P03 được chạy **một lần cho platform core** và **lặp lại theo từng module** (increment). Lý do: on-chain program (P04) phụ thuộc chặt vào tham số kinh tế — mà tham số kinh tế là yêu cầu sản phẩm, không phải chi tiết kỹ thuật. Xem [ADR-0001](../08-adr/ADR-0001-modular-phase-loop.md).
 
 ---
 
-## 3. Chuỗi công cụ AI (toolchain) của MetaPump
+## 3. Chuỗi công cụ AI (toolchain) của Game9K
 
-| Phase | Primary AI | MCP / connector | Tool phụ | Ghi chú MetaPump |
+| Phase | Primary AI | MCP / connector | Tool phụ | Ghi chú Game9K |
 |---|---|---|---|---|
 | P01 | Claude (Projects, system prompt `docs/00-framework/prompts/p01-prd.md`) | GitHub Issues, Notion, Linear | — | System prompt yêu cầu AI **nêu giả định** thay vì hỏi vòng vo; mọi giả định nằm ở PRD §11 |
 | P02 | Claude + v0/Stitch | Figma MCP | Vercel preview, GitHub PR, Chromatic | Prototype tĩnh trong `prototype/` là bản preview của gate P02 |
@@ -149,11 +149,11 @@ Xem [docs/portal](../portal/README.md) để biết cách vận hành.
 | **Doc freshness** | 0 file docs lệch schema/OpenAPI | CI job `docs-drift` |
 | **AI rework rate** | < 25% PR bị reject vì lỗi requirement | label `rework:req` |
 
-`docs-drift` là fitness function đặc thù của MetaPump: CI parse `schema.sql` + `openapi.yaml` rồi so với data dictionary; lệch ⇒ fail. Mục tiêu: living docs không bị mục.
+`docs-drift` là fitness function đặc thù của Game9K: CI parse `schema.sql` + `openapi.yaml` rồi so với data dictionary; lệch ⇒ fail. Mục tiêu: living docs không bị mục.
 
 ---
 
-## 7. Vì sao MetaPump phải là "frontend-first" nghiêm ngặt
+## 7. Vì sao Game9K phải là "frontend-first" nghiêm ngặt
 
 Trong game portal, **80% rủi ro sản phẩm nằm ở màn hình**: một game card không đủ thông tin ⇒ player không click; một rating widget không giải thích được trọng số ⇒ player mất niềm tin; một curve chart không hiển thị phí ⇒ player thấy bị lừa. Những rủi ro này không thể phát hiện bằng review API.
 

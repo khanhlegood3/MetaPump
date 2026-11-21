@@ -138,7 +138,7 @@ async function withAdapter(env, fn) {
   }
 }
 
-const TOKEN = 'metapump-nha-dau-tu-2026-link-chinh-x9f3kq';
+const TOKEN = 'game9k-nha-dau-tu-2026-link-chinh-x9f3kq';
 
 describe('adapter Vercel — lỗi đã lọt ra production', () => {
   test('Vercel giữ nguyên đường dẫn khi rewrite ⇒ /portal phải trả 200, không 404', async () => {
@@ -160,7 +160,7 @@ describe('adapter Vercel — lỗi đã lọt ra production', () => {
         const meta = await fetch(`${base}/api/doc/${TOKEN}`);
         assert.equal(meta.status, 200, 'link đã seed phải tra được');
         const body = await meta.json();
-        assert.match(body.title, /MetaPump/i);
+        assert.match(body.title, /Game9K/i);
       },
     );
   });

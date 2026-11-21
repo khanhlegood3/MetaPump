@@ -1,4 +1,4 @@
-# Account Layouts — MetaPump Programs
+# Account Layouts — Game9K Programs
 
 > Mọi account đều có discriminator 8 byte (Anchor). Kích thước tính bằng byte, **cộng 8**.
 > Quy ước: `u64` cho lamports/base units; `u16` cho bps; `i64` cho timestamp (Solana `Clock::unix_timestamp`).
@@ -6,7 +6,7 @@
 
 ---
 
-## `metapump_registry`
+## `game9k_registry`
 
 ### VersionAccount
 ```rust
@@ -77,7 +77,7 @@ pub struct PlayProofAccount {
 
 ---
 
-## `metapump_curve`
+## `game9k_curve`
 
 ### LaunchAccount
 ```rust
@@ -165,7 +165,7 @@ Xem [security §3](security.md#3-các-lỗ-hổng-kinh-tế-và-cách-chặn) đ
 
 ---
 
-## `metapump_escrow`
+## `game9k_escrow`
 
 ### EscrowAccount
 ```rust
@@ -213,7 +213,7 @@ pub struct MilestoneAccount {
 
 ---
 
-## `metapump_rewards`
+## `game9k_rewards`
 
 ### SeasonAccount
 ```rust

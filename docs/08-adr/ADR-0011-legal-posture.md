@@ -22,7 +22,7 @@
 
 **Điều kiện tiên quyết để mở launchpad ở VN:** legal opinion về:
 1. Bond có bị coi là "chứng khoán" theo Nghị định 155/2020 không?
-2. MetaPump có cần giấy phép trò chơi điện tử trực tuyến (Nghị định 147/2024)?
+2. Game9K có cần giấy phép trò chơi điện tử trực tuyến (Nghị định 147/2024)?
 3. Nghĩa vụ thuế của creator nhận USDC.
 
 **Nếu legal opinion nói "có rủi ro cao":** phương án fallback là **bỏ bond**, chỉ dùng revenue-share off-chain (studio nhận % doanh thu theo hợp đồng, không có token). Điều này làm mất phần lớn giá trị sản phẩm nhưng vẫn giữ portal + rating.
@@ -36,7 +36,7 @@ Ghi trong phần "Hệ quả" ở trên. Rủi ro còn lại phải được the
 
 ## Tài liệu tham chiếu
 
-- [PRD](../01-requirements/PRD-metapump.md)
+- [PRD](../01-requirements/PRD-game9k.md)
 - [Kiến trúc](../05-contracts/overview.md)
 - [NFR](../06-nfr/nfr-spec.md)
 - [Roadmap](../07-delivery/roadmap.md)

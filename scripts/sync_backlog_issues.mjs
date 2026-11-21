@@ -108,7 +108,7 @@ function ensureLabels(names) {
   for (const name of missing) {
     try {
       gh(['label', 'create', name, '--color', labelColour(name),
-        '--description', `MetaPump backlog · ${name}`]);
+        '--description', `Game9K backlog · ${name}`]);
     } catch (e) {
       // đua giữa 2 lần chạy song song: label vừa được tạo bởi tiến trình khác
       if (!/already exists/i.test(String(e.stderr || e.message))) throw e;

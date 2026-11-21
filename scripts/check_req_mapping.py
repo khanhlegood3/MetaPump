@@ -8,7 +8,7 @@ và mọi REQ được map phải có story + (screen hoặc lý do 'no screen')
 import re, sys, os
 os.chdir(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-prd = open('docs/01-requirements/PRD-metapump.md', encoding='utf-8').read()
+prd = open('docs/01-requirements/PRD-game9k.md', encoding='utf-8').read()
 bl = open('docs/01-requirements/backlog.md', encoding='utf-8').read()
 
 # REQ khai báo trong PRD: dòng bảng bắt đầu bằng | REQ-Mx-nnn |

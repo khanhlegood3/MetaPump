@@ -68,7 +68,7 @@ describe('adapter serverless (Vercel)', () => {
     const r = await invoke(app, { url: '/' });
     assert.equal(r.status, 200);
     assert.match(r.headers['content-type'], /text\/html/);
-    assert.match(r.body, /MetaPump/);
+    assert.match(r.body, /Game9K/);
     await app.portal.close();
   });
 

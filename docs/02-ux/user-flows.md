@@ -1,4 +1,4 @@
-# User Flows — MetaPump
+# User Flows — Game9K
 
 > P02 artifact. Sáu luồng bắt buộc phải click được trong [prototype](../../prototype/index.html).
 > Mỗi bước ghi rõ: màn hình, hành động, API call, trạng thái lỗi. Một luồng không có lỗi = một luồng chưa được thiết kế.

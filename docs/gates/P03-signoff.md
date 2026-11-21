@@ -18,7 +18,7 @@
 - [ ] `npx @redocly/cli lint docs/03-api/openapi.yaml` → **0 error**
 - [ ] Mọi màn hình P02 ánh xạ 1-1 tới endpoint (bảng traceability trong api-conventions §7)
 - [ ] DDL parse được trên PostgreSQL 16; mọi FK có index; mọi bảng có `created_at`
-- [ ] `metapump.dbml` và `schema.sql` cùng danh sách bảng (CI check)
+- [ ] `game9k.dbml` và `schema.sql` cùng danh sách bảng (CI check)
 - [ ] Mọi mutation tiền tệ có idempotency key, hoặc chứng minh idempotent tự nhiên
 - [ ] Event contract có `schema_version` + backwards-compat policy
 - [ ] Không endpoint nào có thể nhận private key / seed phrase

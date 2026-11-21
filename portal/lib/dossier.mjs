@@ -42,20 +42,20 @@ const CONTENT = path.join(HERE, '..', 'content');
 export const DOCUMENTS = [
   {
     doc_id: 'doc_whitepaper_vi',
-    title: 'MetaPump — White Paper',
+    title: 'Game9K — White Paper',
     subtitle: 'Phiên bản game là đơn vị của tài sản',
     kind: 'whitepaper',
     version: 'v1.5 · tháng 11/2026',
-    filename: 'metapump-whitepaper-vi.pdf',
+    filename: 'game9k-whitepaper-vi.pdf',
     mime: 'application/pdf',
   },
   {
     doc_id: 'doc_pitch_deck',
-    title: 'MetaPump — Investor Pitch Deck',
+    title: 'Game9K — Investor Pitch Deck',
     subtitle: 'Lộ trình gọi vốn đa vòng · Pre-Seed $1M',
     kind: 'pitch_deck',
     version: 'v1.5 · tháng 11/2026',
-    filename: 'MetaPump-Pitch-Deck.pdf',
+    filename: 'Game9K-Pitch-Deck.pdf',
     mime: 'application/pdf',
   },
 ];

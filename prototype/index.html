@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-<title>MetaPump · P02 Prototype</title>
+<title>Game9K · P02 Prototype</title>
 <style>
   :root{
     --bg-0:#0B0E14; --bg-1:#111725; --bg-2:#1A2233; --line:#263149;
@@ -154,7 +154,7 @@
 
 <header class="top">
   <div class="top-in">
-    <div class="logo"><span class="dot"></span>MetaPump</div>
+    <div class="logo"><span class="dot"></span>Game9K</div>
     <nav class="nav" id="nav">
       <button data-go="home" class="on">Khám phá</button>
       <button data-go="game">Game</button>
@@ -426,7 +426,7 @@
 <section class="screen" id="s-proof">
   <button class="btn btn-ghost" style="margin:18px 0 14px" data-go="game">← Quay lại game</button>
   <h1>Kiểm chứng số liệu đánh giá</h1>
-  <p style="max-width:680px">Mỗi giờ, MetaPump chụp lại (snapshot) toàn bộ đánh giá, tính một merkle root và ghi root đó lên Solana. Không ai — kể cả chúng tôi — sửa được số liệu đã chốt.</p>
+  <p style="max-width:680px">Mỗi giờ, Game9K chụp lại (snapshot) toàn bộ đánh giá, tính một merkle root và ghi root đó lên Solana. Không ai — kể cả chúng tôi — sửa được số liệu đã chốt.</p>
   <div class="card pad">
     <h3>Snapshot gần nhất</h3>
     <div class="kv"><span>Thời điểm</span><span class="mono">2026-11-18 09:00 UTC</span></div>
@@ -436,7 +436,7 @@
     <div class="kv"><span>Commitment</span><span class="chip ok">finalized</span></div>
     <div class="divider"></div>
     <h3>Lệnh kiểm chứng</h3>
-    <pre class="mono" style="background:#0A0F1A;border:1px solid var(--line);border-radius:10px;padding:12px;overflow:auto;font-size:12px;margin:0">npx @metapump/verify \
+    <pre class="mono" style="background:#0A0F1A;border:1px solid var(--line);border-radius:10px;padding:12px;overflow:auto;font-size:12px;margin:0">npx @game9k/verify \
   --snapshot 0x8f3c14d2…a71d \
   --proof ./my-rating.proof.json \
   --cluster mainnet-beta</pre>
@@ -529,7 +529,7 @@
         <div class="muted" style="font-size:11.5px;margin:10px 0 4px" id="quoteTimer">Báo giá hết hạn sau 30s</div>
         <div class="banner bad" style="margin-bottom:10px" id="gateWarn" >Bạn đã gần chạm giới hạn khung 10 phút. Giao dịch có thể bị từ chối on-chain.</div>
         <button class="btn btn-primary" style="width:100%" id="btnBuy">Mua bằng ví của bạn</button>
-        <div class="muted" style="font-size:11.5px;margin-top:8px;text-align:center">Bạn ký trong ví của mình. MetaPump không giữ khoá.</div>
+        <div class="muted" style="font-size:11.5px;margin-top:8px;text-align:center">Bạn ký trong ví của mình. Game9K không giữ khoá.</div>
       </div>
 
       <div class="card pad" style="margin-top:14px">
@@ -612,7 +612,7 @@
         <div class="stat" style="margin:6px 0 2px" id="claimable">1,240 điểm</div>
         <div class="muted" style="font-size:12.5px;margin-bottom:14px">≈ 12.4 MPUMP · gộp 3 tuần trong 1 giao dịch</div>
         <button class="btn btn-primary" style="width:100%" id="btnClaim">Nhận thưởng</button>
-        <div class="muted" style="font-size:11.5px;margin-top:10px">Lần đầu: MetaPump trả phí mạng. Hạn nhận 90 ngày.</div>
+        <div class="muted" style="font-size:11.5px;margin-top:10px">Lần đầu: Game9K trả phí mạng. Hạn nhận 90 ngày.</div>
       </div>
       <div class="card pad" style="margin-top:14px">
         <h3>Hạng của bạn</h3>
@@ -897,7 +897,7 @@
 
 <script>
 /* =========================================================
-   MetaPump P02 prototype — vanilla JS, no build step
+   Game9K P02 prototype — vanilla JS, no build step
    ========================================================= */
 const $ = (s, r=document) => r.querySelector(s);
 const $$ = (s, r=document) => [...r.querySelectorAll(s)];
@@ -1186,7 +1186,7 @@ $('#btnBuy').onclick = ()=>{
     <div class="banner info" style="margin-bottom:14px">Giao dịch mẫu — không có tiền thật trong prototype.</div>
     <div class="steps">
       <div class="step done"><span class="n">1</span><div><div class="step-t">Báo giá</div><div class="step-d">${amt.toFixed(2)} SOL · hết hạn 30s</div></div></div>
-      <div class="step done"><span class="n">2</span><div><div class="step-t">Bạn ký trong ví</div><div class="step-d">MetaPump không giữ khoá</div></div></div>
+      <div class="step done"><span class="n">2</span><div><div class="step-t">Bạn ký trong ví</div><div class="step-d">Game9K không giữ khoá</div></div></div>
       <div class="step now"><span class="n">3</span><div><div class="step-t">Đang gửi lên Solana</div><div class="step-d">commitment: confirmed</div></div></div>
       <div class="step"><span class="n">4</span><div><div class="step-t">Hoàn tất</div><div class="step-d">Số dư và vị thế được cập nhật</div></div></div>
     </div>
@@ -1297,7 +1297,7 @@ $('#btnClaim').onclick = ()=>{
   setTimeout(()=>{
     $('#btnClaim').textContent = 'Đã nhận ✓';
     $('#claimable').textContent = '0 điểm';
-    toast('Đã nhận 1,240 điểm trong 1 giao dịch (gộp 3 tuần). Phí mạng do MetaPump trả.');
+    toast('Đã nhận 1,240 điểm trong 1 giao dịch (gộp 3 tuần). Phí mạng do Game9K trả.');
   }, 1400);
 };
 
@@ -1371,7 +1371,7 @@ setSide('buy');
     const token = 'tk_' + Math.random().toString(36).slice(2, 10);
     res.innerHTML = '<div class="banner ok" style="font-size:12.5px">'
       + '<b>Link chỉ hiện một lần.</b> DB chỉ lưu hash của token — mất là tạo lại.<br>'
-      + '<span class="mono" style="font-size:12px">metapump.gg/v/' + token + '</span>'
+      + '<span class="mono" style="font-size:12px">game9k.gg/v/' + token + '</span>'
       + '</div>';
     toast('Đã tạo link — chỉ hiện một lần');
   });

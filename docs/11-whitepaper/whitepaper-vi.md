@@ -1,4 +1,4 @@
-# MetaPump — White Paper
+# Game9K — White Paper
 
 ## Phiên bản game là đơn vị của tài sản
 
@@ -17,7 +17,7 @@
 ---
 
 > ### Một câu
-> **MetaPump là Bệ phóng Vốn đồng bộ theo phiên bản Game đầu tiên trên Thế giới**
+> **Game9K là Bệ phóng Vốn đồng bộ theo phiên bản Game đầu tiên trên Thế giới**
 > (tài trợ game phát triển thật ở cấp độ phiên bản).
 > Người chơi chấm điểm từng bản cập nhật, cộng đồng tài trợ từng bản cập nhật, và tiền chỉ được giải ngân
 > khi bản cập nhật đó chứng minh được chất lượng bằng giờ chơi thật.
@@ -27,13 +27,13 @@
 > portal game (Poki, BSMNT — hàng trăm nghìn người chơi/ngày),
 > tài trợ cộng đồng bằng token (pump.fun, Virtuals — hàng chục triệu USD doanh thu/tháng),
 > và đánh giá có kiểm chứng (arena.io).
-> MetaPump nối cả ba bằng một đơn vị chung: **version**.
+> Game9K nối cả ba bằng một đơn vị chung: **version**.
 
 ---
 
 ## Bốn nguyên tử công nghệ — kinh tế, một đơn vị duy nhất
 
-**MetaPump** hợp nhất **4 nguyên tử công nghệ – kinh tế** xoay quanh đơn vị duy nhất là **Phiên bản** (`version`):
+**Game9K** hợp nhất **4 nguyên tử công nghệ – kinh tế** xoay quanh đơn vị duy nhất là **Phiên bản** (`version`):
 
 1. **Immutable Version Registry (Sổ cái Phiên bản Bất biến):** Mỗi bản build HTML5 phải khai báo mã băm bản gốc cha (`base_sha256`), bị từ chối tự động nếu không tăng số phiên bản, được đo tỷ lệ thay đổi thực chất (*Build Diff*), đóng dấu `SHA-256` lên Solana và chạy trên miền cô lập riêng.
 2. **Verified Play Version Rating (Định giá Chất lượng theo Phiên bản — Poki × Arena):** Chỉ người đã chơi thật (ví dụ ≥10 phút/24h với điểm *PoP/PoPW*) mới được chấm điểm có trọng số; mỗi bản cập nhật phải vượt phễu *Playtest → Player Fit 500 lượt → Web Fit* kết hợp đấu mù A/B (*Blind Version Duel:* `v(n)` *vs* `v(n-1)`), neo mã băm Merkle lên chuỗi mỗi giờ để không ai — kể cả cổng game — sửa được điểm.
@@ -41,7 +41,7 @@
 4. **On-Chain Play-Gate & Anti-Snipe Flywheel:** Điều kiện mua sớm dựa trên *dấu chân chơi thật* nằm ngay trong smart contract (không thể lách qua RPC), đi kèm giới hạn theo chu kỳ (*epoch cap*), trần ví và phí thoát sớm (`1–8%` theo thời gian giữ, **trần cứng `800 bps`** — xem [§④](#④-on-chain-play-gate--anti-snipe-flywheel)) biến mọi giao dịch mua-bán chớp nhoáng của bot thành **lỗ ròng chắc chắn** để nuôi quỹ thưởng game thủ thật.
 
 > **Luận điểm Đầu tư (Investment Thesis) trong 1 câu:**
-> *AI đã kéo chi phí sản xuất một bản game HTML5 về gần bằng 0, biến **kiểm định chất lượng theo phiên bản (Version Curation)** và **phân bổ vốn gắn với giờ chơi thật (Gate-First Capital Formation)** thành nút thắt cổ chai đắt giá nhất thập kỷ tới — và MetaPump sở hữu trọn vẹn nút thắt đó.*
+> *AI đã kéo chi phí sản xuất một bản game HTML5 về gần bằng 0, biến **kiểm định chất lượng theo phiên bản (Version Curation)** và **phân bổ vốn gắn với giờ chơi thật (Gate-First Capital Formation)** thành nút thắt cổ chai đắt giá nhất thập kỷ tới — và Game9K sở hữu trọn vẹn nút thắt đó.*
 
 > **Đọc tiếp để thấy từng con số trên được đặc tả ở đâu.** Bốn nguyên tử trên là **khung
 > khái niệm**; phần dưới (§①–§④) đối chiếu từng tuyên bố với đặc tả hình thức và chỉ rõ
@@ -65,7 +65,7 @@
 
 ## Bốn nguyên tử — đối chiếu với đặc tả hình thức
 
-MetaPump hợp nhất **4 nguyên tử** xoay quanh đơn vị duy nhất là **Phiên bản** (`version`).
+Game9K hợp nhất **4 nguyên tử** xoay quanh đơn vị duy nhất là **Phiên bản** (`version`).
 Mỗi nguyên tử giải quyết một thất bại khác nhau, và **chúng chỉ có nghĩa khi đứng cạnh nhau**:
 registry không có gate thì vô dụng, gate không có registry thì không biết gate cho bản nào.
 
@@ -344,10 +344,10 @@ thưởng người chơi thật. Đây không phải khẩu hiệu — nó là m
 > *AI đã kéo chi phí sản xuất một bản game HTML5 về gần bằng 0, biến **kiểm định chất
 > lượng theo phiên bản (Version Curation)** và **phân bổ vốn gắn với giờ chơi thật
 > (Gate-First Capital Formation)** thành nút thắt cổ chai đắt giá nhất thập kỷ tới —
-> và MetaPump sở hữu trọn vẹn nút thắt đó.*
+> và Game9K sở hữu trọn vẹn nút thắt đó.*
 >
 > **Điều câu này KHÔNG nói:** rằng nút thắt đó đã được chứng minh là đắt giá. Đó là
-> **luận điểm**, không phải dữ kiện. MetaPump hiện có đặc tả đầy đủ, một mô phỏng chạy
+> **luận điểm**, không phải dữ kiện. Game9K hiện có đặc tả đầy đủ, một mô phỏng chạy
 > lại được, và **chưa có chương trình nào trên mainnet** — xem [YP §14](../11-whitepaper/yellowpaper-vi.md#14-những-gì-chưa-đặc-tả-và-chưa-có-code).
 
 ---
@@ -407,9 +407,9 @@ một cách công khai, có trọng số, và có hệ quả kinh tế.
 
 Mọi thuật ngữ chuyên ngành trong tài liệu này đều được giải thích bằng **một case
 study cụ thể**, không bằng định nghĩa trừu tượng. Mỗi case study kết thúc bằng
-**thế mạnh tương ứng của MetaPump**, và ghi rõ nó nằm ở mục nào.
+**thế mạnh tương ứng của Game9K**, và ghi rõ nó nằm ở mục nào.
 
-| Thuật ngữ | Hiểu đơn giản là | Case study (có số, có năm) | MetaPump làm khác gì |
+| Thuật ngữ | Hiểu đơn giản là | Case study (có số, có năm) | Game9K làm khác gì |
 |---|---|---|---|
 | **Bản cập nhật (version)** | Một lần sửa/thêm nội dung cho game, phát hành lại | Studio Việt sửa 40 lỗi, thêm 12 màn (xem [§1.1](#11-nghịch-lý-của-nhà-phát-triển-game-web)). Trên Poki **2025**, điểm và doanh thu của game **không đổi**, vì portal xếp hạng theo *tựa game* chứ không theo *bản* | Version là **đơn vị của tài sản**: mỗi bản có điểm, doanh thu và vốn riêng ([§2.1](#21-đơn-vị-của-tài-sản-là-phiên-bản-không-phải-tựa-game)) |
 | **Tỷ lệ tốt nghiệp (graduation rate)** | Phần trăm dự án vượt qua được ngưỡng tối thiểu để tồn tại thật | **pump.fun 2025**: **0,89%** trên 11,6 triệu token; **2026**: khoảng **1,15%**. Nghĩa là cứ **100 dự án thì 99 không qua nổi ngưỡng** | Có **cổng trước khi mở vốn**: dự án phải chứng minh bằng giờ chơi thật rồi mới được huy động ([§2.3](#23-kết-quả-kỳ-vọng), §9) |
@@ -419,14 +419,14 @@ study cụ thể**, không bằng định nghĩa trừu tượng. Mỗi case stu
 | **PoPW (Proof of Play Work)** | Bằng chứng rằng người chơi đã chơi thật, không phải bot | Bot bơm số là lý do **0,52%** tốt nghiệp ở nhóm ví tạo nhiều token nhất (138.885 token, chỉ 729 qua; Arkham 2025). Số ảo làm mọi mô hình thưởng thành vô nghĩa | Thưởng **chỉ** dựa trên PoPW; có phí thoát sớm 4% khiến bot mua-bán vòng tròn **lỗ −8,92%** (mô phỏng S1) |
 | **Retention D1 / D7** | D1 = bao nhiêu % người quay lại ngày hôm sau; D7 = sau 7 ngày | **pump.fun 2025**: **75%** token chết trong ngày đầu, **93%** chết trong tháng đầu. **Mốc ngành game** (GameAnalytics 2026, 16.262 game): D1 median ~22%, **D7 median dưới 4%**, D7 top 25% là 6–7% | Mục tiêu P0: **D7 ≥ 20%** (§8) — nằm giữa **top 10% và top 1%** của ngành, nên là **mục tiêu tham vọng**, không phải kỳ vọng trung bình. Công bố như mục tiêu, **không** như cam kết ([§11](#11-điều-chúng-tôi-không-hứa)) |
 
-**Cách đọc bảng này:** cột cuối trả lời câu "vậy MetaPump có gì khác?". Nếu một
+**Cách đọc bảng này:** cột cuối trả lời câu "vậy Game9K có gì khác?". Nếu một
 dòng không có câu trả lời cụ thể, dòng đó không nên có trong tài liệu.
 
 **Bốn chữ viết tắt xuất hiện nhiều nhất, hiểu trong một câu:**
 
 | Viết tắt | Nghĩa đầy đủ | Hiểu trong một câu |
 |---|---|---|
-| **VPH** | View-Play-Hour, *giờ chơi thật mỗi người mỗi tuần* | Người chơi bỏ ra bao nhiêu giờ thật; đây là đơn vị đo **và** đơn vị trả tiền của MetaPump |
+| **VPH** | View-Play-Hour, *giờ chơi thật mỗi người mỗi tuần* | Người chơi bỏ ra bao nhiêu giờ thật; đây là đơn vị đo **và** đơn vị trả tiền của Game9K |
 | **PoPW** | Proof of Play Work, *bằng chứng chơi thật* | Bằng chứng người chơi là người thật chứ không phải bot; không có nó thì mọi phần thưởng đều bị farm |
 | **D1 / D7** | Day 1 / Day 7 retention | Bao nhiêu % người chơi quay lại vào ngày hôm sau (D1) hoặc sau 7 ngày (D7) |
 | **eCPM** | Effective Cost Per Mille | Số tiền quảng cáo thu được cho mỗi 1.000 lượt hiển thị |
@@ -444,7 +444,7 @@ lấy trung bình theo cách nào. Số nào không trả lời được thì b�
 | Virtuals **85% chết** | 10/2026 | 1.232 agent **đã** tốt nghiệp (census registry Base) | Đếm agent không còn giao dịch đáng kể ÷ 1.232. **Mẫu số không phải** "18.000+ agent" mà Virtuals quảng cáo — đó là số prototype nhiều chuỗi, khác đơn vị đo |
 | Poki **625 triệu người chơi** | 2025 | Toàn hệ Poki | Số người chơi **duy nhất** trong năm, cộng dồn — không phải MAU. MAU tự công bố là 100 triệu; phân tích độc lập đặt ~30 triệu |
 | Poki **1 tỷ lượt chơi** | riêng tháng 6/2025 | Toàn hệ Poki | Tổng game session trong **một** tháng, không nhân lên thành năm |
-| MetaPump **~$2,37 hạ tầng / 1.000 VPH** | dự phóng base | Kịch bản base (§6.2) | $1.230 ÷ (120.000 VPH/tuần × 4,33) × 1.000. Đây là **dự phóng**, không phải số đo — và là **chỉ hạ tầng**, chưa có chi phí người |
+| Game9K **~$2,37 hạ tầng / 1.000 VPH** | dự phóng base | Kịch bản base (§6.2) | $1.230 ÷ (120.000 VPH/tuần × 4,33) × 1.000. Đây là **dự phóng**, không phải số đo — và là **chỉ hạ tầng**, chưa có chi phí người |
 | **Mốc ngành eCPM** | 2026 | Benchmark công khai | Rewarded **$8–$12** pha trộn toàn cầu; **$15–$28** Mỹ/Canada; **$1–$3** bậc 3. Xem [§6.2b](#62b-đối-chiếu-mức-trung-bình-ngành--và-hai-phép-tính-chúng-tôi-làm-sai) |
 | **Mốc ngành retention** | 2025 | 16.262 game mobile (GameAnalytics 2026) | D1 median ~22%; D7 median **dưới 4%**; D7 top 25% 6–7% |
 
@@ -452,10 +452,10 @@ lấy trung bình theo cách nào. Số nào không trả lời được thì b�
 > Nó nói 85% trong số **đã qua cổng** thất bại. Tỷ lệ trên toàn bộ dự án tạo ra còn
 > thấp hơn nhiều. Đây chính là lập luận cho việc **cổng phải đặt trước khi mở vốn**.
 
-### 1.2d Ba case study — chỗ MetaPump khác biệt
+### 1.2d Ba case study — chỗ Game9K khác biệt
 
 Ba câu chuyện dưới đây đều dùng **số công khai có năm**, và mỗi câu kết bằng
-**đúng một thế mạnh** của MetaPump. Không câu nào kết bằng "chúng tôi tốt hơn"
+**đúng một thế mạnh** của Game9K. Không câu nào kết bằng "chúng tôi tốt hơn"
 chung chung — vì câu đó không kiểm được.
 
 #### Case 1 — Poki: nền tảng phân phối lớn nhất, nhưng không đo được *bản cập nhật*
@@ -471,7 +471,7 @@ nhiêu?"* Bảng xếp hạng là theo **tựa game**, không theo **bản**.
 Không phải vì Poki tệ — Poki trả 100% doanh thu cho traffic tự mang, và chia 50/50
 khi Poki mang traffic. Nhưng "chất lượng bản mới" không phải thứ họ đo.
 
-**Thế mạnh MetaPump:** **đo ở cấp bản cập nhật**, không ở cấp tựa game. Đó là toàn
+**Thế mạnh Game9K:** **đo ở cấp bản cập nhật**, không ở cấp tựa game. Đó là toàn
 bộ §2. Không có thế mạnh nào khác trong tài liệu này đứng độc lập được — nếu
 không đo được theo bản thì không định giá được theo bản.
 
@@ -485,7 +485,7 @@ $69.000 theo giá lúc đó), không phải mốc $69k cố định như nhiều
 **một phần ba** giá trong vòng **20 phút** sau khi chuyển sàn (nghiên cứu 2026).
 Nghĩa là: *qua được cổng không có nghĩa là sống.*
 
-**Thế mạnh MetaPump:** **cổng trước khi mở vốn**, không phải sau. Một bản cập nhật
+**Thế mạnh Game9K:** **cổng trước khi mở vốn**, không phải sau. Một bản cập nhật
 phải có giờ chơi thật rồi mới được huy động. Và điều kiện "qua cổng" của chúng
 tôi là **chất lượng đo được**, không phải **vốn đổ vào đủ nhiều** — hai thứ rất
 khác nhau, và sự khác nhau đó chính là lý do 84,1% kia tồn tại.
@@ -498,12 +498,12 @@ chỉ **6** agent còn giao dịch trên $1M trong 30 ngày.
 Virtuals đã thêm nhiều hạ tầng (ACP, EconomyOS, x402) để cải thiện chất lượng.
 Tỷ lệ sống **không cải thiện tương ứng**.
 
-**Thế mạnh MetaPump:** **cổng là điều kiện, không phải tính năng.** Chúng tôi
+**Thế mạnh Game9K:** **cổng là điều kiện, không phải tính năng.** Chúng tôi
 không bán hạ tầng cho dự án yếu — chúng tôi **không mở vốn** cho dự án chưa qua
 cổng. Đây là lý do §9 tồn tại (rủi ro & cách tự khoá tay), và lý do chúng tôi cam
 kết **không mở bond trước khi có 500 người chơi/tuần** — đúng điểm chết của Virtuals.
 
-> **Điều ba case này KHÔNG chứng minh:** rằng MetaPump sẽ thành công. Chúng chỉ
+> **Điều ba case này KHÔNG chứng minh:** rằng Game9K sẽ thành công. Chúng chỉ
 > chứng minh **khoảng trống là thật** và **có số đo**. Xem [§11](#11-điều-chúng-tôi-không-hứa).
 
 ### 1.3 Câu hỏi mà thị trường chưa có sản phẩm nào trả lời
@@ -545,9 +545,9 @@ Mỗi version có **bốn thứ riêng biệt**:
 
 ### 2.1b Ngành game KHÔNG có quy ước version cố định — và đó chính là lỗ hổng
 
-Câu hỏi đáng hỏi nhất về mô hình của MetaPump là: *nếu trình duyệt và hệ điều hành đã có
+Câu hỏi đáng hỏi nhất về mô hình của Game9K là: *nếu trình duyệt và hệ điều hành đã có
 quy ước số phiên bản cố định, sao ngành game không có?* Trả lời trung thực: **ngành game
-cố ý không có**, và chính khoảng trống đó là thứ MetaPump khai thác.
+cố ý không có**, và chính khoảng trống đó là thứ Game9K khai thác.
 
 **Bốn hệ thống có quy ước thật, để so sánh:**
 
@@ -564,7 +564,7 @@ cố ý không có**, và chính khoảng trống đó là thứ MetaPump khai t
 Google Play là nơi duy nhất *cưỡng chế* bằng cách từ chối upload — nhưng nó chỉ kiểm
 `versionCode` có **tăng** hay không. Một bản cập nhật làm game tệ đi vẫn được chấp nhận,
 miễn số lớn hơn số cũ. Đây là điểm khác biệt cốt lõi: **luật hiện có bảo đảm "mới hơn",
-MetaPump bảo đảm "tốt hơn".** Hai thứ đó không liên quan.
+Game9K bảo đảm "tốt hơn".** Hai thứ đó không liên quan.
 
 **② Ngành game cố ý không chuẩn hoá, vì chuẩn hoá sẽ bất lợi cho họ.**
 Nếu có một chuẩn quốc tế định nghĩa `v2.0` là "thay đổi lớn về cơ chế", thì một studio
@@ -579,15 +579,15 @@ cổng **không có số liệu so sánh công khai** giữa bản trước và 
 gắn vào từng bản**. Nói cách khác, Poki có *cổng* nhưng không có *thị trường* cho kết quả
 của cổng đó.
 
-**Vậy MetaPump thêm đúng hai thứ còn thiếu:**
+**Vậy Game9K thêm đúng hai thứ còn thiếu:**
 
-| Thiếu gì | Ai đã có | MetaPump thêm |
+| Thiếu gì | Ai đã có | Game9K thêm |
 |---|---|---|
 | Số version **bất biến, kiểm chứng được** | Google Play (`versionCode` tăng) | Băm `SHA-256` của cả gói build, ghi on-chain ⇒ không chỉ "mới hơn" mà **chứng minh được đúng bản nào đã chạy** |
 | **Ngữ nghĩa chất lượng** cho số version | Không ai | `v(n)` phải **thắng `v(n-1)`** bằng đấu mù trên người chơi thật, nếu không thì không mở được chặng vốn tiếp theo |
 | **Hệ quả kinh tế** gắn với số version | Không ai | Mỗi version có bond riêng; bản tệ hơn **không huy động được** vốn mới |
 
-> **Cách nói chính xác nhất, và chúng tôi giữ đúng câu này:** MetaPump **không phát minh
+> **Cách nói chính xác nhất, và chúng tôi giữ đúng câu này:** Game9K **không phát minh
 > ra cách đánh số phiên bản** — chúng tôi dùng lại quy ước `MAJOR.MINOR.PATCH` mà ngành đã
 > quen. Cái mới là **gắn ngữ nghĩa chất lượng và hệ quả kinh tế vào con số đó**, và
 > **cưỡng chế nó bằng hợp đồng** thay vì bằng niềm tin.
@@ -624,7 +624,7 @@ từ đó** (`base_sha256`). Không khai được thì không nộp được.
 
 ### 2.3 Kết quả kỳ vọng
 
-| Chỉ số | Không có MetaPump | Có MetaPump | Cơ chế tạo ra |
+| Chỉ số | Không có Game9K | Có Game9K | Cơ chế tạo ra |
 |---|---|---|---|
 | Studio cải thiện được ghi nhận | Không | **Ngay, bằng điểm + VPH** | Rating theo version |
 | Nhà đầu tư có mốc đánh giá | Không | **Có, bằng dữ liệu version** | VPH + retention công khai |
@@ -665,7 +665,7 @@ giao dịch trên $1M trong 30 ngày. Hạ tầng không thay được cổng.
 Theo thời gian, đây là **bộ dữ liệu về "cái gì làm game tốt hơn"** — có giá trị độc lập với sản phẩm.
 
 **(d) Vì Việt Nam + Đông Nam Á là thị trường bị bỏ trống.** Poki mời-mới-mới-được-vào. Studio SEA
-không có kênh phân phối + không có kênh gọi vốn. MetaPump mở cả hai.
+không có kênh phân phối + không có kênh gọi vốn. Game9K mở cả hai.
 
 ### WHO — Ai tham gia, ai trả tiền?
 
@@ -805,7 +805,7 @@ Chi tiết đầy đủ: [C4 model](../10-architecture/c4-model.md) · [Roadmap 
 | FOMO | ❌ | ❌ | ❌ | ❌ |
 | Virtuals | ❌ | ✅ | 🟡 nội bộ | ❌ |
 | BSMNT / B3 | ✅ | ✅ theo game | ❌ | ❌ |
-| **MetaPump** | **✅** | **✅ theo version** | **✅** | **✅** |
+| **Game9K** | **✅** | **✅ theo version** | **✅** | **✅** |
 
 ### 5.2 Điều mới cụ thể (không phải "chúng tôi tốt hơn")
 
@@ -1201,7 +1201,7 @@ dám bỏ tiền vào một bond là **niềm tin rằng con số đằng sau n�
 Hạ ngưỡng là **pha nước lã vào rượu để bán được nhiều chai hơn**: quý này lãi to, quý
 sau mất thương hiệu, và **không lấy lại được** — vì thứ bị mất chính là thứ đang bán.
 
-**② Nới cổng đưa chúng tôi vào vùng chết chiến lược.** Nếu nới, MetaPump **quá lỏng**
+**② Nới cổng đưa chúng tôi vào vùng chết chiến lược.** Nếu nới, Game9K **quá lỏng**
 để bảo vệ nhà đầu tư nghiêm túc, nhưng vẫn **quá rườm rà** so với một launchpad
 không cổng trong mắt người lướt sóng 5 phút. Mất cả hai tệp khách hàng cùng lúc. Đây
 không phải rủi ro lý thuyết — đó chính là vị trí Virtuals đang đứng, với 85% agent chết.
@@ -1226,7 +1226,7 @@ Nghị quyết 05/2025/NQ-CP về thí điểm thị trường tài sản mã ho
 tài sản mã hoá theo cơ chế này **chỉ được chào bán cho nhà đầu tư nước ngoài**, thông qua đơn vị
 được Bộ Tài chính cấp phép (vốn điều lệ tối thiểu 10.000 tỷ đồng).
 
-**Hệ quả với MetaPump:**
+**Hệ quả với Game9K:**
 1. Giai đoạn 1: **không chào bán token cho nhà đầu tư Việt Nam**.
 2. Version Bond chỉ hoạt động với người tham gia ngoài phạm vi điều chỉnh, hoặc trên devnet.
 3. Fallback đã thiết kế: bỏ bond → **revenue-share off-chain** cho studio. Sản phẩm vẫn sống.
@@ -1355,7 +1355,7 @@ mà không ai kiểm được.
 
 | Khoảng trống | Trạng thái | Hệ quả với nhà đầu tư |
 |---|---|---|
-| **Chi phí vận hành (OpEx) theo năm** | ❌ **Chưa có trong repo.** Tài liệu này chỉ có **chi phí hạ tầng** (~`$1.230`/tháng, [`deployment §8`](../10-architecture/deployment.md)) — chưa có quỹ lương, chưa có audit, chưa có pháp lý. Mọi con số OpEx/EBITDA từng xuất hiện trong bản nháp là **chưa có nguồn** | **Không có dự phóng P&L.** Bất kỳ ai đưa bảng P&L 4 năm cho bạn kèm logo MetaPump thì đó là **bản nháp, không phải tài liệu này** |
+| **Chi phí vận hành (OpEx) theo năm** | ❌ **Chưa có trong repo.** Tài liệu này chỉ có **chi phí hạ tầng** (~`$1.230`/tháng, [`deployment §8`](../10-architecture/deployment.md)) — chưa có quỹ lương, chưa có audit, chưa có pháp lý. Mọi con số OpEx/EBITDA từng xuất hiện trong bản nháp là **chưa có nguồn** | **Không có dự phóng P&L.** Bất kỳ ai đưa bảng P&L 4 năm cho bạn kèm logo Game9K thì đó là **bản nháp, không phải tài liệu này** |
 | **Quy mô vòng gọi vốn** | ❌ Chưa chốt trong tài liệu này. [`§10.2`](#102-vốn-cần-dùng-để-làm-gì-không-phải-để-chạy) chỉ nêu **tỷ trọng** phân bổ, không nêu tổng số tiền | Không thể suy runway từ tài liệu này — cần bảng ngân sách riêng |
 | **`Similarity Guard`** (chống tái sinh tựa game) | ⚠️ `Proposed` — ngưỡng `sim ≥ 0.92` là **đề xuất**, chưa mô phỏng (xem [§①](#①-immutable-version-registry--sổ-cái-phiên-bản-bất-biến)) | Lỗ hổng đã nhận diện và đo, **chưa** vá |
 | **Ngoại lệ `Φ_prog` cho `k = 1`** | ⚠️ Đã đặc tả ở [§②](#②-verified-play-version-rating--định-giá-chất-lượng-theo-phiên-bản), **chưa** vào `yellowpaper-formal-vi.md §4.2` | Chưa có, thì `v1.0` của mọi game **không qua được M2**. Phải vá trước mainnet |
@@ -1366,7 +1366,7 @@ mà không ai kiểm được.
 
 ### Đọc thêm theo thứ tự (10 phút)
 
-1. [PRD §3 — bốn vòng lặp](../01-requirements/PRD-metapump.md) — cơ chế cốt lõi
+1. [PRD §3 — bốn vòng lặp](../01-requirements/PRD-game9k.md) — cơ chế cốt lõi
 2. [Chống bot & chống xả](../09-tokenomics/anti-abuse-design.md) — trả lời trực tiếp vấn đề sniper
 3. [C4 model](../10-architecture/c4-model.md) — kiến trúc cho người kỹ thuật
 4. [Gate sign-off](../gates/README.md) — cái gì cần con người ký
@@ -1387,5 +1387,5 @@ Người đọc phải tự đánh giá và tham vấn chuyên gia tài chính, 
 
 ---
 
-*MetaPump White Paper v1.4 · 2026-11 · soạn theo AI-Agile-Framework*
+*Game9K White Paper v1.4 · 2026-11 · soạn theo AI-Agile-Framework*
 *Repo nguồn: [github.com/lexuankhanh1612/MetaPump](https://github.com/lexuankhanh1612/MetaPump)*

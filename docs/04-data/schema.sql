@@ -1,5 +1,5 @@
 -- =====================================================================
--- MetaPump · PostgreSQL 16 schema (OLTP)
+-- Game9K · PostgreSQL 16 schema (OLTP)
 -- P03 artifact — nguồn sự thật cho data model, sinh từ ERD + OpenAPI
 -- =====================================================================
 -- Nguyên tắc:

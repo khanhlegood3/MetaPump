@@ -226,7 +226,7 @@ export async function runBundleInFakePage({ js, frames = 240, noSdk = false, ini
     gameportTypes: [...new Set(page.posted.map((m) => m.type))],
     sdkLog: page.sdkLog,
     sdkBlockers: page.blockers,
-    started: typeof page.win.__metapumpStart === 'function',
+    started: typeof page.win.__game9kStart === 'function',
     page,
   };
 }
@@ -299,7 +299,7 @@ if (isMain) {
       else fail(`${label}\n     mong đợi: ${b}\n     thực tế:  ${a}`);
     };
 
-    if (!result.started) fail('không có window.__metapumpStart — game không có đường khởi động');
+    if (!result.started) fail('không có window.__game9kStart — game không có đường khởi động');
     eq(result.sdkLog, ['init', 'gameLoadingFinished', 'gameplayStart'], 'khởi động');
 
     /* Luồng chết → chơi lại. Bài đo 240 khung hình KHÔNG chạm tới luồng này,
@@ -311,8 +311,8 @@ if (isMain) {
      * gameplayStop HAI lần (một lúc chết, một lúc chơi lại) — thừa một stop
      * làm lệch số giờ chơi mà Poki dùng để tính tiền. */
     result.sdkLog.length = 0;
-    await result.dispatch('metapump:gameevent', { type: 'run.end', score: 12 });
-    await result.dispatch('metapump:gameevent', { type: 'run.start' });
+    await result.dispatch('game9k:gameevent', { type: 'run.end', score: 12 });
+    await result.dispatch('game9k:gameevent', { type: 'run.start' });
     await new Promise((r) => setImmediate(r));
     eq(result.sdkLog, ['gameplayStop', 'commercialBreak', 'gameplayStart'], 'chết → chơi lại');
 

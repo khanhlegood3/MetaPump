@@ -1,6 +1,6 @@
 # Deploy — prototype lên Vercel
 
-> Trả lời: **link `vercel.com/lexuankhanh1612-8971/metapump` đang trả 404**, và làm sao để nó có nội dung.
+> Trả lời: **link `vercel.com/lexuankhanh1612-8971/game9k` đang trả 404**, và làm sao để nó có nội dung.
 
 ---
 
@@ -14,7 +14,7 @@
 Vercel | failure | GitHub couldn't verify an account for the commit.
 ```
 
-Commit được tạo với author `MetaPump Agent <agent@metapump.local>` — email không thuộc tài khoản
+Commit được tạo với author `Game9K Agent <agent@game9k.local>` — email không thuộc tài khoản
 GitHub nào. Vercel từ chối deploy vì không xác định được ai chịu trách nhiệm cho commit đó.
 
 **Sửa:** đặt `git config user.name` / `user.email` trùng tài khoản GitHub thật (`lexuankhanh1612`),
@@ -31,14 +31,14 @@ rồi amend commit và force-push. Sau đó **Vercel deploy thành công** và c
 |---|---|
 | Check `Vercel` trên PR | ✅ **pass** (deployment tạo được) |
 | Preview URL | ⚠️ **bị Vercel Authentication chặn** — cần tắt Deployment Protection (xem §3) |
-| `https://metapump.vercel.app` | **404** — production chưa được promote / domain chưa gán |
+| `https://game9k.vercel.app` | **404** — production chưa được promote / domain chưa gán |
 
 ### Hiện trạng ban đầu (trước khi sửa)
 
 | Kiểm tra | Kết quả |
 |---|---|
-| `https://metapump.vercel.app` | **404 NOT_FOUND** |
-| `https://vercel.com/lexuankhanh1612-8971/metapump` | Yêu cầu đăng nhập (dashboard, không phải URL công khai) |
+| `https://game9k.vercel.app` | **404 NOT_FOUND** |
+| `https://vercel.com/lexuankhanh1612-8971/game9k` | Yêu cầu đăng nhập (dashboard, không phải URL công khai) |
 | Repo có `vercel.json`? | **Không** (đã thêm trong lần này) |
 | Repo có `package.json`? | **Không** — đây là repo tài liệu, không phải app Next.js |
 | Vercel check trên PR #1 | `Deployment was blocked` (không phải build fail) |
@@ -98,9 +98,9 @@ Hiện preview URL trả về trang **"Protected Deployment"** (Vercel Authentic
 
 ### 3c. Production domain
 
-`metapump.vercel.app` trả 404 vì chưa có deployment nào được promote lên production, hoặc domain
+`game9k.vercel.app` trả 404 vì chưa có deployment nào được promote lên production, hoặc domain
 chưa gán vào project. Sau khi merge PR này vào `main`, Vercel sẽ tạo production deployment tự động.
-Nếu vẫn 404: **Settings → Domains** → kiểm tra `metapump.vercel.app` đang trỏ đúng project.
+Nếu vẫn 404: **Settings → Domains** → kiểm tra `game9k.vercel.app` đang trỏ đúng project.
 
 ### 3d. `.vercelignore`
 
@@ -113,7 +113,7 @@ nội bộ ra ngoài.
 ```bash
 # phải trả 200 và có nội dung prototype
 curl -sI https://<deployment>.vercel.app | head -3
-curl -s  https://<deployment>.vercel.app | grep -c "MetaPump"
+curl -s  https://<deployment>.vercel.app | grep -c "Game9K"
 
 # phải KHÔNG có request ra ngoài (CSP + self-contained)
 curl -s https://<deployment>.vercel.app | grep -E '(src|href)="https?://' && echo "❌ có external ref" || echo "✅ self-contained"

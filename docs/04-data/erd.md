@@ -1,9 +1,9 @@
-# Data Model & ERD — MetaPump
+# Data Model & ERD — Game9K
 
 | | |
 |---|---|
 | Artifact | P03 · Data model |
-| Nguồn sự thật | [`schema.sql`](schema.sql) (PostgreSQL 16, 45 bảng) · [`metapump.dbml`](metapump.dbml) (ERD tương tác) |
+| Nguồn sự thật | [`schema.sql`](schema.sql) (PostgreSQL 16, 45 bảng) · [`game9k.dbml`](game9k.dbml) (ERD tương tác) |
 | Đã kiểm | `pglast` parse 136 statement OK · DBML → SQL 114 statement OK · cùng 45 bảng |
 | Lược đồ | 1 schema `app` (+ `public` cho extension) |
 

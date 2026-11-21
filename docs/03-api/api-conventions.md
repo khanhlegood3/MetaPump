@@ -31,7 +31,7 @@
 
 ```json
 {
-  "type": "https://errors.metapump.gg/play-gate",
+  "type": "https://errors.game9k.gg/play-gate",
   "title": "Chưa đủ điều kiện mua trong 24 giờ đầu",
   "status": 403,
   "code": "play_gate_not_satisfied",

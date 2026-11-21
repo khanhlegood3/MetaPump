@@ -45,7 +45,7 @@ SRC = ROOT / "docs/11-whitepaper/whitepaper-vi.md"
 # PDF được COMMIT vào repo (không nằm ở portal/data vốn bị gitignore) vì:
 # nó là tài liệu bản quyền, không phải dữ liệu chạy lại được. Repo private,
 # và người mở portal không có quyền đọc filesystem của server.
-OUT = ROOT / "portal/content/metapump-whitepaper-vi.pdf"
+OUT = ROOT / "portal/content/game9k-whitepaper-vi.pdf"
 
 
 def read_version(md: str) -> str:
@@ -211,7 +211,7 @@ def make_page_decoration(footer_text: str):
         if doc.page > 1:
             canvas.setFont("DejaVu", 7.2)
             canvas.setFillColor(MUTED)
-            canvas.drawString(18 * mm, h - 12 * mm, f"MetaPump · White Paper {VERSION}")
+            canvas.drawString(18 * mm, h - 12 * mm, f"Game9K · White Paper {VERSION}")
             canvas.drawRightString(w - 18 * mm, h - 12 * mm, "Tài liệu có kiểm soát")
             canvas.setStrokeColor(RULE)
             canvas.setLineWidth(0.4)
@@ -242,7 +242,7 @@ def cover_page(canvas, doc):
 
     canvas.setFillColor(colors.HexColor("#ffffff"))
     canvas.setFont("DejaVuBold", 30)
-    canvas.drawString(22 * mm, h - 62 * mm, "MetaPump")
+    canvas.drawString(22 * mm, h - 62 * mm, "Game9K")
     canvas.setFont("DejaVu", 15)
     canvas.setFillColor(colors.HexColor("#b8f24a"))
     canvas.drawString(22 * mm, h - 74 * mm, "White Paper")
@@ -258,7 +258,7 @@ def cover_page(canvas, doc):
     canvas.setFont("DejaVu", 10)
     for i, line in enumerate([
         f"Tài liệu gọi vốn · {VERSION} · tháng 11/2026",
-        "MetaPump — nền tảng phân phối game web",
+        "Game9K — nền tảng phân phối game web",
     ]):
         canvas.drawString(22 * mm, h - 106 * mm - i * 6 * mm, line)
 
@@ -282,7 +282,7 @@ def cover_page(canvas, doc):
 
     canvas.setFillColor(colors.HexColor("#6b7a92"))
     canvas.setFont("DejaVu", 7.5)
-    canvas.drawString(22 * mm, 20 * mm, "metapump — tài liệu nội bộ cho nhà đầu tư được cấp quyền")
+    canvas.drawString(22 * mm, 20 * mm, "game9k — tài liệu nội bộ cho nhà đầu tư được cấp quyền")
     canvas.restoreState()
 
 
@@ -405,7 +405,7 @@ def md_to_flowables(md: str, st) -> tuple[list, list[str]]:
             text = m.group(2).strip()
             if level == 1:
                 # H1 của whitepaper là tiêu đề tài liệu — đã có bìa
-                if text and "MetaPump" not in text:
+                if text and "Game9K" not in text:
                     push(Heading(inline_md(text), st["h1"], 1, text))
             elif level == 2:
                 push(Heading(inline_md(text), st["h2"], 2, text))
@@ -516,11 +516,11 @@ def main() -> int:
 
     OUT.parent.mkdir(parents=True, exist_ok=True)
 
-    footer = f"MetaPump · White Paper {VERSION} · tài liệu có kiểm soát · mỗi lượt xem có mã riêng"
+    footer = f"Game9K · White Paper {VERSION} · tài liệu có kiểm soát · mỗi lượt xem có mã riêng"
     doc = BaseDocTemplate(
         str(OUT), pagesize=A4,
         leftMargin=18 * mm, rightMargin=18 * mm, topMargin=20 * mm, bottomMargin=20 * mm,
-        title=f"MetaPump — White Paper {VERSION}", author="MetaPump",
+        title=f"Game9K — White Paper {VERSION}", author="Game9K",
         subject="Tài liệu gọi vốn · phiên bản game là đơn vị của tài sản",
         creator="scripts/build_whitepaper_pdf.py",
     )

@@ -4,7 +4,7 @@
 |---|---|
 | **Gate** | P01 · Requirement Intelligence |
 | **Owner (người ký)** | Product Owner |
-| **Artifact chính** | `docs/01-requirements/PRD-metapump.md` |
+| **Artifact chính** | `docs/01-requirements/PRD-game9k.md` |
 | **Trạng thái** | 🟡 AI-COMPLETE — **chờ ký** |
 | **Ngày sinh** | 2026-11-18 — ngày sinh **artifact**, không phải ngày mở gate |
 | **Hạn ký (SLA)** | 2026-11-19 — **24 giờ** kể từ ngày sinh (`docs/gates/README.md` §Quy tắc) |

@@ -1,6 +1,6 @@
 # Open-source: dùng gì, đọc gì, không đụng gì
 
-> Trả lời câu hỏi: *"Tìm open source để làm MetaPump."*
+> Trả lời câu hỏi: *"Tìm open source để làm Game9K."*
 >
 > **Kết luận ngắn: không fork portal nào. Dùng open-source ở tầng hạ tầng/thư viện, tự viết ở tầng sản phẩm.**
 > Lý do đầy đủ: [ADR-0015](../08-adr/ADR-0015-opensource-stack.md).
@@ -86,7 +86,7 @@ một người. Nếu tác giả dừng commit, ta tự maintain 4.8M dòng code
 
 ### Vấn đề 3: stack không khớp
 
-| | gamehub | MetaPump |
+| | gamehub | Game9K |
 |---|---|---|
 | Backend | .NET 10 (C#) — **1.9M dòng** | NestJS (TypeScript) |
 | Frontend | Angular 20 — **2.9M dòng TS** | Next.js 14 |
@@ -96,7 +96,7 @@ Fork = nhận 2 ngôn ngữ mới vào hệ thống + phải học ABP/EAF frame
 
 ### Vấn đề 4: không có thứ ta cần nhất
 
-| MetaPump cần | gamehub có? |
+| Game9K cần | gamehub có? |
 |---|---|
 | Rating **theo version** | ❌ (chỉ rating theo game) |
 | Proof-of-play có trọng số | ❌ |
@@ -146,7 +146,7 @@ không phải biểu hiện. Ta đọc để **đặt tên giống** (tương th
 | Module | Vì sao không có bản clone dùng được | Độ khó | Sprint |
 |---|---|---|---|
 | **Version Registry** (version là entity trung tâm) | Có portal làm version (Poki, arena.io) nhưng **không ai công khai lịch sử rating + kinh tế theo từng version** | Trung bình | S2–S3 |
-| **Verified Play Rating (PoPW)** | Đây là **toàn bộ** giá trị của MetaPump. BSMNT xếp hạng "most plays" không có proof ⇒ farm được | **Cao** | S3–S5 |
+| **Verified Play Rating (PoPW)** | Đây là **toàn bộ** giá trị của Game9K. BSMNT xếp hạng "most plays" không có proof ⇒ farm được | **Cao** | S3–S5 |
 | **Version Comparison** | arena.io có diff cơ bản; ta thêm delta score + delta retention + changelog | Thấp | S5 |
 | **Review Trust Score** | Không có. Cần sybil graph | **Cao** | S4–S5 |
 | **Version Launchpad** | pump.fun clone có, B3 có "fund games", Virtuals có curve cho agent — **nhưng không ai gắn vốn với MỘT version + milestone** | **Cao** | S6–S8 |
@@ -164,13 +164,13 @@ Tìm kiếm `bonding curve solana` trả về vài repo (`justFiveDev/Solana-Pum
 | Vấn đề | Chi tiết |
 |---|---|
 | **Không có license rõ** | `rally-dfs/token-bonding-curve` = NOASSERTION; `justFiveDev/...` = None |
-| **Mô hình sai** | pump.fun cho phép **bất kỳ ai** launch **bất kỳ token nào**. MetaPump yêu cầu: chỉ version đã duyệt, chỉ studio Silver+, có play-gate |
-| **Không có play-gate** | Đây là toàn bộ cơ chế chống snipe của MetaPump. Không clone nào có |
+| **Mô hình sai** | pump.fun cho phép **bất kỳ ai** launch **bất kỳ token nào**. Game9K yêu cầu: chỉ version đã duyệt, chỉ studio Silver+, có play-gate |
+| **Không có play-gate** | Đây là toàn bộ cơ chế chống snipe của Game9K. Không clone nào có |
 | **Không có escrow theo milestone** | pump.fun không có milestone — token launch xong là xong |
 | **Code giữ tiền, không rõ tác giả** | Với 67 star và không license, đây là rủi ro không thể chấp nhận |
 
 **Nhưng** ta dùng chúng để **kiểm chứng tham số**: `virtual_sol=60`, `curve_supply=600M`,
-công thức `x*y=k` là chuẩn. Tham số của MetaPump đã được chọn lại bằng
+công thức `x*y=k` là chuẩn. Tham số của Game9K đã được chọn lại bằng
 [`sim/tokenomics_sim.py`](../../sim/tokenomics_sim.py) với 9 kịch bản — không copy từ pump.fun.
 
 ---
@@ -185,16 +185,16 @@ S1  ── NestJS + Prisma + PG           ← nền, không phụ thuộc open-s
 S2  ── Payload CMS (schema cms.*)      ← chỉ metadata, KHÔNG đụng app.*
     ── ALTCHA ở 4 endpoint            ← đăng ký, review, launch request, report
 
-S3  ── @metapump/sdk (tự viết)         ← đọc API surface từ Playgama/bridge
+S3  ── @game9k/sdk (tự viết)         ← đọc API surface từ Playgama/bridge
 
 S5  ── merkle anchor                ← tự viết
 
 S6  ── Anchor 0.32.x (nâng)           ← ADR-0017 phải ký trước
     ── Trident fuzz
-    ── metapump_curve
+    ── game9k_curve
 
 S7  ── yellowstone-grpc               ← G-18 legal review phải xong trước
-    ── metapump_escrow
+    ── game9k_escrow
 
 S9  ── Squads v4 (program có sẵn)     ← chuyển authority, không fork
 ```
@@ -213,7 +213,7 @@ Script `scripts/audit-opensource.sh` phát hiện **hai repo lớn đã bị arc
 | `minio/minio` | 61,244 | **true** | 2026-04-24 | Storage server phổ biến nhất đã dừng phát triển công khai |
 | `pocketbase/pocketbase` | 61,582 | **true** | 2026-10-26 | Backend 1-file nổi tiếng đã dừng |
 
-**Vì sao điều này quan trọng với MetaPump:**
+**Vì sao điều này quan trọng với Game9K:**
 
 1. **Xác nhận quyết định bỏ MinIO là đúng** — không chỉ vì AGPL, mà còn vì nó không còn được maintain.
    Dùng một object store archived cho game bundle của hàng nghìn studio là rủi ro bảo mật trực tiếp.
@@ -233,8 +233,8 @@ Script `scripts/audit-opensource.sh` phát hiện **hai repo lớn đã bị arc
 |---|---|---|
 | Supabase | Auth + realtime + storage miễn phí | Ta đã có Postgres + NestJS. Thêm Supabase = 2 hệ auth, 2 nguồn user ID ⇒ không bao giờ đối soát được |
 | PocketBase | 1 file backend, cực nhanh setup | **Đã archived** + Go ⇒ ngôn ngữ thứ 4 + không đủ cho ledger |
-| MedusaJS | E-commerce sẵn | MetaPump không bán hàng vật lý; marketplace cosmetic là P2 |
-| Ghostfolio | Portfolio tracking | Đây là **đầu tư tài chính** — đúng thứ MetaPump **không** làm (xem non-goals) |
+| MedusaJS | E-commerce sẵn | Game9K không bán hàng vật lý; marketplace cosmetic là P2 |
+| Ghostfolio | Portfolio tracking | Đây là **đầu tư tài chính** — đúng thứ Game9K **không** làm (xem non-goals) |
 | Cloudflare Workers cho toàn backend | Rẻ, edge | Không chạy được indexer gRPC long-lived, không có TCP tới PG pool hiệu quả |
 | MinIO self-host | 61k star, S3 chuẩn | **Archived 2026-04** + AGPL. Dùng R2 hoặc SeaweedFS |
 

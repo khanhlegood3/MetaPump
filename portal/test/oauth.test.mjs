@@ -182,7 +182,7 @@ function fakeGithub({ member = true, exchangeOk = true } = {}) {
 const ENV = {
   GITHUB_OAUTH_CLIENT_ID: 'cid',
   GITHUB_OAUTH_CLIENT_SECRET: 'csecret',
-  PORTAL_OAUTH_ORG: 'metapump-org',
+  PORTAL_OAUTH_ORG: 'game9k-org',
   PORTAL_BASE_URL: 'http://127.0.0.1:9001',
 };
 
@@ -203,7 +203,7 @@ describe('luồng OAuth qua HTTP', () => {
   test('/api/auth/mode báo OAuth bật và org', async () => {
     const r = await (await fetch(base + '/api/auth/mode')).json();
     assert.equal(r.oauth_enabled, true);
-    assert.equal(r.org, 'metapump-org');
+    assert.equal(r.org, 'game9k-org');
     assert.equal(r.demo_login, false, 'khi OAuth bật thì đăng nhập demo phải tắt');
   });
 

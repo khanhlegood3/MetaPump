@@ -4,7 +4,7 @@
 
 ---
 
-## 1. Test pyramid cho MetaPump
+## 1. Test pyramid cho Game9K
 
 ```
                     ┌─────────────────────┐

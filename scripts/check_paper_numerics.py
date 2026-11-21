@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""MetaPump · Kiểm chứng ĐỘC LẬP mọi con số trong White Paper và Yellow Paper.
+"""Game9K · Kiểm chứng ĐỘC LẬP mọi con số trong White Paper và Yellow Paper.
 
 Khác với `check_whitepaper_math.py` / `check_yellowpaper_math.py` (vốn tính lại
 từ `sim.Curve`), script này **không import sim** — nó dựng lại đường cong bằng
@@ -197,7 +197,7 @@ def check_docs_consistency() -> None:
     m_ypf = re.search(r"graduate_to_dex`?\s*\|\s*≤\s*([\d,]+)\s*CU", ypf)
     # YP hình thức có thể ghi cả hai (140k tự thực thi / 220k cộng dồn) — lấy con số ĐẦU
     # tiên làm "tự thực thi" và kiểm nó khớp instructions.md.
-    m_ypf_140 = re.search(r"\*\*~(\d+)k\*\*\s+cho phần MetaPump tự thực thi", ypf)
+    m_ypf_140 = re.search(r"\*\*~(\d+)k\*\*\s+cho phần Game9K tự thực thi", ypf)
     if m_inst and m_ypf:
         inst_cu = int(m_inst.group(1)) * 1000
         ypf_cu = (int(m_ypf_140.group(1)) * 1000) if m_ypf_140 else int(m_ypf.group(1).replace(",", ""))

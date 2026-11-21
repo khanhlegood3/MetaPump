@@ -163,7 +163,7 @@ Tính toán chi tiết ở [`waf-review.md`](waf-review.md#5-cost-optimization).
 | ID | Yêu cầu |
 |---|---|
 | NFR-T-01 | Mọi endpoint trong code có trong `openapi.yaml` (job `docs-drift`) |
-| NFR-T-02 | Mọi bảng trong DB có trong `metapump.dbml` và data dictionary |
+| NFR-T-02 | Mọi bảng trong DB có trong `game9k.dbml` và data dictionary |
 | NFR-T-03 | Mọi BDD scenario có ID và được reference trong test name |
 | NFR-T-04 | Mọi ADR được tham chiếu từ ít nhất 1 tài liệu khác |
 | NFR-T-05 | Coverage ≥ 80% tổng, ≥ 90% module tiền tệ |

@@ -21,7 +21,7 @@ Ba bản sao của cùng một tập story, và **hai bản sai**. Đây không 
 
 ### Vì sao không dùng công cụ PM ngoài
 
-Cùng lý do [ADR-0019](ADR-0019-portal-khong-fork.md) đã loại fork Plane/OpenProject: thứ MetaPump cần là **cổng Owner ánh xạ 1-1 từ tài liệu quy trình** và **luật "AI không bao giờ merge"** — không công cụ nào có sẵn. `OpenTimelineIO` (khảo sát 2026-11-20: C++, Apache-2.0, topics `film-editing`/`nle`/`vfx`) là định dạng trao đổi timeline dựng phim, **không liên quan** quản trị mã nguồn.
+Cùng lý do [ADR-0019](ADR-0019-portal-khong-fork.md) đã loại fork Plane/OpenProject: thứ Game9K cần là **cổng Owner ánh xạ 1-1 từ tài liệu quy trình** và **luật "AI không bao giờ merge"** — không công cụ nào có sẵn. `OpenTimelineIO` (khảo sát 2026-11-20: C++, Apache-2.0, topics `film-editing`/`nle`/`vfx`) là định dạng trao đổi timeline dựng phim, **không liên quan** quản trị mã nguồn.
 
 ## 2. Quyết định
 

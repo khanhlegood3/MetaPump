@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""MetaPump · Khoá số học cho Yellow Paper.
+"""Game9K · Khoá số học cho Yellow Paper.
 
 Mục đích: mọi con số trong `docs/11-whitepaper/yellowpaper-vi.md` phải suy ra được
 từ tham số chuẩn tắc **bằng code**, không bằng tay. Script này tái dùng trực tiếp

@@ -63,7 +63,7 @@ jobs:
                       out.append(f"- **{gate}**: {it}")
           out += ["", "> Quá SLA ⇒ escalate, **không** auto-approve "
                       "(`docs/gates/README.md` §Quy tắc)."]
-          out += ["", "<!-- metapump:gate-reminder -->"]
+          out += ["", "<!-- game9k:gate-reminder -->"]
           print("\n".join(out))
           PY
           cat /tmp/body.md

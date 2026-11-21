@@ -1,6 +1,6 @@
 # Cấu hình gitleaks cho repo tài liệu.
 # Repo này chứa nhiều ví dụ (PDA seed, chữ ký mẫu, hash mẫu) không phải secret thật.
-title = "MetaPump — secret scanning"
+title = "Game9K — secret scanning"
 
 [extend]
 useDefault = true

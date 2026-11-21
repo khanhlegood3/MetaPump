@@ -1,4 +1,4 @@
-# MetaPump — YELLOW PAPER
+# Game9K — YELLOW PAPER
 ## Đặc tả kỹ thuật: máy trạng thái Version Bond
 
 | | |
@@ -89,13 +89,13 @@
 ### 2.1 Bốn chương trình, một chuỗi
 
 ```
-metapump_registry  ──  danh tính version + neo dữ liệu (không giữ tiền)
+game9k_registry  ──  danh tính version + neo dữ liệu (không giữ tiền)
         │
         ▼  (version phải Live)
-metapump_curve     ──  đường cong, play gate, epoch caps (giữ SOL)
+game9k_curve     ──  đường cong, play gate, epoch caps (giữ SOL)
         │
-        ├──► metapump_escrow    ──  giữ vốn sau graduation, giải ngân theo milestone
-        └──► metapump_rewards   ──  season claim + player pool claim
+        ├──► game9k_escrow    ──  giữ vốn sau graduation, giải ngân theo milestone
+        └──► game9k_rewards   ──  season claim + player pool claim
 ```
 
 **Vì sao tách bốn, không phải một:** một lỗi ở module rewards **không được** có khả
@@ -316,7 +316,7 @@ Instruction: BPFLoaderUpgradeablen::SetAuthority
   account[2] = new authority = None
 ```
 
-Đây là instruction **của loader, không phải của MetaPump** — không có code riêng để
+Đây là instruction **của loader, không phải của Game9K** — không có code riêng để
 viết, và đó chính là lý do nó đáng tin: cam kết nằm ở tầng runtime của Solana,
 không nằm ở lời hứa trong tài liệu.
 
@@ -328,7 +328,7 @@ Chuyển G1 → G2 **chỉ được thực hiện** khi cả bốn điều kiệ
 |---|---|---|
 | P1 | `now ≥ ga_at + 90 ngày` | on-chain: `Clock` |
 | P2 | Không còn launch nào ở `status ∈ {Open, Graduated}` có `refund_deadline > now` | off-chain query, **và** đối chiếu số launch on-chain |
-| P3 | Không còn milestone `Verified` chưa `paid` trong `metapump_escrow` | on-chain: quét `MilestoneAccount` |
+| P3 | Không còn milestone `Verified` chưa `paid` trong `game9k_escrow` | on-chain: quét `MilestoneAccount` |
 | P4 | Hash của program on-chain khớp hash đã audit | `solana program dump` + SHA-256 vs báo cáo audit |
 
 **P2 là điều kiện dễ vi phạm nhất.** Lý do tồn tại: nếu chuyển immutable khi còn
@@ -375,7 +375,7 @@ Khi đặc tả §2.4, phép đối chiếu chéo phát hiện một mâu thuẫ
 | Tài liệu | Nói gì |
 |---|---|
 | [`security.md §4`](../05-contracts/security.md) | "Đổi `trade_fee_bps` — Squads — 48h — **chỉ được giảm**" |
-| [`PRD`](../01-requirements/PRD-metapump.md) §R11 | Nới tham số = phải upgrade qua Squads 4/7 + 48h |
+| [`PRD`](../01-requirements/PRD-game9k.md) §R11 | Nới tham số = phải upgrade qua Squads 4/7 + 48h |
 | [`instructions.md`](../05-contracts/instructions.md) | **Không có** instruction nào tên `update_fee`, `set_fee`, `update_param` |
 
 Danh mục instruction thực tế là **19 lệnh** cố định: A1–A3 (registry), B1–B6 (curve),
@@ -1119,7 +1119,7 @@ Mục này là lý do tài liệu này trung thực. **Không có mục này th�
 | **Chương trình Anchor** | **Chưa viết code** | Toàn bộ §3–§8 là **đặc tả**, chưa có byte nào chạy trên devnet |
 | Kiểm toán độc lập | Chưa thực hiện | Không được tuyên bố "an toàn" ở bất kỳ đâu |
 | Verifier multisig (Squads 4/7) | Chưa lập | §6.2 và §8.1 chưa có người ký thật |
-| LP / AMM | **Chưa quyết** | §3.5 giả định CPI tới CPMM có sẵn; tự viết AMM ⇒ +4 tuần +1 audit ([Q-03](../01-requirements/PRD-metapump.md)) |
+| LP / AMM | **Chưa quyết** | §3.5 giả định CPI tới CPMM có sẵn; tự viết AMM ⇒ +4 tuần +1 audit ([Q-03](../01-requirements/PRD-game9k.md)) |
 | Oracle PoPW | Chưa chạy | §4.1 là thiết kế; chưa có key nào tồn tại |
 | Legal (ADR-0011) | `Proposed — blocking GA` | Không GA trước khi có ý kiến luật sư |
 

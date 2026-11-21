@@ -1,9 +1,9 @@
-# MetaPump
+# Game9K
 
 **Game Portal + Version Launchpad trên Solana.**
 Phân phối game như Poki, đánh giá theo *từng phiên bản* như arena.io, huy động & minh bạch hoá dòng tiền như Pump.fun, và vòng lặp tăng trưởng chống bot như Notcoin — nhưng đơn vị tăng trưởng là **VERSION**, không phải con game.
 
-> Đơn vị khan hiếm của MetaPump không phải "game", mà là **phiên bản game**.
+> Đơn vị khan hiếm của Game9K không phải "game", mà là **phiên bản game**.
 > Mỗi version là một sự kiện launch: có curve riêng, có escrow theo milestone, có điểm uy tín riêng,
 > và chỉ được "lên tier" khi có **bằng chứng chơi thật** (proof-of-play) từ người chơi thật.
 
@@ -11,7 +11,7 @@ Phân phối game như Poki, đánh giá theo *từng phiên bản* như arena.i
 
 ## 1. Vấn đề & định vị
 
-| Thị trường hiện tại | Vấn đề | MetaPump giải |
+| Thị trường hiện tại | Vấn đề | Game9K giải |
 |---|---|---|
 | Poki / CrazyGames | Curation tốt nhưng đóng, doanh thu chỉ từ ads, dev VN khó vào | Portal mở + SDK tương thích Poki + revenue share minh bạch on-chain |
 | arena.io | Rating theo version nhưng không có kinh tế, không chống review bomb | Rating theo version **có trọng số proof-of-play**, neo merkle on-chain |
@@ -28,7 +28,7 @@ Tài liệu là **living docs**: mỗi gate là một PR, mỗi quyết định 
 
 | Gate | Phase | Artifact chính | Owner sign-off | Trạng thái |
 |---|---|---|---|---|
-| **P01** | Requirement Intelligence | [`docs/01-requirements/PRD-metapump.md`](docs/01-requirements/PRD-metapump.md) · [personas](docs/01-requirements/personas-jtbd.md) · [backlog](docs/01-requirements/backlog.md) · [BDD](docs/01-requirements/bdd/) | Product Owner | 🟡 AI-COMPLETE · chờ ký |
+| **P01** | Requirement Intelligence | [`docs/01-requirements/PRD-game9k.md`](docs/01-requirements/PRD-game9k.md) · [personas](docs/01-requirements/personas-jtbd.md) · [backlog](docs/01-requirements/backlog.md) · [BDD](docs/01-requirements/bdd/) | Product Owner | 🟡 AI-COMPLETE · chờ ký |
 | **P02** | Frontend UX Agreement | [`docs/02-ux/`](docs/02-ux/) · [IA](docs/02-ux/information-architecture.md) · [user flows](docs/02-ux/user-flows.md) · [screen specs](docs/02-ux/screen-specs.md) · [prototype](prototype/index.html) | PO + Lead Designer | 🟡 AI-COMPLETE · chờ ký |
 | **P03** | API Contract & Data Model First | [`docs/03-api/openapi.yaml`](docs/03-api/openapi.yaml) · [conventions](docs/03-api/api-conventions.md) · [ERD](docs/04-data/erd.md) · [`schema.sql`](docs/04-data/schema.sql) | Tech Lead + Architect | 🟡 AI-COMPLETE · chờ ký |
 | **P04** | Backend Build | [`docs/07-delivery/roadmap.md`](docs/07-delivery/roadmap.md) + [`programs/`](programs/README.md) (Anchor workspace, spec-only) | Dev Lead | ⚪ Not started (S6) |
@@ -58,7 +58,7 @@ Phụ lục bắt buộc cho Solana: [`docs/05-contracts/`](docs/05-contracts/) 
 
 ```
                      ┌──────────────────────────── Player (web / mini-app) ───────────────────────────┐
-                     │  Portal SPA (Next.js) · Game runtime iframe · MetaPump SDK (Poki-compatible)   │
+                     │  Portal SPA (Next.js) · Game runtime iframe · Game9K SDK (Poki-compatible)   │
                      └───────────────┬───────────────────────────────────────────┬────────────────────┘
                                      │ REST /v1 + SSE                            │ telemetry (batched, signed)
 ┌────────────────────────────────────▼───────────────────┐        ┌──────────▼──────────────────────┐
@@ -72,7 +72,7 @@ Phụ lục bắt buộc cho Solana: [`docs/05-contracts/`](docs/05-contracts/) 
 └──────┬─────┘ └─────────────┘ └────────────────┘                  └──────────┬──────────┘
        │                                                                      │
 ┌──────▼───────────────────────── Solana ──────────────────────────────────────▼──────────┐
-│  metapump_registry · metapump_curve · metapump_escrow · metapump_rewards   (4 programs)   │
+│  game9k_registry · game9k_curve · game9k_escrow · game9k_rewards   (4 programs)   │
 │ (Anchor 0.32.x)        + SPL Token-2022 (transfer hook + permanent delegate cho vesting)   │
 └─────────────────────────────────────────┬──────────────────────────────────────────────┘
                                           │ Geyser/Yellowstone
@@ -89,7 +89,7 @@ Chi tiết: [kiến trúc hệ thống](docs/06-nfr/nfr-spec.md#1-kiến-trúc-t
 
 ```
 docs/                     Living documentation (nguồn sự thật duy nhất)
-  00-framework/           Cách MetaPump vận hành theo AI-Agile
+  00-framework/           Cách Game9K vận hành theo AI-Agile
   01-requirements/        P01 — PRD, personas, backlog, BDD features
   02-ux/                  P02 — IA, user flows, screen specs, design system
   03-api/                 P03 — OpenAPI 3.1, conventions, event contracts
@@ -125,13 +125,13 @@ python3 -m http.server 4173 -d prototype      # http://localhost:4173
 npx @redocly/cli lint docs/03-api/openapi.yaml
 
 # 3) Validate PostgreSQL DDL
-psql -v ON_ERROR_STOP=1 -f docs/04-data/schema.sql postgres://localhost/metapump_dev
+psql -v ON_ERROR_STOP=1 -f docs/04-data/schema.sql postgres://localhost/game9k_dev
 
 # 4) Anchor build + test (P04)
 anchor build && anchor test
 
 # 5) Vẽ ERD
-npx dbml2sql docs/04-data/metapump.dbml --postgres > /tmp/erd-check.sql
+npx dbml2sql docs/04-data/game9k.dbml --postgres > /tmp/erd-check.sql
 
 # 6) Mô phỏng kinh tế + differential test (bắt buộc khi đổi tham số curve)
 python3 sim/tokenomics_sim.py --check      # S1–S9 assertions
@@ -151,7 +151,7 @@ Chín fitness function — mỗi cái mã hoá một luật, không phải "nice
 | [`check_req_mapping.py`](scripts/check_req_mapping.py) | REQ trong PRD không map sang story nào (yêu cầu mồ côi) |
 | [`check_sprint_allocation.py`](scripts/check_sprint_allocation.py) | Story không nằm trong sprint nào, hoặc điểm lệch backlog |
 | [`check_traceability.py`](scripts/check_traceability.py) | Screen không có endpoint, hoặc operationId mồ côi |
-| [`check_dbml_parity.py`](scripts/check_dbml_parity.py) | `schema.sql` và `metapump.dbml` lệch bảng |
+| [`check_dbml_parity.py`](scripts/check_dbml_parity.py) | `schema.sql` và `game9k.dbml` lệch bảng |
 | [`check_adr_refs.py`](scripts/check_adr_refs.py) | ADR tồn tại mà không tài liệu nào dẫn (quyết định chết) |
 | [`check_gates.py`](scripts/check_gates.py) | Gate thiếu cấu trúc, hoặc **AI đã tự ký** gate |
 | [`check_prototype.mjs`](scripts/check_prototype.mjs) | Prototype không render, `data-go` sai, button ném lỗi, request ra ngoài |
@@ -163,7 +163,7 @@ docs sai schema/lint/link ⇒ **không merge** (fitness function).
 
 ## 6. Đọc nhanh trong 10 phút
 
-1. [PRD §3 Cơ chế cốt lõi](docs/01-requirements/PRD-metapump.md#3-cơ-chế-cốt-lõi-4-vòng-lặp) — 4 vòng lặp: Play → Rate → Fund → Grow.
+1. [PRD §3 Cơ chế cốt lõi](docs/01-requirements/PRD-game9k.md#3-cơ-chế-cốt-lõi-4-vòng-lặp) — 4 vòng lặp: Play → Rate → Fund → Grow.
 2. [Chống bot & chống xả](docs/09-tokenomics/anti-abuse-design.md) — trả lời trực tiếp yêu cầu "chống bot đầu cơ sớm rồi xả lên đầu game thủ".
 3. [Version Bond curve](docs/05-contracts/tokenomics.md) — tham số curve, phí, vesting-theo-play.
 4. [Roadmap 12 sprint](docs/07-delivery/roadmap.md) — triển khai từng module.
@@ -186,4 +186,4 @@ docs sai schema/lint/link ⇒ **không merge** (fitness function).
 | 4 | **Anchor 0.30.1 → 0.32.x** | Sprint S6 (code on-chain đầu tiên) | [ADR-0017](docs/08-adr/ADR-0017-anchor-version.md) |
 | 5 | AGPL `yellowstone-grpc` (G-18) | Sprint S7 (indexer) | [ADR-0016](docs/08-adr/ADR-0016-license-compliance.md) |
 
-*MetaPump · PRD v1.0 · soạn theo AI-Agile-Framework (Gotik Consulting) · 2026-11*
+*Game9K · PRD v1.0 · soạn theo AI-Agile-Framework (Gotik Consulting) · 2026-11*
