@@ -242,11 +242,19 @@ fk.dispatchEvent(new w.Event('change', { bubbles: true }));
 await wait(80);
 
 // tìm kiếm
+// Từ khoá lấy từ DỮ LIỆU ĐANG HIỂN THỊ, không hard-code. Test cũ tìm "watermark"
+// và đỏ khi tiêu đề issue đổi sang câu user story thật từ backlog — test đúng
+// nhưng bám vào một chuỗi không có trong dữ liệu là test giòn.
+const firstCardText = $$('#board .issue')[0].textContent;
+const probe = (firstCardText.match(/[a-zA-ZÀ-ỹ]{5,}/g) || [])
+  .find((w) => !/^(issue|không|những|trong|được|muốn|người)$/i.test(w)) || firstCardText.trim().split(/\s+/)[0];
+assert(Boolean(probe), 'lấy được từ khoá để tìm', String(probe).slice(0, 20));
+
 const fs_ = $('#f-search');
-fs_.value = 'watermark';
+fs_.value = probe;
 fs_.dispatchEvent(new w.Event('input', { bubbles: true }));
 await wait(80);
-assert($$('#board .issue').length >= 1, 'tìm theo chữ ra kết quả');
+assert($$('#board .issue').length >= 1, 'tìm theo chữ ra kết quả', probe);
 fs_.value = 'zzz-khong-ton-tai';
 fs_.dispatchEvent(new w.Event('input', { bubbles: true }));
 await wait(80);
