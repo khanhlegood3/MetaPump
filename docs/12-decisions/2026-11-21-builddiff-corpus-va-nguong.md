@@ -1,6 +1,6 @@
 # BuildDiff: đo trên 40+ game thật, và vì sao `θ_diff` phải bị thay bằng hai tham số khác
 
-**Ngày:** 2026-11-21 · **Trạng thái:** ✅ **PO đã chốt Q1 + Q2** → hiện thực ở [ADR-0021](../08-adr/ADR-0021-builddiff-toan-cuc.md). Q3–Q6 còn mở. · **Tiền đề:** [ADR-0020](https://github.com/lexuankhanh1612/MetaPump/pull/113) đã merge
+**Ngày:** 2026-11-21 · **Trạng thái:** ✅ **Q1–Q6 đã chốt hết** → hiện thực ở [ADR-0021](../08-adr/ADR-0021-builddiff-toan-cuc.md) và `yp-1.7`/`yp-1.8`. Q3 trở thành vô nghĩa vì A bỏ `θ_diff`. · **Tiền đề:** [ADR-0020](https://github.com/lexuankhanh1612/MetaPump/pull/113) đã merge
 
 ## 0. Hai câu hỏi của PO, trả lời trước
 
@@ -156,3 +156,52 @@ Một game 5 MB cần đổi **> 400 KB** mới qua ngưỡng `8%`. Đó là lý
 **Q3 — `θ_diff = 800 bps`: KHÔNG CÒN TỒN TẠI.** A bỏ hẳn đại lượng này, nên câu hỏi "800 bps có đúng không" trở thành vô nghĩa. Thay bằng "`θ_abs = 8` khối có đúng không" — đã đo, xem ADR-0021 §5.1.
 
 **Q4–Q6 vẫn mở nguyên:** 6 nhóm thể loại, `θ_D7,C`, công bố bảng phân bố. A không phụ thuộc chúng.
+
+## Cập nhật 2026-11-21 — PO chốt Q4–Q6 (→ `yp-1.8`)
+
+### Q4 — Danh mục thể loại: **6 nhóm, ĐÓNG**
+
+`hyper-casual` · `puzzle` · `arcade-action` · `idle-incremental` · `multiplayer-arena` · `simulation-strategy`
+
+Chọn theo **cách người chơi tiêu thời gian**, không theo cách phân loại của store — vì `d̄_act ≥ 180 s` và `D_7` là thứ cổng đo.
+
+**Cơ chế cưỡng chế** (quan trọng hơn danh sách):
+
+| Luật | Chặn điều gì |
+|---|---|
+| `genre` bắt buộc, `not null` | Game không có thể loại ⇒ không có `percentile_C` |
+| Đổi `genre` sau `M2` cần `HITL_curator` | **Genre shopping** — thấy trượt phân vị thì đổi thể loại |
+| `percentile_C` tính trong cùng genre, cần ≥ 200 game | Phân vị trên 5 game là số vô nghĩa |
+| Thiếu mẫu ⇒ suy giảm toàn cục + cờ `percentile_basis = global` | Bịa phân vị từ mẫu nhỏ |
+| `genre` **không** ảnh hưởng `θ_abs` | ADR-0021 §8 |
+
+### Q5 — `θ_D7,C`: neo vào **top 25%**, không neo vào trung vị
+
+Đặt bằng trung vị là sai hướng — trung vị nghĩa là **một nửa số game trượt**.
+
+| `genre_id` | `θ_D7,C` | Nguồn neo |
+|---|---:|---|
+| `hyper-casual` | `0.080` | Mistplay `5,90%` |
+| `puzzle` | `0.140` | Mistplay `12,18%` |
+| `arcade-action` | `0.090` | action `7,64%` / shooting `6,45%` |
+| `idle-incremental` | `0.120` | ⚠️ **KHÔNG CÓ NGUỒN** — suy từ puzzle |
+| `multiplayer-arena` | `0.100` | ⚠️ **KHÔNG CÓ NGUỒN** — suy từ strategy |
+| `simulation-strategy` | `0.100` | simulation `8,71%` / strategy `8,06%` |
+
+**Hai giá trị không có nguồn được đánh dấu `source: assumed` trong config**, không giả vờ là số đo. Nguồn thật đã dẫn: Mistplay 2023 (D7 theo thể loại) và GameAnalytics 2026 (16.262 game: median < `4%`, top 25% `6–7%`). Hai nguồn lệch nhau vì **chọn mẫu** — GameAnalytics tính trên mọi game sống, Mistplay trên mẫu có theo dõi doanh thu.
+
+### Q6 — Công bố: **ba bảng tách biệt**
+
+| Bảng | Công bố? | Khi nào |
+|---|---|---|
+| **B1** benchmark ngành (đã công khai) | ✅ có ngay | `yp-1.8` |
+| **B2** phân bố `Δ_k` của bản nộp | ⚠️ tổng hợp, `n ≥ 50`, ≥ 5 game/ô, theo quý | sau 50 bản nộp |
+| **B3** `D_7` từng studio | ❌ **không bao giờ** | — |
+
+**Nguyên tắc: công bố số của mình, không công bố số của người khác.** B3 là dữ liệu kinh doanh của studio. Trước `n = 50`, YP ghi "chưa có dữ liệu" — không suy diễn, không nội suy.
+
+> **Không chặn gì:** `percentile_C` vẫn chạy với `n < 50` để **xét cổng**. Chỉ **việc công bố** mới cần `n ≥ 50`. Xét cổng và công bố là hai việc khác nhau.
+
+### Sửa lỗi `yp-1.7` phát hiện trong đợt này
+
+PR #116 đổi §2.3 sang `Δ_k` nhưng **để sót `δ_k ≥ 800 bps` trong `GATE_TABLE` M2/M3/M4** — bảng cổng mâu thuẫn với chính đặc tả. Nay đồng bộ: cả ba mốc dùng `Δ_k ≥ θ_abs`. `GATE_TABLE` được băm vào `terms_hash`, nên nếu đã có bond nào khởi tạo thì phải bump `yp` version; hiện **chưa có bond nào** (chưa có studio ngoài).

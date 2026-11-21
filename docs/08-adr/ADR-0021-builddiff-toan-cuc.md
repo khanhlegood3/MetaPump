@@ -1,9 +1,9 @@
 # ADR-0021 — `BuildDiff` dùng Jaccard toàn cục + vế `content_files_added`
 
-**Trạng thái:** Accepted (PO chốt Q1 + Q2, 2026-11-21)  
+**Trạng thái:** Accepted (PO chốt Q1–Q6; Q1+Q2 → `yp-1.6`/`yp-1.7`, Q4–Q6 → `yp-1.8`)  
 **Ngày:** 2026-11-21  
 **Người quyết:** Project Owner  
-**Liên quan:** [ADR-0020](ADR-0020-backlog-single-source.md), [`yellowpaper-vi.md` §2.3](../11-whitepaper/yellowpaper-vi.md#23-build-diff--đo-thay-đổi-không-đo-cải-thiện), [`yellowpaper-formal-vi.md` §2.2](../11-whitepaper/yellowpaper-formal-vi.md), [PR #114](https://github.com/lexuankhanh1612/MetaPump/pull/114)
+**Liên quan:** [ADR-0020](ADR-0020-backlog-single-source.md), [ADR-0022](ADR-0022-the-loai-cong-bang.md) (Q4–Q6 — cổng chất lượng), [`yellowpaper-vi.md` §2.3](../11-whitepaper/yellowpaper-vi.md#23-build-diff--đo-thay-đổi-không-đo-cải-thiện), [`yellowpaper-formal-vi.md` §2.2](../11-whitepaper/yellowpaper-formal-vi.md), [PR #114](https://github.com/lexuankhanh1612/MetaPump/pull/114)
 
 ---
 

@@ -323,9 +323,9 @@ Bảng `GATE_TABLE` được phiên bản hóa trong mã nguồn, khóa bằng k
 | Cột mốc m | Vị từ Nghiệm thu Hình thức P_m(v_k, v_ref) | Trần Mở Cung (`VGBC-4T`) | Hạn `Stall` kế tiếp |
 |---|---|---|---|
 | **`M1` *(Playtest)*** | N_test ≥ 10 ∧ crash_rate(v_k) = 0 ∧ CSP_clean(v_k) ∧ BotSharê ≤ 0.08 | C_1 = 150M (`15%`) | +60 ngày (5,184,000 s) |
-| **`M2` *(Player Fit + Duel)*** | δ_k ≥ 0.08 ∧ N_sess ≥ 500 ∧ d̄_act ≥ 180 s ∧ Pr[d_act > 180 s] ≥ 0.25 ∧ N_duel ≥ 50 ∧ LCB_0.95(v_k ≻ v_ref) > 0.50 ∧ RatingTrust ≥ 0.85 | C_2 = 330M (`33%`) | +90 ngày (7,776,000 s) |
-| **`M3` *(Web Fit + Category)*** | δ_k ≥ 0.08 ∧ score_CTR, score_Time, score_C2P ≥ 3/5 ∧ LCB_0.95(v_k ≻ v_ref) > 0.50 ∧ percentile_C(v_k) ≥ 0.60 ∧ HITL_curator = true | C_3 = 530M (`53%`) | +90 ngày (7,776,000 s) |
-| **`M4` *(Global Release v1.0)*** | δ_k ≥ 0.08 ∧ D_7(v_k) ≥ θ_D7,C ∧ crash_rate(v_k) < 0.005 ∧ LCB_0.95(v_k ≻ v_ref) > 0.50 ∧ SDK_ads_verified ∧ HITL_release = true | C_4 = 700M (`70%` tổng cung = 100% curve; `30%` khóa cố định: `15%` LP + `10%` PoPW + `5%` Dev + `0%` Sàn) | +90 ngày → `Graduate` |
+| **`M2` *(Player Fit + Duel)*** | Δ_k ≥ 8 ∧ N_sess ≥ 500 ∧ d̄_act ≥ 180 s ∧ Pr[d_act > 180 s] ≥ 0.25 ∧ N_duel ≥ 50 ∧ LCB_0.95(v_k ≻ v_ref) > 0.50 ∧ RatingTrust ≥ 0.85 | C_2 = 330M (`33%`) | +90 ngày (7,776,000 s) |
+| **`M3` *(Web Fit + Category)*** | Δ_k ≥ 8 ∧ score_CTR, score_Time, score_C2P ≥ 3/5 ∧ LCB_0.95(v_k ≻ v_ref) > 0.50 ∧ percentile_C(v_k) ≥ 0.60 ∧ HITL_curator = true | C_3 = 530M (`53%`) | +90 ngày (7,776,000 s) |
+| **`M4` *(Global Release v1.0)*** | Δ_k ≥ 8 ∧ D_7(v_k) ≥ θ_D7,C ∧ crash_rate(v_k) < 0.005 ∧ LCB_0.95(v_k ≻ v_ref) > 0.50 ∧ SDK_ads_verified ∧ HITL_release = true | C_4 = 700M (`70%` tổng cung = 100% curve; `30%` khóa cố định: `15%` LP + `10%` PoPW + `5%` Dev + `0%` Sàn) | +90 ngày → `Graduate` |
 
 ### 4.3. Lược đồ Neo Cây Merkle Hàng giờ (Chống Thao túng Điểm từ Phía Cổng)
 

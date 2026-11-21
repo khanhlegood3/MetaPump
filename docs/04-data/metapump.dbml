@@ -75,7 +75,8 @@ Table games {
   slug text [not null, unique]
   title text [not null]
   description text
-  category text [not null]
+  category text [not null, note: 'genre_id — 1 trong 6 nhóm yp-1.8; khoá sau M2 (đổi cần HITL_curator)']
+  genre_source text [not null, default: 'studio', note: 'studio | curator — ai khai thể loại']
   tags text[] [not null]
   thumbnail_url text [not null]
   animated_thumb_url text

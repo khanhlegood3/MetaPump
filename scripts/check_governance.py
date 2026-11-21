@@ -394,6 +394,61 @@ def check_build_diff_and_gates() -> None:
     for name in ("theta_abs_chunks", "content_files_min", "n_duel_min", "rating_trust_min"):
         need(f"`{name}`" in yp, f"bảng tham số §12 có `{name}`")
 
+    # --- [1.8] Q4–Q6: danh mục thể loại, θ_D7,C, chính sách công bố ---
+    GENRES = ("hyper-casual", "puzzle", "arcade-action",
+              "idle-incremental", "multiplayer-arena", "simulation-strategy")
+    for g in GENRES:
+        need(f"`{g}`" in yp, f"danh mục §4.4a có nhóm `{g}`")
+    need("6 nhóm" in flat, "danh mục thể loại là 6 nhóm")
+    # (a) Danh mục phải ĐÓNG — không có nhóm thứ 7 lọt vào bảng.
+    m = re.search(r"#### 4\.4a.*?(?=####|\*\*Ba điều kiện)", yp, re.S)
+    if m:
+        sec = m.group(0)
+        # Chỉ đếm trong BẢNG DANH MỤC (trước "Cơ chế cưỡng chế"): bảng cưỡng chế
+        # cũng bắt đầu bằng "| `" nhưng ô 1 là tên tham số snake_case, không khớp
+        # `[a-z0-9-]+`. Đếm MỌI id dạng kebab trong bảng danh mục, không chỉ 6 id
+        # đã biết — nếu không, thể loại thứ 7 lọt vào mà không ai thấy.
+        head = sec.split("**Cơ chế cưỡng chế")[0]
+        ids = [m.group(1) for m in re.finditer(
+            r"^\|\s*`([a-z0-9][a-z0-9-]+)`\s*\|", head, re.M)]
+        need(len(ids) == 6, f"§4.4a có đúng 6 hàng thể loại (đếm được {len(ids)}: {ids})")
+        extra = sorted(set(ids) - set(GENRES))
+        need(not extra, f"§4.4a không có thể loại ngoài danh mục (thấy: {extra})")
+    # (b) genre bắt buộc, và đổi genre sau M2 phải khoá.
+    need("`genre` **bắt buộc**" in yp or "genre** bắt buộc" in yp,
+         "genre bắt buộc khi upload")
+    need("khoá sau `M2`" in flat or "khoá sau M2" in flat,
+         "đổi genre sau M2 bị khoá (chống genre shopping)")
+    # (c) θ_abs KHÔNG được phụ thuộc thể loại — đây là ràng buộc từ ADR-0021 §8.
+    need("**không** ảnh hưởng `θ_abs`" in flat or "không phụ thuộc thể loại" in flat,
+         "θ_abs không phụ thuộc genre (ADR-0021 §8)")
+    # (d) θ_D7,C: bất biến — không được thấp hơn trung vị thể loại.
+    #     Trích bảng §4.4b rồi so với trung vị đã dẫn nguồn.
+    FLOOR = {  # trung vị thể loại theo nguồn (Mistplay 2023 / GameAnalytics 2026)
+        "hyper-casual": 0.059, "puzzle": 0.1218, "arcade-action": 0.0645,
+        "simulation-strategy": 0.0806,
+    }
+    m = re.search(r"#### 4\.4b.*?(?=####|\*\*Ba điều kiện)", yp, re.S)
+    need(bool(m), "YP có §4.4b cho θ_D7,C")
+    if m:
+        tbl = {g: float(v) for g, v in re.findall(r"\| `([a-z-]+)` \| `(0\.\d+)` \|", m.group(0))}
+        for g, floor in FLOOR.items():
+            if g in tbl:
+                need(tbl[g] >= floor,
+                     f"θ_D7,C[{g}] = {tbl[g]:.3f} ≥ trung vị {floor:.3f}")
+        # Nhóm không có nguồn phải được đánh dấu, không được giả vờ là số đo.
+        need("KHÔNG CÓ NGUỒN" in m.group(0),
+             "θ_D7,C đánh dấu rõ nhóm không có nguồn")
+        need("assumed" in m.group(0),
+             "θ_D7,C dùng cờ `source: assumed` cho nhóm suy luận")
+    # (e) Q6: công bố phải là ba bảng tách biệt, và D7 từng studio KHÔNG công bố.
+    need("B1." in yp and "B2." in yp and "B3." in yp,
+         "chính sách công bố tách B1/B2/B3")
+    need("Không bao giờ công bố theo từng game" in flat or "không bao giờ công bố" in flat,
+         "D7 từng studio KHÔNG công bố")
+    need("`publish_min_submissions`" in yp and "`publish_min_per_cell`" in yp,
+         "bảng §12 có ngưỡng công bố (50 bản nộp / 5 game mỗi ô)")
+
     # --- Chống trộn hai hồ sơ: hồ sơ A không được trình bày như mặc định ---
     need("Hồ sơ A" in yp or "VGBC-4T" in yp or "profile" in flat.lower(),
          "YP phân biệt hồ sơ tham số A/B (không trộn số)")
