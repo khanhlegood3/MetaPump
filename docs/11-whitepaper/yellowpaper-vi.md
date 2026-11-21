@@ -3,7 +3,8 @@
 
 | | |
 |---|---|
-| **Phiên bản đặc tả** | `yp-1.7` · 2026-11-21 |
+| **Phiên bản đặc tả** | `yp-1.8` · 2026-11-21 |
+| **Thay đổi 1.7 → 1.8** | **Chốt Q4–Q6 (danh mục thể loại, `θ_D7,C`, chính sách công bố).** Thêm §4.4a danh mục **6 nhóm** `genre_id` (chọn theo cách người chơi tiêu thời gian, vì `d̄_act`/`D_7` là thứ cổng đo), §4.4b `θ_D7,C` neo vào **top 25% của thể loại** chứ không phải trung vị (trung vị nghĩa là một nửa số game trượt), §4.4c chính sách công bố **ba bảng tách biệt**: benchmark ngành (có ngay), phân bố `Δ_k` (≥ 50 bản nộp, ẩn danh), `D_7` từng studio (**không bao giờ**). **Sửa lỗi `1.7`:** `GATE_TABLE` M2/M3/M4 còn sót `δ_k ≥ 800 bps` trong khi §2.3 đã đổi sang `Δ_k` — nay đồng bộ. Hai giá trị `θ_D7,C` (`idle-incremental`, `multiplayer-arena`) **không có nguồn công khai**, đánh dấu `source: assumed` |
 | **Thay đổi 1.6 → 1.7** | **`BuildDiff` chuyển từ TỶ LỆ sang TUYỆT ĐỐI (PO chốt phương án A của ADR-0021 §5).** `δ_k` (Jaccard) → `Δ_k = |S_k Δ S_{k−1}|` (số khối đối xứng hiệu); `θ_diff = 800 bps` → `θ_abs = 8` khối. Lý do đo được: tỷ lệ có mẫu số là kích thước gói nên thêm sprite 50 KB qua ngưỡng ở gói 70 KB (`1.257 bps`) nhưng trượt ở gói 4,8 MB (`116 bps`); một game 5 MB cần đổi > 400 KB mới qua `8%`. Với `Δ_k`, cùng 50 KB cho **đúng 8 khối ở cả 4 game** (70 KB – 4,8 MB). Đo lại: `scripts/build_diff_granularity.mjs`. Xem [ADR-0021 §8](../08-adr/ADR-0021-builddiff-toan-cuc.md) |
 | **Thay đổi 1.5 → 1.6** | **Sửa lỗi cấu trúc trong `BuildDiff` (PO đã chốt Q1+Q2).** Bỏ trọng số lớp `0.50/0.30/0.20` — nó khiến một lớp **rỗng** tặng `30%`/`20%` miễn phí, độc lập kích thước gói; thay bằng **Jaccard toàn cục**. Thêm vế thứ hai `content_files_added ≥ 1` (`content_files_min`) vào vị từ `CANDIDATE`, mã lỗi `E_NO_CONTENT_ADDED`, và trường `160..162` của `MilestoneAttestation` (tổng vẫn `162 B`, `expiry_ts` rút còn `6 B`). Đo trên 4 game HTML5 thật + 1 cặp phiên bản thật: [ADR-0021](../08-adr/ADR-0021-builddiff-toan-cuc.md). `θ_diff` **giữ nguyên** `800 bps` — chỉ cách tính đổi |
 | **Thay đổi 1.0 → 1.1** | Thêm [§2.4](#25-quản-trị-nâng-cấp--đặc-tả-cơ-chế-immutable-sau-90-ngày) (quản trị nâng cấp) + I13; phát hiện mâu thuẫn `trade_fee_bps` (§2.4.7) |
@@ -609,9 +610,116 @@ launch đã đăng ký **không** bị ảnh hưởng — chúng giữ bản đ�
 |---|---|---|---|
 | **`M0`** | version `Live` trên registry — không cần thêm bằng chứng | `3000` | — |
 | **`M1`** *(playtest)* | `N_test ≥ 10` ∧ `crash_rate = 0` ∧ `CSP_clean` ∧ `BotShare ≤ 800 bps` | `4000` | `C_1 = 150M` |
-| **`M2`** *(player fit + duel)* | `δ_k ≥ 800 bps` ∧ `N_sess ≥ 500` ∧ `d̄_act ≥ 180 s` ∧ `Pr[d_act > 180s] ≥ 0.25` ∧ `N_duel ≥ 50` ∧ `LCB₀.₉₅ > 0.50` ∧ `RatingTrust ≥ 0.85` | `3000` | `C_2 = 330M` |
-| **`M3`** *(web fit / global — tuỳ chọn)* | `δ_k ≥ 800 bps` ∧ `score_CTR, score_Time, score_C2P ≥ 3/5` ∧ `percentile_C ≥ 0.60` ∧ `LCB₀.₉₅ > 0.50` ∧ `HITL_curator` | `0` (mặc định) | `C_3 = 530M` |
-| **`M4`** *(global release — hồ sơ A)* | `δ_k ≥ 800 bps` ∧ `D_7 ≥ θ_D7,C` ∧ `crash_rate < 0.005` ∧ `LCB₀.₉₅ > 0.50` ∧ `SDK_ads_verified` ∧ `HITL_release` | — | `C_4 = 700M` → `graduate` |
+| **`M2`** *(player fit + duel)* | `Δ_k ≥ θ_abs` ∧ `N_sess ≥ 500` ∧ `d̄_act ≥ 180 s` ∧ `Pr[d_act > 180s] ≥ 0.25` ∧ `N_duel ≥ 50` ∧ `LCB₀.₉₅ > 0.50` ∧ `RatingTrust ≥ 0.85` | `3000` | `C_2 = 330M` |
+| **`M3`** *(web fit / global — tuỳ chọn)* | `Δ_k ≥ θ_abs` ∧ `score_CTR, score_Time, score_C2P ≥ 3/5` ∧ `percentile_C ≥ 0.60` ∧ `LCB₀.₉₅ > 0.50` ∧ `HITL_curator` | `0` (mặc định) | `C_3 = 530M` |
+| **`M4`** *(global release — hồ sơ A)* | `Δ_k ≥ θ_abs` ∧ `D_7 ≥ θ_D7,C` ∧ `crash_rate < 0.005` ∧ `LCB₀.₉₅ > 0.50` ∧ `SDK_ads_verified` ∧ `HITL_release` | — | `C_4 = 700M` → `graduate` |
+
+#### 4.4a Danh mục thể loại `C` — 6 nhóm (`yp-1.8`)
+
+> Quyết định + phương án đã cân nhắc: [ADR-0022](../08-adr/ADR-0022-the-loai-cong-bang.md).
+
+`percentile_C` và `θ_D7,C` cần một danh mục **đóng** thì mới chạy được. Danh mục dưới
+đây chốt **6 nhóm**, chọn theo **cách người chơi tiêu thời gian** — vì `d̄_act ≥ 180 s`
+và `D_7` là thứ cổng đo, không phải theo cách phân loại của store.
+
+| `genre_id` | Nhóm | Ví dụ | Vì sao tách riêng |
+|---|---|---|---|
+| `hyper-casual` | one-tap, endless runner | phiên 1–3 phút; `d̄_act ≥ 180 s` khó đạt tự nhiên |
+| `puzzle` | match-3, sudoku | phiên ngắn nhưng quay lại cao; `D_7` cao |
+| `arcade-action` | shooter, platformer | phiên 5–15 phút |
+| `idle-incremental` | clicker, idle RPG | `d̄_act` cao giả tạo — dễ nhiễu `BotShare` |
+| `multiplayer-arena` | PvP, co-op | `N_duel` mới có nghĩa |
+| `simulation-strategy` | builder, tower defense | phiên dài, `D_7` thấp tự nhiên |
+
+**Cơ chế cưỡng chế — quan trọng hơn danh sách:**
+
+| Luật | Giá trị | Chặn điều gì |
+|---|---|---|
+| `genre` **bắt buộc** khi upload | 1 trong 6, `not null` | Game không có thể loại ⇒ không có `percentile_C` |
+| **Đổi `genre` bị khoá sau `M2`** | cần `HITL_curator` + ghi log | Chọn lại thể loại sau khi thấy mình trượt phân vị ("genre shopping") |
+| `percentile_C` tính **trong cùng `genre`** | ≥ 200 game/genre mới đủ tin | Phân vị trên 5 game là số vô nghĩa |
+| Thiếu mẫu ⇒ **suy giảm về toàn cục** | có cắm cờ `percentile_basis = global` | Bịa phân vị từ mẫu nhỏ |
+| `genre` **không** ảnh hưởng `θ_abs` | — | ADR-0021 §8: ngưỡng thay đổi không phụ thuộc lời khai |
+
+> **Vì sao 6 và không phải 30.** Danh mục càng nhiều nhóm thì mẫu mỗi nhóm càng mỏng,
+> và `percentile_C` càng dễ thành nhiễu. `θ_D7,C` là **6 giá trị config**, không phải 24 —
+> nó chỉ dùng ở `M4`, không dùng ở `M2`/`M3`. Nếu cần tách thêm, tách **sau** khi có dữ liệu.
+
+#### 4.4b `θ_D7,C` — ngưỡng giữ chân theo thể loại (`yp-1.8`)
+
+**Dữ liệu thật, có nguồn.** `D_7` = tỷ lệ người chơi còn hoạt động sau 7 ngày
+(classic retention, không phải rolling). Số liệu công khai theo thể loại:
+
+| Nguồn | Thể loại | `D_7` |
+|---|---|---:|
+| Mistplay 2023 (benchmark cross-genre) | action | `7,64%` |
+| Mistplay 2023 | hyper-casual | `5,90%` |
+| Mistplay 2023 | match | `13,98%` |
+| Mistplay 2023 | puzzle | `12,18%` |
+| Mistplay 2023 | RPG / casino | `9,85%` |
+| Mistplay 2023 | shooting | `6,45%` |
+| Mistplay 2023 | simulation | `8,71%` |
+| Mistplay 2023 | strategy | `8,06%` |
+| Mistplay 2023 | tabletop | `11,90%` |
+| GameAnalytics 2026 (16.262 game) | **toàn bộ** | median **dưới `4%`**; top 25% `6–7%` |
+
+> Hai nguồn **không mâu thuẫn**: GameAnalytics tính trên **mọi game sống**, Mistplay trên
+> mẫu có theo dõi doanh thu. Chênh lệch `4%` vs `5,9–14%` phản ánh **chọn mẫu**, không
+> phải sai số. Vì vậy `θ_D7,C` phải ghi rõ nó neo vào nguồn nào.
+
+**Ngưỡng — neo vào phân vị, không neo vào số tuyệt đối của một nguồn.** Đặt `θ_D7,C`
+bằng **trung vị của thể loại** là sai hướng: trung vị nghĩa là **một nửa số game trượt**.
+Neo vào **top 25%** của thể loại:
+
+| `genre_id` | `θ_D7,C` | Neo vào |
+|---|---:|---|
+| `hyper-casual` | `0.080` | Mistplay `5,90%` → nới lên top-25% band `8–12%` (dưới) |
+| `puzzle` | `0.140` | Mistplay `12,18%` → làm tròn |
+| `arcade-action` | `0.090` | Mistplay action `7,64%` / shooting `6,45%` → `8–9%` |
+| `idle-incremental` | `0.120` | ⚠️ **KHÔNG CÓ NGUỒN** — xem dưới |
+| `multiplayer-arena` | `0.100` | ⚠️ **KHÔNG CÓ NGUỒN** — xem dưới |
+| `simulation-strategy` | `0.100` | Mistplay simulation `8,71%` / strategy `8,06%` → `10%` |
+
+**Hai giá trị không có nguồn — nói thẳng, không giả vờ.** Không nguồn công khai nào
+tách `idle-incremental` và `multiplayer-arena` riêng. Tôi đặt chúng bằng **suy luận
+từ nhóm gần nhất** (`idle` ≈ puzzle vì vòng lặp quay lại ngắn; `arena` ≈ strategy vì
+phiên dài). Đây là **giả thuyết, chưa có nguồn** — không phải số đo. Chúng được đánh
+dấu `source: "assumed"` trong config để sau này thay bằng số thật mà không phải sửa luật.
+
+**Vì sao đây là config, không phải hằng số trong code.** `θ_D7,C` là **6 giá trị**, có
+thể sai, và sẽ sai khi có dữ liệu thật. Đưa vào config (`params.toml`) như §12, sửa
+bằng đa chữ ký `4/7` + timelock `48h` (ADR-0007) — cùng luật với `θ_abs`.
+`θ_abs` thì **không** phụ thuộc thể loại (ADR-0021 §8).
+
+**Bất biến phải giữ:** `θ_D7,C` **không được thấp hơn** trung vị của thể loại đó, nếu
+không `M4` mở cho game dưới trung bình. Kiểm bằng `check_governance.py`.
+
+#### 4.4c Công bố phân bố theo thể loại — chính sách (`yp-1.8`)
+
+Câu hỏi đặt ra là "có công bố bảng phân bố `Δ_k` và `D_7` theo thể loại không". Trả lời
+phải tách làm **ba bảng khác nhau**, vì chúng có hậu quả pháp lý khác nhau:
+
+| Bảng | Dữ liệu | Công bố? | Khi nào | Vì sao |
+|---|---|---|---|---|
+| **B1. Phân bố benchmark ngành** | Mistplay, GameAnalytics, Sensor Tower — **đã công khai** | ✅ **Có, ngay** | `yp-1.8` | Không phải dữ liệu của chúng ta; trích dẫn được |
+| **B2. Phân bố `Δ_k` của bản nộp** | Số đo trên game của studio | ⚠️ **Chỉ tổng hợp, ≥ 50 bản nộp** | Sau 50 bản nộp | Dưới 50 thì một game nhận ra được chính nó |
+| **B3. Phân bố `D_7` của studio** | Retention thật từng studio | ❌ **Không bao giờ công bố theo từng game** | — | Là dữ liệu kinh doanh của studio, không phải của chúng ta |
+
+**Nguyên tắc: công bố số của mình, không công bố số của người khác.**
+B2 chỉ công bố khi thoả **cả hai** điều kiện:
+
+| Điều kiện | Giá trị | Chặn điều gì |
+|---|---|---|
+| Cỡ mẫu | `n ≥ 50` bản nộp | `n = 5` thì "phân vị" chỉ là danh sách 5 số |
+| Ẩn danh | gộp theo `genre`, **≥ 5 game mỗi ô** | Một ô 1 game = công bố số của đúng game đó |
+| Độ trễ | công bố theo **quý**, không theo tuần | Số theo tuần + biết lịch release ⇒ suy ra được |
+
+Trước `n = 50`, YP ghi rõ **"chưa có dữ liệu"** — không suy diễn, không nội suy. Đây là
+lý do câu trả lời cho Q6 là *"có, nhưng theo lịch và có điều kiện"*, không phải *"có ngay"*.
+
+> **Điều này không chặn gì.** `percentile_C` vẫn chạy được với `n < 50` — nó tính phân vị
+> **bên trong nền tảng** cho mục đích xét cổng. Chỉ **việc công bố** mới cần `n ≥ 50`.
+> Xét cổng và công bố là hai việc khác nhau.
 
 **Ba điều kiện chung, không thoả được bằng số liệu tự khai:**
 
@@ -931,6 +1039,12 @@ Mỗi mã lỗi là một phần của API — client dựa vào nó để hiể
 | `liquidity_bps` | 500 (5%) | — | `sim/` |
 | `theta_abs_chunks` `θ_abs` | **8 khối** (`32 KiB`) | cố định `[1.7]` — sửa qua đa chữ ký | `check_governance.py` |
 | `content_files_min` | 1 | `≥ 1`, cố định `[1.6]` | `check_governance.py` |
+| `genre_id` | 6 nhóm | đóng; đổi sau `M2` cần HITL `[1.8]` | `check_governance.py` |
+| `theta_D7_by_genre` | `0.080`–`0.140` | 6 giá trị; **2 giá trị `source: assumed`** `[1.8]` | `params.toml` |
+| `percentile_C_min` | `0.60` | đã khoá `[1.6]`; tính trong `genre` | `check_governance.py` |
+| `percentile_min_samples` | `200` | dưới ngưỡng ⇒ `percentile_basis = global` `[1.8]` | `params.toml` |
+| `publish_min_submissions` | `50` | dưới ngưỡng ⇒ "chưa có dữ liệu" `[1.8]` | `check_governance.py` |
+| `publish_min_per_cell` | `5` | ô < 5 game ⇒ gộp hoặc bỏ `[1.8]` | `check_governance.py` |
 | `cdc_chunk_bytes` | 4096 (4 KiB, FastCDC/Rabin) | — | — |
 | `n_sess_min` (`M2`) | 500 | — | `check_governance.py` |
 | `n_duel_min` | 50 | — | `check_governance.py` |

@@ -121,7 +121,8 @@ CREATE TABLE games (
   slug                TEXT NOT NULL UNIQUE CHECK (slug ~ '^[a-z0-9-]{3,60}$'),
   title               TEXT NOT NULL,
   description         TEXT,
-  category            TEXT NOT NULL,
+  category            TEXT NOT NULL,   -- genre_id: 1 trong 6 nhóm (yp-1.8), khoá sau M2
+  genre_source        TEXT NOT NULL DEFAULT 'studio',  -- studio | curator
   tags                TEXT[] NOT NULL DEFAULT '{}',
   thumbnail_url       TEXT NOT NULL,
   animated_thumb_url  TEXT,
