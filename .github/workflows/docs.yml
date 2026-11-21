@@ -7,6 +7,9 @@ on:
 jobs:
   docs-checks:
     runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      issues: read          # check_backlog_sync.py đọc issue để phát hiện lệch
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -78,3 +81,19 @@ jobs:
 
       - name: Story → sprint allocation (P01/P06)
         run: python3 scripts/check_sprint_allocation.py
+
+      # Repo từng có BA bản sao của cùng 80 story: backlog.md (nguồn chuẩn),
+      # GitHub Issues (trống), và seed.mjs chép tay vào SQLite. Bước này biến
+      # "lệch" thành lỗi CI thay vì một phát hiện tình cờ. Nó tự sinh lại
+      # portal/lib/backlog.generated.mjs và so byte — sửa backlog mà quên sinh
+      # lại là đỏ.
+      - name: Backlog ↔ GitHub Issues ↔ portal manifest
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python3 scripts/check_backlog_sync.py
+
+      # Chỉ kiểm CẤU TRÚC (mỗi tệp cổng có 'Hạn ký (SLA)'); không đỏ vì quá
+      # hạn. Cổng quá hạn là việc của .github/workflows/gate-reminders.yml —
+      # escalate bằng issue, không phải bằng cách làm main đỏ vĩnh viễn.
+      - name: Gate signoff files có hạn ký
+        run: python3 scripts/check_gate_deadlines.py

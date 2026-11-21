@@ -14,7 +14,7 @@ Tài liệu này là **hiến pháp vận hành** của dự án MetaPump: nó n
 | **01 Frontend-First, Contract-Driven** | Không một dòng code backend nào cho một module trước khi [screen specs](../02-ux/screen-specs.md) được ký. OpenAPI **suy ra từ** màn hình đã ký, không phải từ trí tưởng tượng của backend. Mock server (Prism) chạy trong CI và là thứ frontend bind vào từ Day 1. |
 | **02 AI Generates, Humans Approve** | AI viết PRD/OpenAPI/DDL/Anchor code. Con người **ký gate** bằng file `*.signoff.md` có commit hash + tên + ngày. Không có sign-off ⇒ không merge vào `main`, không deploy. |
 | **03 Code is a Side-Effect** | Chuỗi suy dẫn bắt buộc: `Requirement → Screen → API → Data model → Code → Tests`. Mỗi lớp phải *truy vết được* về lớp trên. Test case ID mang prefix nguồn (`BDD-PLAY-014`), code mang tag module. |
-| **04 GitHub is Single Source** | Backlog = GitHub Issues (mirror từ `backlog.md`), gate = PR, quyết định = ADR, telemetry của sprint = GitHub Projects. Không có quyết định nào sống ngoài repo (kể cả trong Slack/DM). |
+| **04 GitHub is Single Source** | Backlog = GitHub Issues (mirror từ `backlog.md`), gate = PR, quyết định = ADR, telemetry của sprint = GitHub Projects. Không có quyết định nào sống ngoài repo (kể cả trong Slack/DM). Cơ chế mirror: `scripts/sync_backlog_issues.mjs` (một chiều, idempotent) + `scripts/check_backlog_sync.py` (CI đỏ khi lệch) — [ADR-0020](../08-adr/ADR-0020-backlog-single-source.md). |
 
 **HITL Core Principle:** mỗi artifact AI sinh cần sign-off có cấu trúc trước khi gate tiến. Sign-off không phải "like" — nó là một checklist có thể fail (xem §4).
 

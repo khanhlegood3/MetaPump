@@ -6,7 +6,8 @@
 | **Owner (người ký)** | Tech Lead + Architect |
 | **Artifact chính** | `docs/03-api/openapi.yaml` |
 | **Trạng thái** | 🟡 AI-COMPLETE — **chờ ký** |
-| **Ngày sinh** | 2026-11-18 |
+| **Ngày sinh** | 2026-11-18 — ngày sinh **artifact**, không phải ngày mở gate |
+| **Hạn ký (SLA)** | 2026-11-19 — **24 giờ** kể từ ngày sinh (`docs/gates/README.md` §Quy tắc) |
 
 > AI đã sinh artifact. Gate **chưa** được pass.
 > Để pass: tick **toàn bộ** checklist, điền tên + ngày + commit hash.

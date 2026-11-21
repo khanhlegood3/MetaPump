@@ -1069,7 +1069,7 @@ export async function createPortalServer({
       note: String(b.note || ''), commitRef: b.commit_ref || null,
     });
     await portal.addEvent({
-      issueKey: 'MP-1103', actorId: ctx.actor.id, actorKind: ctx.actor.kind,
+      issueKey: 'WK-005', actorId: ctx.actor.id, actorKind: ctx.actor.kind,
       action: `gate.signed.${g.id}`, detail: String(b.commit_ref || ''),
     });
     json(ctx.res, 201, { signoff: s, gate: gateStatus(g.id, await portal.gateResults(g.id), s) });

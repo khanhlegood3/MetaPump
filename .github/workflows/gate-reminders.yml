@@ -1,0 +1,91 @@
+name: gate-reminders
+
+# Nhắc hạn ký cổng HITL hằng tuần.
+#
+# Vì sao tách khỏi `docs.yml`: `docs.yml` chạy theo PR/push nên im lặng đúng
+# lúc cần nói nhất — khi không ai đụng vào repo mà cổng vẫn chờ ký. Lịch tuần
+# là thứ duy nhất đảm bảo có tiếng nói khi repo đứng yên.
+#
+# KHÔNG auto-approve. README §Quy tắc: quá SLA ⇒ escalate. Đây là kênh escalate.
+on:
+  schedule:
+    # 01:00 UTC thứ Hai = 08:00 giờ Việt Nam (UTC+7).
+    - cron: '0 1 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  remind:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      # Bước 1: kiểm cấu trúc. Tệp cổng thiếu 'Hạn ký (SLA)' ⇒ đỏ ngay, vì
+      # không có hạn thì job nhắc không nhắc được gì — im lặng là lỗi.
+      - name: Cấu trúc tệp cổng
+        run: python3 scripts/check_gate_deadlines.py
+
+      - name: Xuất báo cáo JSON
+        id: report
+        run: |
+          python3 scripts/check_gate_deadlines.py --json > /tmp/gates.json
+          echo "---"
+          cat /tmp/gates.json
+
+      # Bước 2: mở/cập nhật MỘT issue nhắc duy nhất, không tạo issue mới mỗi
+      # tuần (80 issue rác là cách nhanh nhất để người ta bỏ qua thông báo).
+      - name: Cập nhật issue nhắc
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PY' > /tmp/body.md
+          import json, pathlib
+          d = json.load(open('/tmp/gates.json'))
+          out = [f"## Nhắc hạn ký cổng HITL — {d['today']}", ""]
+          if not d['overdue'] and not d['due_soon']:
+              out.append('✅ Không có cổng nào tới hạn hoặc quá hạn.')
+          out += ["", "| Gate | Hạn ký | Còn | Checklist | Trạng thái |", "|---|---|---|---|---|"]
+          for g in d['gates']:
+              left = '—' if g['days_left'] is None else f"{g['days_left']:+d}d"
+              out.append(f"| {g['gate']} | {g['due'] or '—'} | {left} | "
+                         f"{g['checklist_done']}/{g['checklist_total']} | {g['state']} |")
+          if d['blocking_open']:
+              out += ["", "### Mục chặn còn mở", ""]
+              for gate, items in d['blocking_open'].items():
+                  for it in items:
+                      out.append(f"- **{gate}**: {it}")
+          out += ["", "> Quá SLA ⇒ escalate, **không** auto-approve "
+                      "(`docs/gates/README.md` §Quy tắc)."]
+          out += ["", "<!-- metapump:gate-reminder -->"]
+          print("\n".join(out))
+          PY
+          cat /tmp/body.md
+
+          TITLE='⏰ Nhắc hạn ký cổng HITL'
+          GATES=$(grep -c '^| P' /tmp/body.md || true)
+
+          # Tạo label nếu chưa có — `gh issue create --label` với label lạ sẽ
+          # hỏng và issue nhắc không được tạo (im lặng thất bại).
+          gh label create 'gate-reminder' --color 'B60205' \
+            --description 'Nhắc hạn ký cổng HITL' 2>/dev/null || true
+
+          NUM=$(gh issue list --state open --limit 200 --json number,title \
+                --jq "[.[] | select(.title == \"$TITLE\")][0].number // empty")
+
+          if [ -n "$NUM" ]; then
+            gh issue edit "$NUM" --body-file /tmp/body.md >/dev/null
+            gh issue comment "$NUM" \
+              --body "Cập nhật $(date -u +%Y-%m-%d): ${GATES} cổng được theo dõi." >/dev/null
+            echo "đã cập nhật issue #$NUM"
+          else
+            gh issue create --title "$TITLE" --body-file /tmp/body.md \
+              --label 'gate-reminder' >/dev/null
+            echo "đã tạo issue nhắc"
+          fi
