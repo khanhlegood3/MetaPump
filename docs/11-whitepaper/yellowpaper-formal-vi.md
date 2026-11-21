@@ -168,8 +168,10 @@ h_k ≜ H("METAPUMP_BUILD_V1" ‖ ‖_i=1^N_k (len(p_i) ‖ p_i ‖ len(b_i) ‖
  - **Hàm khoảng cách thay đổi thực chất (`BuildDiff`):** Phân hoạch F_k thành ba lớp tệp: mã thực thi F_k^code (`.js`, `.wasm`), tài nguyên F_k^asset (`.png`, `.webp`, `.ktx2`, `.ogg`, `.glb`) và cấu hình/dữ liệu màn chơi F_k^data (`.json`, `.bin`). Cắt **toàn bộ** gói thành các khối nội dung *Content-Defined Chunking* (Rabin/FastCDC, kích thước trung bình 4 KiB), gọi tập khối là S_k. Khoảng cách là **Jaccard toàn cục có trọng số dung lượng**, **không** chia trọng số theo lớp:
  
 ```text
-δ_k = 1 − (Σ_{x ∈ S_k ∩ S_{k−1}} size(x)) / (Σ_{x ∈ S_k ∪ S_{k−1}} size(x)) ∈ [0, 1]
+Δ_k = |S_k Δ S_{k−1}| = |{ x : x ∈ S_k ⊕ x ∈ S_{k−1} }|      (số khối, nguyên)
 ```
+
+ - **Vì sao KHÔNG dùng tỷ lệ (sửa ở `[1.7]`).** Hai phiên bản trước dùng tỷ lệ δ_k; mẫu số là kích thước gói, nên cùng một lượng công việc cho hai kết luận khác nhau tuỳ gói lớn hay nhỏ. Đo được: thêm sprite 50 KB cho 1.257 bps ở gói 70 KB (qua) nhưng 116 bps ở gói 4,8 MB (trượt); một game 5 MB cần đổi > 400 KB mới qua ngưỡng 8%. Δ_k khử mẫu số nên chỉ phụ thuộc **nội dung đã đổi**. Đo trên 4 game (70 KB – 4,8 MB): `2 KB` thêm mới ⇒ 1 khối ở cả bốn; `50 KB` ⇒ 8 khối ở cả bốn; `300 KB` ⇒ 46 khối ở cả bốn.
 
  - **Vì sao không còn trọng số lớp.** Bản `1.5` dùng δ_k = 0.50·δ_k^code + 0.30·δ_k^asset + 0.20·δ_k^data với mỗi δ_k^(c) là Jaccard **trong lớp c**. Nếu lớp c rỗng ở gói cũ, thì δ_k^(c) = 1 ngay khi gói mới thêm **một tệp bất kỳ** thuộc lớp đó — mỗi lớp rỗng tặng 30% / 20% miễn phí, **độc lập với kích thước gói**. Đo trên gói thật: thêm một `.png` rỗng 300 B ⇒ 3.000 bps; bộ sprite 50 KB cho 3.414 bps ở gói 70 KB nhưng 2.314 bps ở gói 4,8 MB. Công thức toàn cục khử số hạng hằng đó.
 
@@ -179,11 +181,12 @@ h_k ≜ H("METAPUMP_BUILD_V1" ‖ ‖_i=1^N_k (len(p_i) ‖ p_i ‖ len(b_i) ‖
 content_files_added(k) = |{ p ∈ F_k : ext(p) ∈ {.asset, .data} ∧ p ∉ F_{k−1} }|
 ```
 
- - **Phân loại tự động κ_k ∈ HOTFIX, CANDIDATE** Với ngưỡng cấu hình θ_diff = 0.08 (`8%`), vị từ phân loại là **hội của hai vế**:
- - Nếu 0 < δ_k < θ_diff **hoặc** content_files_added(k) = 0: gán κ_k = HOTFIX — được triển khai sửa lỗi nhanh sau khi qua quét CSP/malware nhưng **cấm tuyệt đối** gọi `record_version_milestone` (chặn đứng tấn công "đổi màu 1 nút bấm đòi mở vốn").
- - Nếu δ_k ≥ θ_diff **và** content_files_added(k) ≥ 1 (hoặc có thay đổi cấu trúc màn chơi được kiểm chứng bởi Curator tại `M3/M4`): gán κ_k = CANDIDATE — đủ điều kiện bước vào phễu đo lường Lớp 3.
- - **Vì sao phải có vế thứ hai.** δ_k đo byte. Đo trên 4 game HTML5 thật (70 KB – 4,8 MB) với công thức toàn cục: "sửa 1 dòng lỗi" cho 93–2.063 bps còn "thêm tính năng 2 KB" cho 23–279 bps — tức δ_k **một mình** không phân biệt được loại thay đổi ở mọi kích thước gói. `content_files_added` thì phân biệt sạch: sửa 1 dòng ⇒ 0; thêm sprite/màn chơi ⇒ 1. Vì vậy cổng này là **δ_k ≥ θ_diff ∧ content_files_added ≥ 1**, không thể chỉ tinh chỉnh θ_diff.
- - **Giới hạn còn lại:** luật vẫn đo *lượng*, không đo *giá trị*. Một tệp `.json` rác vài trăm byte vẫn qua vế hai. Đo *giá trị* thuộc `M3`/`M4` (`percentile_C`, `D_7`, `HITL`) — không thuộc cổng thay đổi.
+ - **Phân loại tự động κ_k ∈ HOTFIX, CANDIDATE** Với ngưỡng θ_abs = 8 khối (`[1.7]`), vị từ phân loại là **hội của hai vế**:
+ - Nếu 0 < Δ_k < θ_abs **hoặc** content_files_added(k) = 0: gán κ_k = HOTFIX — được triển khai sửa lỗi nhanh sau khi qua quét CSP/malware nhưng **cấm tuyệt đối** gọi `record_version_milestone` (chặn đứng tấn công "đổi màu 1 nút bấm đòi mở vốn").
+ - Nếu Δ_k ≥ θ_abs **và** content_files_added(k) ≥ 1 (hoặc có thay đổi cấu trúc màn chơi được kiểm chứng bởi Curator tại `M3/M4`): gán κ_k = CANDIDATE — đủ điều kiện bước vào phễu đo lường Lớp 3.
+ - **Cơ sở của θ_abs = 8 (đo, không đoán).** Sửa một chỗ cục bộ luôn cho **2 khối** (một khối cũ mất, một khối mới sinh) — đo được đúng `2` ở cả 4 game cho ba kiểu sửa vặt (1 dòng lỗi, 1 dòng chú thích, đổi màu CSS). θ_abs = 8 cách sàn đó 4×; sprite 50 KB cho 8–9 khối nên vừa qua.
+ - **Vì sao phải có vế thứ hai.** Δ_k đo *lượng*, không đo *loại*: thêm một tệp `.js` 300 KB vẫn cho Δ_k cao nhưng không phải nội dung người chơi thấy. Vế hai đòi ≥ 1 tệp `.asset`/`.data` mới.
+ - **Ba giới hạn còn lại, phải nói rõ:** (1) luật vẫn đo *lượng* — một tệp `.json` rác vẫn qua vế hai, cần `HITL` ở `M3/M4`; (2) thêm feature 2 KB (1 khối) bị chặn — cố ý, vì bản chỉ sửa `.js` đúng là HOTFIX theo định nghĩa; PO có thể hạ θ_abs xuống 4 nhưng khi đó sửa 30 byte rải rác (12–60 khối) sẽ lọt; (3) sửa rải rác cho nhiều khối hơn sửa tập trung cùng lượng byte — thuộc tính của CDC, không sửa được ở tầng ngưỡng.
 
 3. **Lớp 3 — Cấp bậc Kinh tế Đồng bộ Vốn (m_k ∈ 0, 1, 2, 3, 4, 5, …):**
  - Khởi tạo m_k = 0. Chỉ nâng lên m^* = m_max(g) + 1 khi và chỉ khi κ_k = CANDIDATE ∧ P_m^*(v_k, v_ref) = true (§4.1), trong đó v_ref là phiên bản đang giữ mốc m_max(g).
@@ -537,7 +540,9 @@ Hợp đồng không tự thực thi phép nhân đường cong elliptic tốn C
  54..86 (32 B) : build_sha256 = h_k (khác h_{k-1})
  86..118 (32 B) : base_sha256 = h_{k-1} (khớp đúng latest_build_sha256)
 118..150 (32 B) : report_hash = SHA-256 báo cáo thô (VPH, Fit, Arena, BotShare)
-150..152 (2 B) : build_diff_bps = delta_k * 10,000 (>= 800 bps)
+150..151 (1 B) : build_diff_chunks = Δ_k = |S_k Δ S_{k-1}| (>= 8)  [1.7]
+                 thay build_diff_bps (2 B ở 1.5/1.6) — Δ_k là số khối, <= 255 đủ
+151..152 (1 B) : reserved = 0 (giữ chỗ cho θ_abs mở rộng)
 152..154 (2 B) : arena_lcb_bps = LCB_0.95 * 10,000 (> 5,000 bps cho M2+)
 154..160 (6 B) : expiry_ts_u48 = Unix timestamp hết hạn (đủ tới năm 10889)
 160..162 (2 B) : content_files_added = số tệp .asset/.data mới so với h_{k-1} (>= 1)

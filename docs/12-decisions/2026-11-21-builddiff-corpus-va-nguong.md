@@ -137,3 +137,22 @@ Còn **`percentile_C`** thì khác hẳn: nó so **kết quả** với thể lo�
 | Số nào chép tay? | Không | 4 script đều chạy lại được |
 | Có bịa `θ_D7,C` không? | Không — ghi rõ "chưa có số" | §7 |
 | Đã thử phá để chắc đo đúng? | Có — 0 byte ⇒ 0 bps, 1 byte ⇒ >0 | `--sweep` |
+
+## Cập nhật 2026-11-21 — PO chốt phương án A (→ `yp-1.7`)
+
+**Q1 và Q2 được mở rộng, không chỉ đóng.** Q1 chốt "bỏ trọng số lớp"; nay bỏ **cả tỷ lệ**:
+`δ_k` → `Δ_k = |S_k Δ S_{k−1}|`, `θ_diff = 800 bps` → `θ_abs = 8` khối.
+
+Lý do: Q1 sửa được lỗi *cấu trúc* (lớp rỗng tặng điểm) nhưng **không sửa được lỗi mẫu số**.
+Đo trên 4 game thật:
+
+| | gói 70 KB | gói 4,8 MB |
+|---|---:|---:|
+| thêm sprite 50 KB — `δ` (`1.6`) | 1.257 bps ✅ qua | **116 bps ❌ trượt** |
+| thêm sprite 50 KB — `Δ_k` (`1.7`) | 8 khối ✅ | **8 khối ✅** |
+
+Một game 5 MB cần đổi **> 400 KB** mới qua ngưỡng `8%`. Đó là lý do A thay vì tinh chỉnh `θ_diff`.
+
+**Q3 — `θ_diff = 800 bps`: KHÔNG CÒN TỒN TẠI.** A bỏ hẳn đại lượng này, nên câu hỏi "800 bps có đúng không" trở thành vô nghĩa. Thay bằng "`θ_abs = 8` khối có đúng không" — đã đo, xem ADR-0021 §5.1.
+
+**Q4–Q6 vẫn mở nguyên:** 6 nhóm thể loại, `θ_D7,C`, công bố bảng phân bố. A không phụ thuộc chúng.
