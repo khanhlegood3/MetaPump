@@ -15,6 +15,8 @@
   Nguồn: github.com/lexuankhanh1612/dev-portal (fork Chainstack docs) · github.com/lexuankhanh1612/Game9Kmintlify · chainstack.com
 - [Đối thủ sản phẩm lợi suất Basis — và khả năng hợp tác](https://github.com/lexuankhanh1612/MetaPump/blob/main/docs/12-decisions/2026-11-22-doi-thu-loi-suat-va-hop-tac.md)
   Bối cảnh: PO hỏi "các đối thủ nào làm sản phẩm lợi suất Basis, và họ có hợp tác được với tôi không?"
+- [Đua vịt / đua xe / đua ngựa trên TikTok Live làm mồi kéo traffic — đánh giá kế hoạch](https://github.com/lexuankhanh1612/MetaPump/blob/main/docs/12-decisions/2026-11-22-dua-vit-tiktok-va-phan-loai-game.md)
+  Ngày: 2026-11-22 · Trạng thái: ⚠️ không triển khai được ở dạng hiện tại · Liên quan: Q20–Q23 (§7)
 - [KOL kéo user vào portal — và "game mồi" nên là game nào](https://github.com/lexuankhanh1612/MetaPump/blob/main/docs/12-decisions/2026-11-22-kol-va-game-moi.md)
   Ngày: 2026-11-22 · Trạng thái: nghiên cứu, chưa chốt · Liên quan: Q17–Q19 (§6)
 - [Nghiên cứu X World Games (xwg.games) — áp dụng gì vào Game9K](https://github.com/lexuankhanh1612/MetaPump/blob/main/docs/12-decisions/2026-11-22-nghien-cuu-xwg-games.md)
