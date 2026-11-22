@@ -67,5 +67,7 @@
   Trạng thái: Proposed — chờ PO ký
 - [ADR-0032 — Nhúng game **ngoài** vào Playground: học từ xa, không chép một dòng](https://github.com/lexuankhanh1612/MetaPump/blob/main/docs/08-adr/ADR-0032-nhung-game-ngoai-vao-playground.md)
   Trạng thái: Proposed — chờ PO ký
+- [ADR-0033 — Play SDK + Xsolla sandbox: giống **tên** Poki, không giả vờ là Poki](https://github.com/lexuankhanh1612/MetaPump/blob/main/docs/08-adr/ADR-0033-play-sdk-va-xsolla-sandbox.md)
+  Trạng thái: Proposed — chờ PO ký
 - [Architecture Decision Records](https://github.com/lexuankhanh1612/MetaPump/blob/main/docs/08-adr/README.md)
   1. Copy template ở cuối file bất kỳ.

@@ -15,6 +15,49 @@ import { SqliteDatabase } from './sql.mjs';
 import { compareVersion } from './game-handoff.mjs';
 
 const DDL = `
+-- PHÚT CHƠI ĐÃ XÁC THỰC (PoPW thô) + GIAO DỊCH SANDBOX.
+--
+-- Tách hai bảng, không nhét chung: play_sessions là số đo (ai chơi bao lâu),
+-- play_orders là tiền (ai trả bao nhiêu). Gộp lại thì một báo cáo doanh thu
+-- phải quét bảng phiên chơi, và một lỗi ở truy vấn phiên làm sai luôn số tiền.
+--
+-- minutes chỉ được cộng khi CÓ play_start; client gửi bao nhiêu cũng bị
+-- accrue() chặn trần. Xem portal/lib/play-sdk.mjs.
+-- (Comment trong DDL là SQL: KHÔNG dùng backtick — nó đóng template literal.)
+CREATE TABLE IF NOT EXISTS play_sessions (
+  session_id   TEXT PRIMARY KEY,
+  member_id    TEXT,
+  anon_id      TEXT,
+  game_id      TEXT NOT NULL,
+  started_at   TEXT NOT NULL,
+  last_seen_at TEXT NOT NULL,
+  -- Mili-GIÂY hoạt động đã xác nhận. BIGINT, không INTEGER: mili-giây vượt
+  -- int4 sau ~24 ngày và mọi lần ghi sẽ ném "out of range" (đúng bẫy đã mắc
+  -- ở bảng passcode_attempts).
+  active_ms    BIGINT NOT NULL DEFAULT 0,
+  minutes      INTEGER NOT NULL DEFAULT 0,
+  closed_at    TEXT
+);
+-- Một dòng/NGÀY/member: trần phút theo ngày phải đọc được mà không quét cả bảng.
+CREATE TABLE IF NOT EXISTS play_daily (
+  member_id  TEXT NOT NULL,
+  day        TEXT NOT NULL,
+  minutes    INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (member_id, day)
+);
+-- ĐƠN SANDBOX XSOLLA. state chỉ đổi qua webhook đã ký (xem xsolla.mjs).
+CREATE TABLE IF NOT EXISTS play_orders (
+  order_id     TEXT PRIMARY KEY,
+  member_id    TEXT NOT NULL,
+  sku          TEXT NOT NULL,
+  amount_cents INTEGER NOT NULL,
+  currency     TEXT NOT NULL,
+  state        TEXT NOT NULL DEFAULT 'created',
+  sandbox      INTEGER NOT NULL DEFAULT 1,
+  token        TEXT,
+  created_at   TEXT NOT NULL,
+  updated_at   TEXT NOT NULL
+);
 CREATE TABLE IF NOT EXISTS members (
   member_id   TEXT PRIMARY KEY,
   name        TEXT NOT NULL,
@@ -549,6 +592,143 @@ export class Portal {
     if (!row) return null;
     if (new Date(row.expires_at) <= new Date()) return null;
     return this.getMember(row.member_id);
+  }
+
+  /* ------------------------------------------------- phút chơi & đơn hàng */
+  //
+  // BA LUẬT Ở ĐÂY, và mỗi luật trả giá bằng một lỗi cụ thể:
+  //
+  // 1. `addPlayMs` LUÔN đọc lại từ DB trước khi cộng, không tin số client gửi
+  //    dạng "tổng". Client gửi DELTA (ms của 5 giây vừa qua); nếu nó gửi tổng
+  //    thì một tab mở 10 tiếng tự khai 10 tiếng và không cách nào kiểm.
+  //
+  // 2. Trần phút/ngày áp Ở ĐÂY, không ở client. Client có trần riêng chỉ để
+  //    hiển thị; nếu nó bị sửa, con số trong DB vẫn đúng.
+  //
+  // 3. Không có member_id ⇒ dùng `anon_id` (UUID do client sinh) và KHÔNG cộng
+  //    vào bảng ngày. Người chưa đăng nhập vẫn chơi được (guest-first,
+  //    ADR-0004) nhưng phút của họ không được tính là đã xác thực — vì không
+  //    có gì ràng buộc UUID đó với một con người.
+
+  async openPlaySession({ sessionId, memberId = null, anonId = null, gameId }) {
+    await this.db.run(
+      `INSERT INTO play_sessions (session_id, member_id, anon_id, game_id, started_at, last_seen_at)
+       VALUES (?,?,?,?,?,?)
+       ON CONFLICT(session_id) DO NOTHING`
+    , sessionId, memberId, anonId, gameId, now(), now());
+    return this.playSession(sessionId);
+  }
+
+  async playSession(sessionId) {
+    return this.db.get('SELECT * FROM play_sessions WHERE session_id = ?', sessionId);
+  }
+
+  /** Số phút đã cộng HÔM NAY của một member — dùng để áp trần. */
+  async minutesToday(memberId, day = now().slice(0, 10)) {
+    if (!memberId) return 0;
+    const r = await this.db.get('SELECT minutes FROM play_daily WHERE member_id = ? AND day = ?', memberId, day);
+    return Number(r?.minutes || 0);
+  }
+
+  /**
+   * Cộng mili-giây vào một phiên và trả số phút THỰC SỰ được cộng.
+   *
+   * Trả `{ addedMs, minutes, capped, reason, totalToday }`. `capped` phải được
+   * chuyển lên UI: người chơi đạt trần mà không được nói gì sẽ tưởng hệ thống
+   * hỏng và chơi tiếp vô ích.
+   */
+  async addPlayMs({ sessionId, deltaMs, maxMinutesPerDay }) {
+    const row = await this.playSession(sessionId);
+    if (!row) return { minutes: 0, capped: false, reason: 'no_session', totalToday: 0 };
+    if (row.closed_at) return { minutes: 0, capped: false, reason: 'session_closed', totalToday: 0 };
+
+    // DELTA âm hoặc vô lý bị cắt về 0, không ném: một request hỏng không được
+    // làm hỏng cả nhịp tim.
+    const d = Number(deltaMs);
+    const delta = Number.isFinite(d) && d > 0 ? Math.min(d, 600000) : 0;
+    const nextMs = Number(row.active_ms || 0) + delta;
+
+    await this.db.run(
+      'UPDATE play_sessions SET active_ms = ?, last_seen_at = ? WHERE session_id = ?',
+      nextMs, now(), sessionId);
+
+    // Phút của phiên = floor(tổng ms/60000). Cộng vào bảng ngày phần CHÊNH LỆCH,
+    // không cộng lại toàn bộ — nếu không, mỗi nhịp tim lại cộng lại từ đầu.
+    const sessionMinutes = Math.floor(nextMs / 60000);
+    const already = Number(row.minutes || 0);
+    let gain = Math.max(0, sessionMinutes - already);
+    if (!gain) {
+      return { minutes: 0, capped: false, reason: 'below_minute', totalToday: await this.minutesToday(row.member_id) };
+    }
+
+    await this.db.run('UPDATE play_sessions SET minutes = ? WHERE session_id = ?', sessionMinutes, sessionId);
+
+    if (!row.member_id) {
+      return { minutes: gain, capped: false, reason: 'anonymous', totalToday: 0 };
+    }
+
+    const day = now().slice(0, 10);
+    const used = await this.minutesToday(row.member_id, day);
+    const room = Math.max(0, (Number(maxMinutesPerDay) || 0) - used);
+    const granted = Math.min(gain, room);
+    if (granted > 0) {
+      await this.db.run(
+        `INSERT INTO play_daily (member_id, day, minutes) VALUES (?,?,?)
+         ON CONFLICT(member_id, day) DO UPDATE SET minutes = play_daily.minutes + excluded.minutes`,
+        row.member_id, day, granted);
+    }
+    // Phần bị chặn không được tính vào phiên nữa: trả `minutes` = số ĐƯỢC cộng,
+    // và ghi rõ lý do. Đây là chỗ dễ tự lừa mình nhất — nếu trả `gain` thay vì
+    // `granted`, UI nói "vừa cộng 3 phút" trong khi DB cộng 0.
+    if (granted < gain) {
+      await this.db.run('UPDATE play_sessions SET minutes = ? WHERE session_id = ?',
+        already + granted, sessionId);
+    }
+    return {
+      minutes: granted,
+      capped: granted < gain,
+      reason: granted < gain ? 'daily_cap' : null,
+      totalToday: used + granted,
+    };
+  }
+
+  async closePlaySession(sessionId) {
+    await this.db.run('UPDATE play_sessions SET closed_at = ? WHERE session_id = ?', now(), sessionId);
+    return this.playSession(sessionId);
+  }
+
+  async totalMinutesFor(memberId) {
+    if (!memberId) return 0;
+    const r = await this.db.get('SELECT sum(minutes) AS n FROM play_daily WHERE member_id = ?', memberId);
+    return Number(r?.n || 0);
+  }
+
+  /* --------------------------------------------------------- đơn sandbox */
+
+  async createOrder({ orderId, memberId, sku, amountCents, currency, token = null, sandbox = true }) {
+    await this.db.run(
+      `INSERT INTO play_orders (order_id, member_id, sku, amount_cents, currency, state, sandbox, token, created_at, updated_at)
+       VALUES (?,?,?,?,?,'created',?,?,?,?)`
+    , orderId, memberId, sku, amountCents, currency, sandbox ? 1 : 0, token, now(), now());
+    return this.order(orderId);
+  }
+
+  async order(orderId) {
+    return this.db.get('SELECT * FROM play_orders WHERE order_id = ?', orderId);
+  }
+
+  /**
+   * Áp trạng thái mới cho đơn. Trả `{ order, changed, grant }`.
+   *
+   * `grant` đúng MỘT lần trong đời một đơn — đó là hàng rào chống webhook gửi
+   * lại. Xsolla CÓ gửi lại; nếu chỗ cấp vật phẩm không có cờ này, người chơi
+   * nhận vật phẩm mỗi lần webhook tới lại.
+   */
+  async setOrderState({ orderId, state, grant }) {
+    await this.db.run(
+      'UPDATE play_orders SET state = ?, updated_at = ? WHERE order_id = ?',
+      state, now(), orderId);
+    return { order: await this.order(orderId), changed: true, grant: !!grant };
   }
 }
 

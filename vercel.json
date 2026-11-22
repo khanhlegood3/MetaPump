@@ -22,6 +22,10 @@
       "destination": "/api/portal"
     },
     {
+      "source": "/play/:path*",
+      "destination": "/api/portal"
+    },
+    {
       "source": "/doc/:path*",
       "destination": "/api/portal"
     },
@@ -60,7 +64,7 @@
         },
         {
           "key": "Content-Security-Policy",
-          "value": "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; frame-src 'self' https://game9k-starter-kit-black.vercel.app; connect-src 'self'; frame-ancestors 'self'; base-uri 'none'; form-action 'self'"
+          "value": "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; frame-src 'self' https://game9k-starter-kit-black.vercel.app https://secure.xsolla.com; connect-src 'self'; frame-ancestors 'self'; base-uri 'none'; form-action 'self'"
         }
       ]
     },

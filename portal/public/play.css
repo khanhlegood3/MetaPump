@@ -1,0 +1,177 @@
+/* TRANG CHƠI `/play/:game` — CSS riêng, nạp chồng lên app.css.
+ *
+ * Tại sao không nhét vào app.css: app.css phục vụ portal (bảng issue, cổng,
+ * tài liệu). Trang chơi phải nhẹ và tối — nếu một ngày portal đổi bảng màu,
+ * trang chơi không được đổi theo, vì nó là khung của game chứ không phải portal.
+ *
+ * Không dùng `!important` ở đâu: nếu cần, nghĩa là đang đánh nhau với app.css
+ * thay vì đặt tên riêng.
+ */
+
+.play-body {
+  margin: 0;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: #0b0e13;
+  color: #e6edf3;
+}
+
+.play-top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border-bottom: 1px solid #1f2630;
+  background: #11151c;
+  font-size: 14px;
+  flex: none;
+}
+
+.play-brand { color: #58a6ff; text-decoration: none; font-weight: 700; }
+.play-sep { color: #30363d; }
+.play-spacer { flex: 1; }
+.play-link { color: #8b949e; text-decoration: none; font-size: 13px; }
+.play-link:hover { color: #e6edf3; }
+
+/* Nhãn trạng thái: đây là chỗ DUY NHẤT nói "đã đạt giới hạn" / "mất kết nối".
+   Ẩn nó đi là biến một hệ thống trung thực thành một hệ thống im lặng. */
+.play-badge {
+  font-size: 11px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid #d29922;
+  color: #d29922;
+  white-space: nowrap;
+}
+
+.play-grid {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  gap: 0;
+}
+
+.play-stage { position: relative; min-height: 0; background: #05070a; }
+
+.play-stage iframe {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 60vh;
+  border: 0;
+}
+
+/* Trạng thái bắt tay nằm ĐÈ lên góc dưới, không che game. */
+.play-frame-status {
+  position: absolute;
+  left: 10px;
+  bottom: 10px;
+  font-size: 11px;
+  color: #8b949e;
+  background: rgba(5, 7, 10, .78);
+  border: 1px solid #1f2630;
+  border-radius: 6px;
+  padding: 3px 8px;
+  pointer-events: none;
+}
+
+.play-side {
+  border-left: 1px solid #1f2630;
+  background: #0e1219;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  overflow: auto;
+}
+
+.play-card {
+  border: 1px solid #1f2630;
+  border-radius: 8px;
+  padding: 10px 12px;
+  background: #11151c;
+}
+
+.play-card-h {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: .06em;
+  color: #8b949e;
+  margin-bottom: 8px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.play-tag {
+  font-size: 10px;
+  border: 1px solid #d29922;
+  color: #d29922;
+  border-radius: 4px;
+  padding: 0 5px;
+}
+
+.play-num {
+  font-size: 30px;
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.play-sub { font-size: 12px; color: #8b949e; margin-top: 4px; }
+
+.play-bar {
+  height: 5px;
+  background: #1f2630;
+  border-radius: 999px;
+  margin: 10px 0 6px;
+  overflow: hidden;
+}
+
+.play-bar span {
+  display: block;
+  height: 100%;
+  background: #58a6ff;
+  transition: width .25s ease;
+}
+
+.play-tiny { font-size: 11px; color: #8b949e; line-height: 1.5; margin: 0; }
+
+.play-list { margin: 0; padding-left: 16px; }
+.play-list li { margin-bottom: 3px; }
+
+.play-kv { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; font-size: 12px; }
+.play-kv dt { color: #8b949e; }
+.play-kv dd { margin: 0; font-variant-numeric: tabular-nums; }
+
+.play-buy {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  justify-content: space-between;
+  font-size: 12px;
+  margin-bottom: 6px;
+}
+
+.play-btn {
+  font: inherit;
+  font-size: 11px;
+  color: #e6edf3;
+  background: #21262d;
+  border: 1px solid #30363d;
+  border-radius: 6px;
+  padding: 4px 9px;
+  cursor: pointer;
+}
+
+.play-btn:hover { border-color: #484f58; }
+.play-btn:disabled { opacity: .5; cursor: not-allowed; }
+
+/* Một cột trên màn hẹp: khung game phải đứng trước bảng số, vì người vào trang
+   này để CHƠI, không để đọc số. */
+@media (max-width: 860px) {
+  .play-grid { grid-template-columns: 1fr; }
+  .play-side { border-left: 0; border-top: 1px solid #1f2630; }
+}

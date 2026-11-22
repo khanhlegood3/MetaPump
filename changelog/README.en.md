@@ -129,6 +129,26 @@ unchanged, but `terms_hash` changes. If launches had existed, a migration plan w
 
 ---
 
+### 2026-11-18 · `spec` · `adr-0033` — Play SDK + Xsolla sandbox
+
+| | |
+|---|---|
+| **Type** | `spec` |
+| **Evidence** | [#155](https://github.com/lexuankhanh1612/MetaPump/pull/155) · `portal/lib/play-sdk.mjs` · `portal/lib/xsolla.mjs` · `scripts/check_play_ui.mjs` |
+| **Impact** | Adds the `/play/:game` page and the Play SDK. **No economic change**: no token is issued, no real transaction occurs. No launches exist yet |
+
+Adds an SDK for games running inside the portal: five functions that **share names** with a
+Poki subset (`gameLoadingFinished`, `gameplayStart`, `gameplayStop`, `commercialBreak`,
+`rewardedBreak`) — but it is **not the Poki SDK**, has not passed the Inspector, and shows no
+ads. The reward is **verified play time**, counted by the SERVER (the client sends 5-second
+deltas; cap of 240 minutes/day).
+
+Adds an **Xsolla Pay Station** path, **sandbox only**. `XSOLLA_ENV=live` is rejected at three
+layers, because `REQ-M5-009` (Must) forbids card/fiat purchases in phase 1. The webhook grants
+an item exactly **once** per order. No new dependencies.
+
+Decision: [`ADR-0033`](../docs/08-adr/ADR-0033-play-sdk-va-xsolla-sandbox.md).
+
 ## 6. Still open — requires counsel
 
 PO has decided **yes** on disclosing figures. That does **not** replace legal review.
@@ -143,3 +163,4 @@ Three points still need US counsel **before the first disclosure**:
 
 Until counsel opines, the log **may** carry aggregate figures, but each metric entry must
 carry the line `Not yet legally reviewed` until that changes.
+

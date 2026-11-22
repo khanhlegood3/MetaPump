@@ -389,6 +389,19 @@ assert($$('#game-list .open-frame[data-ext="1"]').length === 1, 'đúng 1 game n
   assert(label === `${runs} / 8 chạy được`, 'nhãn đếm game không khớp danh sách', label);
 }
 
+// Trang chơi riêng (ADR-0033). Kiểm thứ kiểm được ở tầng DOM: phần tử là
+// <a href> THẬT, không phải nút gọi window.open (bị chặn popup là hỏng im lặng),
+// và đường dẫn trỏ tới /play/ của MỘT game có engine.
+{
+  const links = $$('#game-list a.play-page');
+  assert(links.length === 1, 'đúng 1 liên kết "Trang chơi" trong danh mục', String(links.length));
+  assert(links[0].getAttribute('href') === '/play/neon_drift',
+    'link Trang chơi trỏ sai', links[0].getAttribute('href'));
+  // Liên kết phải nằm trong dòng của game có engine — nếu không, nó sẽ dẫn tới 404.
+  assert(links[0].closest('.game-item').dataset.game === 'neon_drift',
+    'link Trang chơi gắn nhầm game');
+}
+
 // Game NGOÀI (ADR-0032): mở drawer, kiểm iframe trỏ đúng origin và phần ghi nguồn
 // có mặt. Ta KHÔNG kiểm iframe tải được — trình duyệt không cho trang cha đọc nội
 // dung khác origin. Kiểm đúng thứ kiểm được: `src`, `sandbox`, và lời công bố.

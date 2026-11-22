@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Game9K · Chơi</title>
+<!--
+  TRANG HOST CỦA GAME — mô hình cổng game (Poki), không phải trang quảng cáo.
+
+  Ba việc, không hơn:
+    1. Dựng iframe game (cùng origin ⇒ có handshake nonce).
+    2. Bắt tay nonce + chuyển lệnh cho game.
+    3. Đếm phút chơi QUA MÁY CHỦ (không tự cộng ở client).
+
+  Ràng buộc CSP: `script-src 'self'` ⇒ KHÔNG script inline. Vì vậy state khởi
+  động đi qua thẻ JSON `#play-boot` và mọi mã nằm trong `play-sdk.js`/`play.js`.
+-->
+<link rel="stylesheet" href="/app.css">
+<link rel="stylesheet" href="/play.css">
+</head>
+<body class="play-body">
+<script type="application/json" id="play-boot">{{BOOT}}</script>
+
+<header class="play-top">
+  <a class="play-brand" href="/portal">◈ Game9K</a>
+  <span class="play-sep">/</span>
+  <strong id="play-title">Đang tải…</strong>
+  <span class="play-badge" id="play-badge" hidden></span>
+  <span class="play-spacer"></span>
+  <a class="play-link" id="play-back" href="/portal">← Portal</a>
+</header>
+
+<div class="play-grid">
+  <main class="play-stage">
+    <iframe id="play-frame" title="Khu vực chơi" sandbox="allow-scripts" allow="autoplay"></iframe>
+    <div class="play-frame-status" id="play-status">đang nạp game…</div>
+  </main>
+
+  <aside class="play-side">
+    <div class="play-card">
+      <div class="play-card-h">Phút chơi đã xác thực</div>
+      <div class="play-num" id="play-minutes">0</div>
+      <div class="play-sub" id="play-xp">0 XP · khung 1</div>
+      <div class="play-bar"><span id="play-bar-fill" style="width:0%"></span></div>
+      <div class="play-tiny" id="play-next">chưa có dữ liệu</div>
+    </div>
+
+    <div class="play-card">
+      <div class="play-card-h">SDK</div>
+      <dl class="play-kv">
+        <dt>phiên bản</dt><dd id="sdk-version">—</dd>
+        <dt>trạng thái</dt><dd id="sdk-state">—</dd>
+        <dt>phút trên màn hình</dt><dd id="sdk-clock">0 s</dd>
+      </dl>
+      <p class="play-tiny" id="sdk-note">
+        Đang đọc mô tả SDK từ máy chủ…
+      </p>
+    </div>
+
+    <!--
+      XSOLLA — chỉ hiện khi có cấu hình, và LUÔN nói rõ sandbox.
+      Khi chưa cấu hình, thẻ này hiện lý do chứ không biến mất: một nút mua
+      biến mất không lý do khiến người vận hành tưởng deploy hỏng.
+    -->
+    <div class="play-card" id="xsolla-card">
+      <div class="play-card-h">
+        Cửa hàng <span class="play-tag">SANDBOX</span>
+      </div>
+      <div id="xsolla-body" class="play-tiny">đang kiểm cấu hình…</div>
+    </div>
+
+    <div class="play-card">
+      <div class="play-card-h">Điều trang này KHÔNG làm</div>
+      <ul class="play-tiny play-list">
+        <li>Không hiển thị quảng cáo — chưa có ad mediation.</li>
+        <li>Không bán gì: thẻ/fiat bị chặn ở giai đoạn 1 (REQ-M5-009).</li>
+        <li>Không tính phút khi tab bị ẩn hoặc không có tương tác.</li>
+      </ul>
+    </div>
+  </aside>
+</div>
+
+<script type="module" src="/play.js"></script>
+</body>
+</html>

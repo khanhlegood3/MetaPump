@@ -44,6 +44,14 @@ function asGithubError(err) {
   return new HttpError(502, 'github_failed', 'Gọi GitHub thất bại. Không có thay đổi nào được ghi.');
 }
 import { GATES, gateStatus, programmeStatus, gateById } from './lib/gates.mjs';
+import {
+  describeSdk, frameFor, frameThresholds, PLAY_SDK_VERSION,
+  MAX_MINUTES_PER_DAY, MAX_MINUTES_PER_RUN, XP_PER_MINUTE,
+} from './lib/play-sdk.mjs';
+import {
+  describeXsolla, xsollaConfig, buildTokenRequest, buildPaystationUrl, catalogItem,
+  verifyWebhook, nextOrderState, CATALOG, TOKEN_ENDPOINT,
+} from './lib/xsolla.mjs';
 import { openPortal } from './lib/store.mjs';
 import { seed } from './lib/seed.mjs';
 import { openDatabase } from './lib/sql.mjs';
@@ -124,6 +132,18 @@ async function readJson(req) {
   const raw = await readBody(req);
   if (!raw.length) return {};
   try { return JSON.parse(raw.toString('utf8')); } catch { throw new HttpError(400, 'invalid_json', 'Body không phải JSON'); }
+}
+
+/**
+ * Khung kế tiếp còn cách bao nhiêu XP. Trả `null` khi đã ở khung cao nhất —
+ * UI cần phân biệt "khung cuối" với "còn 0 XP nữa", nếu không sẽ hiện
+ * "còn 0 phút nữa" mãi mãi.
+ */
+function nextFrameOf(xp) {
+  const th = frameThresholds();
+  const next = th.find((t) => t.xp > xp);
+  if (!next) return null;
+  return { frame: next.frame, xp_needed: next.xp - xp };
 }
 
 /* ------------------------------------------------------------------ server */
@@ -417,7 +437,7 @@ export async function createPortalServer({
     return bundle;
   };
 
-  /** 1. Tải gói source — chỉ người đã đăng nhập (dev/PO) mới tải được. */
+/** 1. Tải gói source — chỉ người đã đăng nhập (dev/PO) mới tải được. */
   route('GET', '/api/games/:id/source', auth(async (ctx) => {
     const b = buildGameBundle(ctx.params.id);
     // Tên tệp nói rõ đây là gói chuẩn cổng game, để studio không nhầm với bản
@@ -458,6 +478,300 @@ export async function createPortalServer({
     });
     ctx.res.end(zip);
   }));
+
+  /**
+   * TRANG CHƠI RIÊNG — `/play/:game`.
+   *
+   * Vì sao tách khỏi tab Playground thay vì nhúng thẳng vào portal (quyết định
+   * của PO, 2026-11-18): đây là mô hình của mọi cổng game thật. Trang host có
+   * ĐÚNG ba việc — dựng iframe game, bắt tay nonce, đếm phút chơi — và không
+   * dính gì tới bảng issue, cổng chất lượng hay tài liệu nhà đầu tư.
+   *
+   * Tách ra cũng có nghĩa: một lỗi trong SDK không thể làm trắng cả portal.
+   */
+  route('GET', '/play/:game', (ctx) => {
+    const g = GAME_CATALOG.find((x) => x.id === ctx.params.game);
+    if (!g || !g.playable) {
+      throw new HttpError(404, 'no_such_game',
+        'Chưa có game này ở dạng chơi được. /play chỉ nhận game đã có engine.');
+    }
+    // JSON phải được escape khi nhét vào HTML: một `</script>` trong chuỗi là
+    // cách thoát thẻ kinh điển. `JSON.stringify` KHÔNG escape `<`.
+    const bootJson = JSON.stringify({
+      gameId: g.id,
+      name: g.name,
+      src: '/assets/games/dino-race.html',
+      thresholds: frameThresholds(),
+      sdkVersion: PLAY_SDK_VERSION,
+    }).replace(/</g, '\u003c').replace(/>/g, '\u003e');
+    return serve(ctx, 'play.html', { BOOT: bootJson });
+  });
+
+  // Trang chơi cần ba tệp tĩnh; khai riêng thay vì mở cả thư mục public.
+  for (const f of ['play.js', 'play.css', 'play-sdk.js']) {
+    route('GET', `/${f}`, (ctx) => serve(ctx, f));
+  }
+
+  /* ==================== PLAY SDK + XSOLLA SANDBOX (ADR-0033) ====================
+   *
+   * Ba nhóm route: SDK công khai (trang /play), nhịp tim phút chơi, và đường
+   * thanh toán SANDBOX của Xsolla.
+   *
+   * BẤT BIẾN 1 — SDK này fail-open. Nếu máy chủ lỗi, game vẫn phải chơi được.
+   * Client không được chờ `await` một route nào trước khi vẽ khung hình đầu.
+   *
+   * BẤT BIẾN 2 — phút chơi do MÁY CHỦ đếm lại từ delta client gửi, áp trần ở
+   * đây. Client chỉ giữ con số để hiển thị.
+   *
+   * BẤT BIẾN 3 — không route nào được trả API key/merchant id ra ngoài. Có test
+   * quét toàn bộ thân response để chắc chắn.
+   */
+
+  /** Mô tả SDK: công khai, để trang /play và test đọc cùng một nguồn. */
+  route('GET', '/api/play/sdk', ({ res }) => json(res, 200, {
+    ...describeSdk(),
+    // Nhãn đích danh: đây là SDK của Game9K, KHÔNG phải SDK của Poki.
+    id: 'game9k-play-sdk',
+    games: GAME_CATALOG.filter((g) => g.playable).map((g) => ({ id: g.id, name: g.name })),
+    telemetry: {
+      // Nói thẳng: nhịp tim 5 s chỉ để đếm phút. Telemetry 30 s có chữ ký của
+      // REQ-M3-003 CHƯA làm — và nếu im lặng, người đọc tài liệu sẽ tưởng có.
+      status: 'partial',
+      what: 'nhịp tim 5 giây để đếm phút chơi; KHÔNG có batch 30 s có chữ ký session key',
+      requirement: 'REQ-M3-003',
+    },
+  }));
+
+  /**
+   * Mở phiên chơi.
+   *
+   * `gameId` phải nằm trong GAME_CATALOG và `playable` — nếu không, ghi phiên
+   * cho một game không tồn tại sẽ làm bảng thống kê có dòng ma.
+   *
+   * Người chưa đăng nhập vẫn mở được (guest-first, ADR-0004): khi đó đếm theo
+   * `anonId` và KHÔNG cộng phút đã xác thực.
+   */
+  route('POST', '/api/play/session', async ({ req, res, actor }) => {
+    const body = await readJson(req);
+    const game = GAME_CATALOG.find((g) => g.id === String(body.gameId || ''));
+    if (!game || !game.playable) {
+      throw new HttpError(409, 'not_playable',
+        'Chỉ game có engine mới mở được phiên chơi. Game khung không có gì để đo.');
+    }
+    const sessionId = String(body.sessionId || '').trim();
+    if (!/^[A-Za-z0-9_-]{8,64}$/.test(sessionId)) {
+      throw new HttpError(400, 'bad_session_id', 'sessionId phải là 8–64 ký tự [A-Za-z0-9_-].');
+    }
+    const anonId = String(body.anonId || '').trim();
+    const row = await portal.openPlaySession({
+      sessionId,
+      memberId: actor?.id || null,
+      anonId: actor ? null : (/^[A-Za-z0-9_-]{8,64}$/.test(anonId) ? anonId : null),
+      gameId: game.id,
+    });
+    return json(res, 200, {
+      session_id: row.session_id,
+      // `verified: false` cho khách vì phút của họ không gắn được với một người.
+      verified: !!actor,
+      why: actor ? null : 'chưa đăng nhập — phút chơi vẫn hiện nhưng không tính là đã xác thực',
+      max_minutes_per_day: MAX_MINUTES_PER_DAY,
+      max_minutes_per_run: MAX_MINUTES_PER_RUN,
+      xp_per_minute: XP_PER_MINUTE,
+    });
+  });
+
+  /**
+   * Nhịp tim: cộng ms HOẠT ĐỘNG của 5 giây vừa qua.
+   *
+   * Nhận DELTA, không nhận tổng. Đây là điểm khác biệt quyết định: với tổng,
+   * client tự khai "tôi đã chơi 10 tiếng" và máy chủ không có cách nào biết.
+   */
+  route('POST', '/api/play/heartbeat', async ({ req, res }) => {
+    const body = await readJson(req);
+    const sessionId = String(body.sessionId || '').trim();
+    if (!sessionId) throw new HttpError(400, 'bad_session_id', 'Thiếu sessionId.');
+    const r = await portal.addPlayMs({
+      sessionId,
+      deltaMs: body.deltaMs,
+      maxMinutesPerDay: MAX_MINUTES_PER_DAY,
+    });
+    const total = await portal.totalMinutesFor((await portal.playSession(sessionId))?.member_id);
+    return json(res, 200, {
+      ...r,
+      total_minutes: total,
+      xp: total * XP_PER_MINUTE,
+      frame: frameFor(total * XP_PER_MINUTE),
+      next_frame: nextFrameOf(total * XP_PER_MINUTE),
+    });
+  });
+
+  /** Đóng phiên — không bắt buộc; tab bị đóng thì phiên tự hết hạn theo `last_seen_at`. */
+  route('POST', '/api/play/close', async ({ req, res }) => {
+    const body = await readJson(req);
+    const sessionId = String(body.sessionId || '').trim();
+    if (!sessionId) throw new HttpError(400, 'bad_session_id', 'Thiếu sessionId.');
+    const row = await portal.closePlaySession(sessionId);
+    return json(res, 200, { closed: !!row?.closed_at, minutes: Number(row?.minutes || 0) });
+  });
+
+  /** Tổng phút của người đang đăng nhập. Khách nhận số 0 kèm lý do. */
+  route('GET', '/api/play/me', async ({ res, actor }) => {
+    if (!actor) {
+      return json(res, 200, {
+        verified: false, total_minutes: 0, xp: 0, frame: 1,
+        why: 'chưa đăng nhập — không có gì ràng buộc phút chơi với một người',
+        thresholds: frameThresholds(),
+      });
+    }
+    const total = await portal.totalMinutesFor(actor.id);
+    return json(res, 200, {
+      verified: true,
+      total_minutes: total,
+      xp: total * XP_PER_MINUTE,
+      frame: frameFor(total * XP_PER_MINUTE),
+      today_minutes: await portal.minutesToday(actor.id),
+      max_minutes_per_day: MAX_MINUTES_PER_DAY,
+      thresholds: frameThresholds(),
+    });
+  });
+
+  /**
+   * TRẠNG THÁI XSOLLA — công khai, và trả về `enabled:false` khi chưa cấu hình.
+   *
+   * Tuyệt đối không trả `merchantId`/`apiKey`: chỉ `enabled`, `env`, `reason`.
+   */
+  route('GET', '/api/play/xsolla', ({ res }) => json(res, 200, {
+    ...describeXsolla(env),
+    // Danh mục hiện để xem giá; KHÔNG có nghĩa là mua được.
+    catalog: CATALOG.map((c) => ({ sku: c.sku, name: c.name, amount: c.amount, currency: c.currency })),
+    blocker: 'REQ-M5-009 (Must): giai đoạn 1 không cho mua bằng thẻ/fiat.',
+  }));
+
+  /**
+   * Tạo token Pay Station — CHỈ SANDBOX.
+   *
+   * Ba lần từ chối rõ ràng, mỗi lần một lý do khác nhau:
+   *   503 — thiếu cấu hình (nói đúng thiếu gì)
+   *   403 — XSOLLA_ENV không phải sandbox (đây là hàng rào REQ-M5-009)
+   *   401 — chưa đăng nhập (không có user.id thì không có đơn)
+   *
+   * Có cấu hình ĐẦY ĐỦ thì mới gọi Xsolla thật; không có thì vẫn trả một token
+   * GIẢ kèm `simulated:true`, để đường UI kiểm được mà không cần credential.
+   * Đây là điều kiện để test chạy trong CI không cần bí mật.
+   */
+  route('POST', '/api/play/xsolla/token', auth(async ({ req, res, actor }) => {
+    const body = await readJson(req);
+    const item = catalogItem(String(body.sku || ''));
+    if (!item) throw new HttpError(404, 'unknown_sku', 'SKU không có trong danh mục.');
+    const cfg = xsollaConfig(env);
+    if (cfg.reason === 'live_not_allowed') {
+      throw new HttpError(403, 'fiat_blocked',
+        'Giai đoạn 1 không cho mua bằng thẻ/fiat (REQ-M5-009). Chỉ sandbox.');
+    }
+
+    const orderId = `ord_${crypto.randomBytes(8).toString('hex')}`;
+    const payload = buildTokenRequest({
+      user: { id: actor.id, email: actor.email },
+      purchase: { sku: item.sku, amount: item.amount, currency: item.currency },
+      sandbox: true,
+    });
+
+    if (!cfg.enabled) {
+      // KHÔNG gọi Xsolla. Vẫn tạo đơn ở trạng thái `created` để UI đi hết đường,
+      // và nói thẳng là mô phỏng — bán được một đơn giả mà im lặng còn tệ hơn.
+      await portal.createOrder({
+        orderId, memberId: actor.id, sku: item.sku,
+        amountCents: Math.round(item.amount * 100), currency: item.currency,
+        token: null, sandbox: true,
+      });
+      return json(res, 200, {
+        order_id: orderId, simulated: true, reason: cfg.reason,
+        message: `${cfg.message} Đơn này KHÔNG được gửi sang Xsolla; không có giao dịch nào.`,
+        pay_url: null,
+      });
+    }
+
+    // ---- Đường thật (vẫn sandbox) ----
+    const url = TOKEN_ENDPOINT.replace('{merchant_id}', encodeURIComponent(cfg.merchantId));
+    let token = null;
+    let upstream = 0;
+    try {
+      const r = await fetchImpl(url, {
+        method: 'POST',
+        headers: {
+          // Basic: `merchant_id:api_key` theo tài liệu Pay Station. Không log
+          // header này ở bất cứ đâu — xem `assertNoSecretInUrl` và README.
+          authorization: 'Basic ' + Buffer.from(`${cfg.merchantId}:${cfg.apiKey}`).toString('base64'),
+          'content-type': 'application/json',
+          accept: 'application/json',
+        },
+        body: JSON.stringify(payload),
+      });
+      upstream = r.status;
+      const j = await r.json().catch(() => ({}));
+      token = j?.token || null;
+      if (!r.ok || !token) {
+        throw new HttpError(502, 'xsolla_token_failed',
+          `Xsolla trả HTTP ${r.status}. Không có token ⇒ không mở payment UI.`);
+      }
+    } catch (err) {
+      if (err instanceof HttpError) throw err;
+      throw new HttpError(502, 'xsolla_unreachable',
+        `Không gọi được Xsolla (${err.message}). Đơn chưa được tạo.`);
+    }
+
+    await portal.createOrder({
+      orderId, memberId: actor.id, sku: item.sku,
+      amountCents: Math.round(item.amount * 100), currency: item.currency,
+      token: null, sandbox: true,   // KHÔNG lưu token: nó là bearer của đơn.
+    });
+    return json(res, 200, {
+      order_id: orderId, simulated: false, sandbox: true, upstream,
+      pay_url: buildPaystationUrl(token),
+    });
+  }));
+
+  /**
+   * WEBHOOK XSOLLA — nguồn DUY NHẤT được đổi trạng thái đơn.
+   *
+   * Phải đọc THÂN THÔ để kiểm chữ ký: parse rồi stringify lại là hash khác, và
+   * mọi webhook hợp lệ bị từ chối. `readBody` trả Buffer đúng vì lý do này.
+   *
+   * Chưa có `XSOLLA_PROJECT_SECRET` ⇒ trả 501, KHÔNG trả 200: trả 200 cho một
+   * webhook không kiểm được chữ ký là dạy Xsolla rằng mọi thứ đều ổn.
+   */
+  route('POST', '/api/play/xsolla/webhook', async ({ req, res }) => {
+    const raw = await readBody(req);
+    const sig = req.headers.authorization || '';
+    const check = verifyWebhook({
+      rawBody: raw, signature: sig, secret: env.XSOLLA_PROJECT_SECRET,
+    });
+    if (!check.ok) {
+      return json(res, check.status, { error: check.reason, message: 'Webhook bị từ chối.' });
+    }
+    let payload;
+    try { payload = JSON.parse(raw.toString('utf8')); } catch { payload = {}; }
+    // `order_id` nằm trong `custom_parameters` — đó là cách duy nhất nối một
+    // webhook về đơn của TA; Xsolla không biết id nội bộ của mình.
+    const orderId = String(payload?.custom_parameters?.order_id || payload?.order_id || '');
+    const incoming = String(payload?.payment?.status || payload?.status || '').toLowerCase();
+    const order = orderId ? await portal.order(orderId) : null;
+    if (!order) {
+      return json(res, 404, { error: 'order_not_found', message: 'Không có đơn này.' });
+    }
+    const step = nextOrderState(order.state, incoming);
+    if (!step.changed) {
+      // Không đổi trạng thái là OK: Xsolla gửi lại webhook là chuyện bình thường.
+      return json(res, 200, { ok: true, state: step.state, changed: false, reason: step.reason });
+    }
+    await portal.setOrderState({ orderId, state: step.state, grant: step.grant });
+    return json(res, 200, {
+      ok: true, state: step.state, changed: true,
+      // `granted` nói rõ vật phẩm có được cấp hay không, và luôn đúng MỘT lần.
+      granted: step.grant,
+      sandbox: !!order.sandbox,
+    });
+  });
 
   /** 2. Xem trạng thái bàn giao của một game (không tải gì). */
   route('GET', '/api/games/:id/handoff', async (ctx) => {
@@ -1364,10 +1678,14 @@ export async function createPortalServer({
     // `frame-src` phải cho phép 'self' để khung xem PDF tải được — VÀ phải khai
     // origin của game ngoài, nếu không iframe trong Playground bị chặn im lặng.
     // Giữ khớp với `vercel.json`; `adapter.test.mjs` kiểm cả hai.
+    // XSOLLA: payment UI mở trong iframe ⇒ `frame-src` phải cho origin của họ.
+    // Chỉ MỘT origin, đúng như PAYSTATION_ORIGIN trong lib/xsolla.mjs.
+    const XSOLLA_ORIGIN = 'https://secure.xsolla.com';
     const EXTERNAL_GAME_ORIGIN = 'https://game9k-starter-kit-black.vercel.app';    // `frame-src` phải cho phép 'self' để khung xem PDF tải được.
     res.setHeader('content-security-policy',
       "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; "
-      + `img-src 'self' data:; frame-src 'self' ${EXTERNAL_GAME_ORIGIN}; connect-src 'self'; `
+      + `img-src 'self' data:; frame-src 'self' ${EXTERNAL_GAME_ORIGIN} ${XSOLLA_ORIGIN}; `
+      + "connect-src 'self'; "
       + "base-uri 'none'; form-action 'self'; frame-ancestors 'self'");
     res.setHeader('referrer-policy', 'no-referrer');
     res.setHeader('x-content-type-options', 'nosniff');
@@ -1429,7 +1747,27 @@ function cookie(req, name) {
   return null;
 }
 
-function serve(ctx, file) {
+/**
+ * BƠM STATE VÀO HTML — không dùng script inline.
+ *
+ * Vì sao phải bơm chứ không để client tự đoán: `script-src 'self'` chặn inline
+ * script, nên mọi biến khởi động phải đến qua một thẻ JSON. Và phải bơm TỪ MÁY
+ * CHỦ vì `gameId` không được lấy từ URL rồi tin — nó phải là id đã đối chiếu
+ * với `GAME_CATALOG`.
+ *
+ * Thay bằng `split/join` chứ KHÔNG `replace` với chuỗi: `replace` hiểu `$&`,
+ * `$1`… trong chuỗi thay thế, nên một tên game chứa `$&` sẽ chèn cả khớp vào.
+ * Đây là loại lỗi im lặng chỉ lộ ra khi dữ liệu có ký tự đặc biệt.
+ */
+function renderTemplate(html, vars) {
+  let out = html;
+  for (const [k, v] of Object.entries(vars)) {
+    out = out.split(`{{${k}}}`).join(v);
+  }
+  return out;
+}
+
+function serve(ctx, file, vars = null) {
   const abs = path.join(PUBLIC, file);
   if (!abs.startsWith(PUBLIC) || !fs.existsSync(abs)) throw new HttpError(404, 'not_found', 'Không tìm thấy');
   const ext = path.extname(abs);
@@ -1443,7 +1781,8 @@ function serve(ctx, file) {
     '.svg': 'image/svg+xml',
     '.json': 'application/json; charset=utf-8',
   }[ext] || 'application/octet-stream';
-  const buf = fs.readFileSync(abs);
+  let buf = fs.readFileSync(abs);
+  if (vars) buf = Buffer.from(renderTemplate(buf.toString('utf8'), vars), 'utf8');
   ctx.res.writeHead(200, { 'content-type': type, 'content-length': buf.length, 'cache-control': 'no-store' });
   ctx.res.end(buf);
 }

@@ -129,6 +129,26 @@ không đổi, nhưng `terms_hash` đổi. Nếu đã có launch, phải có k�
 
 ---
 
+### 2026-11-18 · `spec` · `adr-0033` — Play SDK + Xsolla sandbox
+
+| | |
+|---|---|
+| **Loại** | `spec` |
+| **Bằng chứng** | [#155](https://github.com/lexuankhanh1612/MetaPump/pull/155) · `portal/lib/play-sdk.mjs` · `portal/lib/xsolla.mjs` · `scripts/check_play_ui.mjs` |
+| **Ảnh hưởng** | Thêm trang `/play/:game` và Play SDK. **Không thay đổi kinh tế**: không có token nào được phát hành, không có giao dịch thật nào. Chưa có launch nào |
+
+Thêm SDK cho game chạy trong portal: năm hàm **trùng tên** tập con Poki
+(`gameLoadingFinished`, `gameplayStart`, `gameplayStop`, `commercialBreak`,
+`rewardedBreak`) — nhưng **không phải SDK Poki**, chưa qua Inspector, không có quảng cáo.
+Phần thưởng là **phút chơi đã xác thực**, do MÁY CHỦ đếm (client gửi delta 5 giây, trần
+240 phút/ngày).
+
+Thêm đường Xsolla Pay Station **chỉ ở sandbox**. `XSOLLA_ENV=live` bị từ chối ở ba tầng,
+vì `REQ-M5-009` (Must) cấm mua bằng thẻ/fiat ở giai đoạn 1. Webhook chỉ cấp vật phẩm **một
+lần** cho mỗi đơn. Không thêm dependency nào.
+
+Quyết định: [`ADR-0033`](../docs/08-adr/ADR-0033-play-sdk-va-xsolla-sandbox.md).
+
 ## 6. Còn mở — cần luật sư
 
 PO đã chốt **có** công bố số liệu. Điều đó **không** thay thế ý kiến pháp lý. Ba điểm
@@ -143,3 +163,4 @@ dưới đây vẫn cần luật sư Mỹ xem **trước khi công bố lần đ
 
 Cho tới khi có ý kiến pháp lý, nhật ký **có thể** ghi số liệu tổng hợp, nhưng mỗi mục
 số liệu phải có dòng `Chưa qua thẩm định pháp lý` cho tới khi điều đó thay đổi.
+

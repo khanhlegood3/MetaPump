@@ -624,7 +624,10 @@ const EXTERNAL_DINO = {
 };
 
 const GAMES = [
-  { id: 'neon_drift', name: 'Neon Drift', studio: 'Linh Games', version: 'v1.0', stars: '4.06', playable: true, hasSource: true, icon: '◈' },
+  // `playPath`: trang chơi RIÊNG `/play/:id` (ADR-0033). Khác `frame` ở chỗ nó
+  // là trang của TA, có SDK, đếm phút chơi. `playable: true` vẫn giữ để canvas
+  // Neon Drift dùng chung `#stage` trong tab này.
+  { id: 'neon_drift', name: 'Neon Drift', studio: 'Linh Games', version: 'v1.0', stars: '4.06', playable: true, hasSource: true, icon: '◈', playPath: '/play/neon_drift' },
   { id: 'bubble_tactics', name: 'Bubble Tactics', studio: '—', version: 'v2.1.0', stars: '4.32', icon: '◉' },
   { id: 'paper_kingdom', name: 'Paper Kingdom', studio: '—', version: 'v0.9.4', stars: '3.74', icon: '▤' },
   { id: 'rush_hour_9', name: 'Rush Hour 9', studio: '—', version: 'v3.0.1', stars: '4.51', icon: '⬢' },
@@ -679,6 +682,12 @@ function renderGames() {
       </div>
       ${g.hasSource
     ? '<button class="btn sm dl" data-game="' + esc(g.id) + '" title="Tải gói source để bàn giao cho studio">⤓ Tải</button>'
+    : ''}
+      ${g.playPath
+    // Liên kết THẬT (`<a>`), không phải nút gọi JS: mở tab mới được, copy link
+    // được, và không phụ thuộc app.js còn sống. Một nút gọi `window.open` hỏng
+    // ngay khi bị trình duyệt chặn popup.
+    ? '<a class="btn sm play-page" href="' + esc(g.playPath) + '">▶ Trang chơi</a>'
     : ''}
       ${g.frame
     ? '<button class="btn sm open-frame" data-frame="' + esc(g.frame) + '" data-nm="' + esc(g.name)

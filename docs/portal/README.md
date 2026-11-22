@@ -170,6 +170,46 @@ export function mount({ canvas, game, onEvent, onFrame }) {
 
 Sự kiện chuẩn: `run.start`, `steer`, `crash`, `shard`, `pass`, `combo.reset`, `run.end`. `run.end` mang `{score, shards, distance}` — đó là thứ portal ghi vào tiến độ.
 
+### 6.3 Trang chơi riêng + Play SDK (ADR-0033)
+
+Từ 2026-11-18, mỗi game có engine còn có **trang chơi riêng**: `/play/:id`.
+Đây là mô hình cổng game (Poki), không phải tab Playground.
+
+| | Tab Playground (`/portal`) | Trang chơi (`/play/:id`) |
+|---|---|---|
+| Việc của nó | xem danh mục, tiến độ, bàn giao | dựng khung game + đếm phút chơi |
+| SDK | không | **có** (`/play-sdk.js`) |
+| CSP cần thêm | origin game ngoài | origin game ngoài **và** `secure.xsolla.com` |
+| Lỗi ở đây ảnh hưởng | cả portal | chỉ trang này |
+
+**Play SDK giống TÊN Poki, không phải SDK Poki.** Năm hàm trùng tên
+(`gameLoadingFinished`, `gameplayStart`, `gameplayStop`, `commercialBreak`,
+`rewardedBreak`) để studio port game không phải viết lại. Nhưng:
+
+- **không có quảng cáo nào** (ad mediation REQ-M3-004 chưa làm);
+- **chưa qua Poki Inspector**;
+- **không có `measure()`**.
+
+`GET /api/play/sdk` trả mảng `not_claimed` và UI in ra. Đừng bỏ câu đó đi cho gọn.
+
+**Phút chơi do MÁY CHỦ đếm.** Client gửi delta 5 giây; máy chủ cắt `deltaMs` ≤ 600 000,
+bỏ delta âm, và áp trần 240 phút/ngày. Ba hàng rào, mỗi cái chặn một kịch bản khác nhau —
+xem ADR-0033 §3. SDK **fail-open**: máy chủ chết thì game vẫn chơi, và thời gian chưa gửi
+được giữ lại.
+
+**Xsolla Pay Station chỉ ở sandbox.** Ba tầng từ chối `XSOLLA_ENV=live`, vì REQ-M5-009
+(Must) cấm fiat ở giai đoạn 1. Không có biến môi trường nào một mình bật được. Đảo lập
+trường đó phải là **một ADR** — xem ADR-0033 §7.
+
+Bốn biến môi trường, tất cả đều là **sandbox credential của Xsolla**:
+
+```
+XSOLLA_ENV=sandbox                 # giá trị khác ⇒ 403 fiat_blocked
+XSOLLA_MERCHANT_ID=…               # thiếu ⇒ route trả simulated:true, KHÔNG gọi Xsolla
+XSOLLA_API_KEY=…                   # chỉ dùng ở server; không route nào trả ra ngoài
+XSOLLA_PROJECT_SECRET=…            # thiếu ⇒ webhook trả 501 (không kiểm được thì không nhận)
+```
+
 ---
 
 ## 7. Chạy & kiểm

@@ -3,10 +3,13 @@ name: portal
 # tạo nhánh/PR trên repo thật ⇒ phải tự chứng minh bằng test, không dựa vào review mắt.
 on:
   pull_request:
-    paths: ['portal/**', 'docs/portal/**', 'docs/08-adr/ADR-0019*', 'scripts/check_portal_*.py', 'scripts/check_portal_ui.mjs', 'scripts/check_dossier_ui.mjs',
+    paths: ['portal/**', 'docs/portal/**', 'docs/08-adr/ADR-0019*', 'scripts/check_portal_*.py', 'scripts/check_portal_ui.mjs', 'scripts/check_dossier_ui.mjs', 'scripts/check_play_ui.mjs',
              'scripts/export_poki_bundle.mjs', 'scripts/check_poki_bundle.mjs',
              'scripts/build_whitepaper_pdf.py', 'scripts/build_mono_font.py',
-             'portal/content/**', 'api/**', 'package.json', 'vercel.json', '.github/workflows/portal.yml']
+             'portal/content/**', 'api/**', 'package.json', 'vercel.json', 'api/portal.mjs',
+             'scripts/check_play_ui.mjs', 'portal/lib/play-sdk.mjs', 'portal/lib/xsolla.mjs',
+             'portal/public/play*.js', 'portal/public/play.html', 'portal/public/play.css',
+             '.github/workflows/portal.yml']
   push:
     branches: [main]
 
@@ -99,6 +102,13 @@ jobs:
       - name: Kiểm cổng tài liệu (file KHÔNG được lộ trước khi nhập mã)
         env: { PORTAL_UI_REQUIRE: '1' }
         run: node scripts/check_dossier_ui.mjs
+
+      # ADR-0033: trang /play và SDK. Hai câu hỏi hay hỏng nhất, và đọc mã không
+      # trả lời được: (1) trang có chạy không, (2) MÁY CHỦ CHẾT thì game có chết
+      # theo không. SDK phải fail-open ⇒ phép kiểm thứ hai quan trọng hơn.
+      - name: Trang chơi + Play SDK chạy thật, và hỏng mềm khi máy chủ chết (jsdom)
+        env: { PLAY_UI_REQUIRE: '1' }
+        run: node scripts/check_play_ui.mjs
 
       - name: PDF tài liệu phải tồn tại và đúng số trang
         run: |
