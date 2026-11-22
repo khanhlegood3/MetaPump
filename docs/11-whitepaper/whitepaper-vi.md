@@ -17,8 +17,14 @@
 ---
 
 > ### Một câu
-> **Game9K là Bệ phóng Vốn đồng bộ theo phiên bản Game đầu tiên trên Thế giới**
-> (tài trợ game phát triển thật ở cấp độ phiên bản).
+> **Game9K là bệ phóng vốn đồng bộ theo phiên bản game.**
+> Đơn vị tài sản là **phiên bản**, không phải con game.
+>
+> *Chúng tôi chưa tìm thấy launchpad nào lấy phiên bản làm đơn vị tài sản. Nếu bạn
+> biết, xin cho chúng tôi biết — đây là điều khác biệt, không phải điều đầu tiên.
+> Tương tự gần nhất là mô hình **season/phase token** (đợt phát hành), nhưng đó là
+> chia token đã có, không phải mỗi phiên bản một tài sản riêng có escrow.*
+> (Phân loại: `NO_COUNTEREXAMPLE` — xem [ADR-0023](../08-adr/ADR-0023-chinh-sach-tuyen-bo-dau-tien.md))
 > Người chơi chấm điểm từng bản cập nhật, cộng đồng tài trợ từng bản cập nhật, và tiền chỉ được giải ngân
 > khi bản cập nhật đó chứng minh được chất lượng bằng giờ chơi thật.
 
@@ -809,15 +815,21 @@ Chi tiết đầy đủ: [C4 model](../10-architecture/c4-model.md) · [Roadmap 
 
 ### 5.2 Điều mới cụ thể (không phải "chúng tôi tốt hơn")
 
-**Mới #1 — Version Bond.** Lần đầu tiên, một đợt tài trợ cộng đồng gắn với **một bản cập nhật cụ thể**
+**Mới #1 — Version Bond.** Một đợt tài trợ cộng đồng gắn với **một bản cập nhật cụ thể**
 có milestone, có escrow, và có hoàn tiền nếu fail. Không phải "fund the game", mà là "fund v1.5 với 3 mục tiêu".
+*Chúng tôi chưa tìm thấy launchpad nào làm đúng như vậy ở cấp phiên bản — IGO gắn với **game**, không với **version**.
+Phân loại: `NO_COUNTEREXAMPLE` ([ADR-0023](../08-adr/ADR-0023-chinh-sach-tuyen-bo-dau-tien.md)).*
 
-**Mới #2 — Play-gate on-chain áp lên tài trợ.** Lần đầu tiên, quyền tham gia một đợt tài trợ bị ràng buộc
+**Mới #2 — Play-gate on-chain áp lên tài trợ.** Quyền tham gia một đợt tài trợ bị ràng buộc
 bởi **hành vi sử dụng thật** (giờ chơi), được kiểm bởi smart contract, không bởi giao diện.
+*Play-gate tự nó không mới; áp nó **lên quyền tài trợ** thì chúng tôi chưa tìm thấy ở nơi khác.
+Phân loại: `NO_COUNTEREXAMPLE`.*
 
-**Mới #3 — Điểm version có trọng số proof-of-play + neo merkle.** Lần đầu tiên, điểm của một bản game
+**Mới #3 — Điểm version có trọng số proof-of-play + neo merkle.** Điểm của một bản game
 là **có thể kiểm chứng công khai** và **không mua được** bằng tiền (chỉ mua được bằng giờ chơi,
 và mua bằng giờ chơi thì đắt hơn giá trị thu được).
+*Neo merkle đã phổ biến; neo **điểm version** thì chúng tôi chưa tìm thấy.
+Phân loại: `NO_COUNTEREXAMPLE`.*
 
 **Mới #4 — Tăng trưởng gắn với cột mốc đo được.** Emission (thưởng mùa) chỉ mở khi version đạt
 Traction Milestone (VPH, rating, retention). Không có thưởng cho việc "tồn tại".
