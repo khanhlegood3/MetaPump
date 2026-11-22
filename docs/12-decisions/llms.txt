@@ -7,6 +7,8 @@
   Ngày: 2026-11-21 · Trạng thái: ✅ Q1–Q6 đã chốt hết → hiện thực ở ADR-0021 và yp-1.7/yp-1.8. Q3 trở thành vô nghĩa vì A bỏ θ_diff. · Tiền đề: ADR-0020 …
 - [Quyết định cần chốt — cái gì là config, cái gì phải là bảng thống kê](https://github.com/lexuankhanh1612/MetaPump/blob/main/docs/12-decisions/2026-11-21-config-vs-bang-thong-ke.md)
   Ngày: 2026-11-21 · Trạng thái: chờ PO quyết · Người đề xuất: AI
+- [Q8 — Doanh thu đến từ đâu · Q9 — Khảo sát 15 dự án · và sửa đặc tả catalog](https://github.com/lexuankhanh1612/MetaPump/blob/main/docs/12-decisions/2026-11-22-catalog-va-doanh-thu.md)
+  Liên quan: XWG · ZoroChain + corpus · ADR-0022 · ADR-0023
 - [Đối thủ sản phẩm lợi suất Basis — và khả năng hợp tác](https://github.com/lexuankhanh1612/MetaPump/blob/main/docs/12-decisions/2026-11-22-doi-thu-loi-suat-va-hop-tac.md)
   Bối cảnh: PO hỏi "các đối thủ nào làm sản phẩm lợi suất Basis, và họ có hợp tác được với tôi không?"
 - [Nghiên cứu X World Games (xwg.games) — áp dụng gì vào Game9K](https://github.com/lexuankhanh1612/MetaPump/blob/main/docs/12-decisions/2026-11-22-nghien-cuu-xwg-games.md)

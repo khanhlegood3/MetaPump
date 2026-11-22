@@ -19,6 +19,7 @@
 | States | empty: "Chưa có game trong danh mục này" + gợi ý danh mục khác · loading: skeleton 8 card · error: retry inline (không full-page) · disabled: card của version bị takedown hiển thị mờ + "Tạm ẩn" |
 | A11y | card là `<a>` duy nhất, không nested interactive; alt text = "Neon Drift, bản 1.5.0, 4.1 sao từ 1200 đánh giá có xác thực" |
 | Ghi chú | Không hiển thị giá token ở home. Người chơi thuần không bị "crypto hoá" ngay từ trang đầu. |
+| Chưa có | Chip **giai đoạn game** (developing/beta/released) và facet **thiết bị** — cả hai **chưa có trong schema**. `version_status` là trạng thái *vận hành của phiên bản*, không phải giai đoạn phát triển game. Thêm = migration, xem [`2026-11-22-catalog-va-doanh-thu.md` §3](../12-decisions/2026-11-22-catalog-va-doanh-thu.md). Không được ghi "dữ liệu đã có". |
 
 ## SCR-02 · Play Runtime
 
@@ -42,6 +43,7 @@
 | CTA | "Chơi v{latest}" (sticky bottom mobile) |
 | States | version mới nhất chưa approved ⇒ CTA dùng version live gần nhất + note · game paused ⇒ CTA disabled + lý do |
 | A11y | timeline là `<ol>`; mỗi mốc có text delta ("giảm 0.4 điểm so với 1.4.2") |
+| Bảng thông số (kế hoạch) | Thêm khối "Thông số kỹ thuật" dưới Version timeline: số phiên Fit Test · điểm Web Fit so benchmark · win-rate Arena + 95% CI · `bundle_hash` (SHA-256) · PDA trên Solscan. **Dữ liệu đã có sẵn** (`versions.bundle_hash`, `score_bayes`, Fit Test, Arena) ⇒ chỉ cần làm UI, **không cần migration**. Đây là mục duy nhất trong ba đề xuất học từ XWG thật sự "chi phí gần 0". |
 
 ## SCR-04 · Rating Sheet
 
