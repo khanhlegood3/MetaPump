@@ -86,6 +86,11 @@ trên một portal 203 game.
 
 ### 3.1 Taxonomy 3 trục — và nó vá đúng một lỗ của Game9K
 
+> ⚠️ **Sửa (2026-11-22):** khi kiểm `docs/04-data/schema.sql`, trục `stage` và các facet
+> thiết bị (`mobile_supported`, `orientation`, `secondary_categories`) **không tồn tại**
+> trong schema. Đề xuất bên dưới cần **migration**, không phải "dữ liệu đã có".
+> Xem [`2026-11-22-catalog-va-doanh-thu.md` §3](2026-11-22-catalog-va-doanh-thu.md).
+
 XWG phân loại mỗi game bằng **ba trục độc lập**:
 
 | Trục | Giá trị quan sát được |
