@@ -1,0 +1,9 @@
+# Ghi chú quyết định
+
+> Game9K — Ghi chú quyết định. Mỗi mục link tới tệp Markdown trong repo.
+
+## Trang
+- [BuildDiff: đo trên 40+ game thật, và vì sao `θ_diff` phải bị thay bằng hai tham số khác](https://github.com/lexuankhanh1612/MetaPump/blob/main/docs/12-decisions/2026-11-21-builddiff-corpus-va-nguong.md)
+  Ngày: 2026-11-21 · Trạng thái: ✅ Q1–Q6 đã chốt hết → hiện thực ở ADR-0021 và yp-1.7/yp-1.8. Q3 trở thành vô nghĩa vì A bỏ θ_diff. · Tiền đề: ADR-0020 …
+- [Quyết định cần chốt — cái gì là config, cái gì phải là bảng thống kê](https://github.com/lexuankhanh1612/MetaPump/blob/main/docs/12-decisions/2026-11-21-config-vs-bang-thong-ke.md)
+  Ngày: 2026-11-21 · Trạng thái: chờ PO quyết · Người đề xuất: AI

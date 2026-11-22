@@ -1,0 +1,10 @@
+# Quy trình
+
+> Game9K — Quy trình. Mỗi mục link tới tệp Markdown trong repo.
+
+## Trang
+- [Game9K · Vận hành theo AI-Agile Framework](https://github.com/lexuankhanh1612/MetaPump/blob/main/docs/00-framework/ai-agile-adoption.md)
+  Tài liệu này là hiến pháp vận hành của dự án Game9K: nó nói ai sinh artifact, ai ký, khi nào được sang phase tiếp theo, và cái gì được coi là bằng chứ…
+
+## prompts
+- [System prompt · P01 Requirement Intelligence](https://github.com/lexuankhanh1612/MetaPump/blob/main/docs/00-framework/prompts/p01-prd.md)

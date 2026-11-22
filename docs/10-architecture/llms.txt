@@ -1,0 +1,13 @@
+# Kiến trúc
+
+> Game9K — Kiến trúc. Mỗi mục link tới tệp Markdown trong repo.
+
+## Trang
+- [C4 Architecture — Game9K](https://github.com/lexuankhanh1612/MetaPump/blob/main/docs/10-architecture/c4-model.md)
+  Cảnh báo về L4: C4 nói L4 thường không nên vẽ bằng tay vì nó lệch ngay sau 1 sprint.
+- [Deploy — prototype lên Vercel](https://github.com/lexuankhanh1612/MetaPump/blob/main/docs/10-architecture/deploy-vercel.md)
+  Đây là phát hiện quan trọng nhất, và không phải lỗi cấu hình Vercel:
+- [C4 · Deployment View](https://github.com/lexuankhanh1612/MetaPump/blob/main/docs/10-architecture/deployment.md)
+  Luật: không có môi trường nào được dùng mainnet trước khi P06 pass.
+- [C4 · Dynamic Views](https://github.com/lexuankhanh1612/MetaPump/blob/main/docs/10-architecture/dynamic-views.md)
+  Flow: F1 · BDD: PLAY-01, PLAY-05 · Màn hình: SCR-01 → SCR-02

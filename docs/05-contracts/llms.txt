@@ -1,0 +1,15 @@
+# Hợp đồng on-chain
+
+> Game9K — Hợp đồng on-chain. Mỗi mục link tới tệp Markdown trong repo.
+
+## Trang
+- [Account Layouts — Game9K Programs](https://github.com/lexuankhanh1612/MetaPump/blob/main/docs/05-contracts/accounts.md)
+  Ràng buộc chống lạm dụng oracle (enforce on-chain):
+- [Instruction Specs — Game9K Programs](https://github.com/lexuankhanh1612/MetaPump/blob/main/docs/05-contracts/instructions.md)
+  Mục đích: ghi một version đã approved lên chain, tạo danh tính bất biến cho nó.
+- [Solana Programs — Kiến trúc tổng thể](https://github.com/lexuankhanh1612/MetaPump/blob/main/docs/05-contracts/overview.md)
+  Tiêu chí tách: thay đổi độc lập và bề mặt rủi ro khác nhau.
+- [On-chain Security — Threat Model & Invariants](https://github.com/lexuankhanh1612/MetaPump/blob/main/docs/05-contracts/security.md)
+  Tấn công: bot dùng Jito bundle mua ngay block mở, sau đó bán khi giá tăng nhờ người thật.
+- [Tokenomics — Version Bond & $MPUMP](https://github.com/lexuankhanh1612/MetaPump/blob/main/docs/05-contracts/tokenomics.md)
+  Nguyên tắc bất di bất dịch: người chơi không cần mua gì để chơi. Mọi thứ tiền tệ đều opt-in và có bản giải thích bằng ngôn ngữ thường.

@@ -1,0 +1,106 @@
+# API — 97 endpoint
+
+> Hợp đồng API duy nhất giữa Portal/Creator Console/Trust Console và backend. Spec đầy đủ: [openapi.yaml](https://github.com/lexuankhanh1612/MetaPump/blob/main/docs/03-api/openapi.yaml).
+
+## Quy ước
+- [Quy ước API](https://github.com/lexuankhanh1612/MetaPump/blob/main/docs/03-api/api-conventions.md)
+- [Tổng quan API](https://github.com/lexuankhanh1612/MetaPump/blob/main/docs/03-api/README.md)
+
+## Endpoint (theo thứ tự trong spec)
+- `/studios/{studio_id}/dossiers`
+- `/dossiers/{dossier_id}`
+- `/dossiers/{dossier_id}/file`
+- `/dossiers/{dossier_id}/submit`
+- `/moderation/dossiers`
+- `/dossiers/{dossier_id}/decision`
+- `/dossiers/{dossier_id}/links`
+- `/dossier-links/{link_id}/revoke`
+- `/dossiers/{dossier_id}/revoke-all`
+- `/dossiers/{dossier_id}/analytics`
+- `/dossier-share/{token}`
+- `/dossier-share/{token}/verify`
+- `/dossier-share/{token}/verify-code`
+- `/dossier-share/{token}/open`
+- `/dossier-file/{view_token}`
+- `/dossier-file/{view_token}/heartbeat`
+- `/dossier-file/{view_token}/close`
+- `/dossier-views/trace`
+- `/public/games/{slug}/dossier`
+- `/auth/challenge`
+- `/auth/verify`
+- `/auth/refresh`
+- `/auth/logout`
+- `/me`
+- `/games`
+- `/games/{slug}`
+- `/games/{slug}/versions`
+- `/games/{slug}/versions/{version}`
+- `/games/{slug}/versions/{version}/diff/{other}`
+- `/games/{slug}/versions/{version}/score`
+- `/play-sessions`
+- `/play-sessions/{sessionId}`
+- `/play-sessions/{sessionId}/summary`
+- `/play-sessions/{sessionId}/end`
+- `/telemetry/batches`
+- `/games/{slug}/versions/{version}/ratings`
+- `/ratings/{ratingId}`
+- `/ratings/{ratingId}/reply`
+- `/ratings/{ratingId}/report`
+- `/games/{slug}/versions/{version}/ratings/{ratingId}/proof`
+- `/games/{slug}/versions/{version}/snapshots`
+- `/leaderboard/players`
+- `/launches`
+- `/launches/{launchId}`
+- `/launches/{launchId}/quote`
+- `/launches/{launchId}/quote-sell`
+- `/launches/{launchId}/prepare-buy`
+- `/tx/submit`
+- `/tx/{signature}`
+- `/launches/{launchId}/holders`
+- `/launches/{launchId}/trades`
+- `/launches/{launchId}/refund-requests`
+- `/launches/{launchId}/escrow`
+- `/launches/{launchId}/escrow/milestones`
+- `/launches/{launchId}/escrow/payout-requests`
+- `/seasons/{seasonId}`
+- `/seasons/{seasonId}/quests`
+- `/quests/{questId}`
+- `/quests/{questId}/complete`
+- `/rewards/summary`
+- `/seasons/{seasonId}/rewards`
+- `/rewards/claims/prepare`
+- `/rewards/claims/{claimId}`
+- `/powp/breakdown`
+- `/studios`
+- `/studios/{studioId}`
+- `/studios/{studioId}/games`
+- `/studios/{studioId}/games/{gameId}`
+- `/studios/{studioId}/games/{gameId}/versions`
+- `/versions/{versionId}/compliance-runs`
+- `/versions/{versionId}/compliance-runs/{runId}`
+- `/versions/{versionId}/submit`
+- `/versions/{versionId}/publish`
+- `/versions/{versionId}/rollback`
+- `/ab-tests`
+- `/ab-tests/{testId}`
+- `/studios/{studioId}/dashboard`
+- `/studios/{studioId}/games/{gameId}/versions/{version}/analytics`
+- `/studios/{studioId}/payouts`
+- `/studios/{studioId}/payouts/{payoutId}`
+- `/studios/{studioId}/payouts/{payoutId}/request`
+- `/studios/{studioId}/kyc`
+- `/disputes`
+- `/disputes/{disputeId}`
+- `/moderation/cases`
+- `/moderation/cases/{caseId}`
+- `/moderation/cases/{caseId}/decision`
+- `/moderation/takedowns`
+- `/audit/log`
+- `/wallet/balance`
+- `/wallet/transactions`
+- `/public/collections/{slug}`
+- `/public/transparency`
+- `/ops/feature-flags`
+- `/ops/dora`
+- `/health`
+- `/readiness`

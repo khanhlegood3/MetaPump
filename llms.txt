@@ -1,0 +1,29 @@
+# Game9K Launchpad
+
+> Portal game + launchpad phiên bản trên Solana. Đơn vị khan hiếm không phải "game" mà là **phiên bản game**: mỗi version có curve riêng, escrow mở khoá theo cột mốc, và chỉ lên tier khi có bằng chứng chơi thật.
+
+> Đọc theo thứ tự dưới đây. Phần đầu là thứ cần hiểu trước.
+
+## Bắt đầu đọc
+- [Game9K Launchpad — tổng quan dự án](https://github.com/lexuankhanh1612/MetaPump/blob/main/README.md)
+
+## Hiểu sản phẩm
+- [Đặc tả kỹ thuật (yellow paper, white paper)](/docs/11-whitepaper/llms.txt)
+- [Yêu cầu & phạm vi](/docs/01-requirements/llms.txt)
+- [Vận hành & giao hàng](/docs/07-delivery/llms.txt)
+
+## Hiểu kỹ thuật
+- [Hợp đồng on-chain](/docs/05-contracts/llms.txt) · 5 trang
+- [API](/docs/03-api/llms.txt) · 97 endpoint
+- [Dữ liệu](/docs/04-data/llms.txt) · 1 trang
+- [Kiến trúc](/docs/10-architecture/llms.txt) · 4 trang
+- [UX](/docs/02-ux/llms.txt) · 3 trang
+- [Tokenomics](/docs/09-tokenomics/llms.txt) · 1 trang
+- [Phi chức năng & bảo mật](/docs/06-nfr/llms.txt) · 3 trang
+
+## Quá trình & quyết định
+- [Quyết định kiến trúc (ADR)](/docs/08-adr/llms.txt)
+- [Ghi chú quyết định](/docs/12-decisions/llms.txt)
+- [Cổng nghiệm thu](/docs/gates/llms.txt)
+- [Quy trình](/docs/00-framework/llms.txt)
+- [Công cụ nội bộ](/docs/portal/llms.txt)

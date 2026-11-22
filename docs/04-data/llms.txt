@@ -1,0 +1,7 @@
+# Dữ liệu
+
+> Game9K — Dữ liệu. Mỗi mục link tới tệp Markdown trong repo.
+
+## Trang
+- [Data Model & ERD — Game9K](https://github.com/lexuankhanh1612/MetaPump/blob/main/docs/04-data/erd.md)
+  1. Mọi đơn vị tiền on-chain là NUMERIC(,0) theo đơn vị nhỏ nhất (lamport / token base unit). Không float, không double.

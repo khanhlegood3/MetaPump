@@ -1,0 +1,13 @@
+# Đặc tả kỹ thuật (yellow paper, white paper)
+
+> Game9K — Đặc tả kỹ thuật (yellow paper, white paper). Mỗi mục link tới tệp Markdown trong repo.
+
+## Trang
+- [White paper & tài liệu gọi vốn](https://github.com/lexuankhanh1612/MetaPump/blob/main/docs/11-whitepaper/README.md)
+  1. Không có số liệu không kiểm được. Mỗi tuyên bố có link tới artifact hoặc nguồn công khai có ngày.
+- [Game9K — White Paper](https://github.com/lexuankhanh1612/MetaPump/blob/main/docs/11-whitepaper/whitepaper-vi.md)
+  Tài liệu gọi vốn · v1.5 · tháng 11/2026
+- [GAME9K YELLOW PAPER](https://github.com/lexuankhanh1612/MetaPump/blob/main/docs/11-whitepaper/yellowpaper-formal-vi.md)
+  1. Quy ước Ký hiệu, Hằng số Độ chính xác & Hệ Tiên đề (§1)
+- [Game9K — YELLOW PAPER](https://github.com/lexuankhanh1612/MetaPump/blob/main/docs/11-whitepaper/yellowpaper-vi.md)
+  1. Ký hiệu và quy ước

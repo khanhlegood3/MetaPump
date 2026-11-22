@@ -63,6 +63,11 @@ jobs:
       - name: params.toml ↔ YP §12
         run: python3 scripts/check_params_toml.py
 
+      # `llms.txt` phân tầng là index cho LLM đọc tài liệu. Không có bước này
+      # nó sẽ lỗi thời ngay PR thêm tệp docs đầu tiên.
+      - name: llms.txt up to date
+        run: python3 scripts/generate_llms_txt.py --check
+
       - name: BDD scenarios have IDs and are referenced by tests
         run: python3 scripts/check_bdd.py
 
