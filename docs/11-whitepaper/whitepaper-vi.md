@@ -18,7 +18,12 @@
 
 > ### Một câu
 > **Game9K là bệ phóng vốn đồng bộ theo phiên bản game.**
-> Đơn vị tài sản là **phiên bản**, không phải con game.
+>
+> Nền tảng của nó là **Nguyên lý đơn vị Khánh** — *Khanh's Version Unit (KVU)*:
+> **đơn vị tài sản của một giao thức game là phiên bản, không phải con game.**
+> Từ đó: mỗi phiên bản có curve riêng, escrow riêng, điểm riêng — và chỉ được mở
+> khoá khi chứng minh được chất lượng bằng giờ chơi thật.
+> ([định nghĩa đầy đủ](../00-framework/nguyen-ly-don-vi-khanh.md))
 >
 > *Chúng tôi chưa tìm thấy launchpad nào lấy phiên bản làm đơn vị tài sản. Nếu bạn
 > biết, xin cho chúng tôi biết — đây là điều khác biệt, không phải điều đầu tiên.
@@ -815,9 +820,15 @@ Chi tiết đầy đủ: [C4 model](../10-architecture/c4-model.md) · [Roadmap 
 
 ### 5.2 Điều mới cụ thể (không phải "chúng tôi tốt hơn")
 
+> Năm điều dưới đây đều là **hệ quả** của một phát biểu duy nhất —
+> [**Nguyên lý đơn vị Khánh (KVU)**](../00-framework/nguyen-ly-don-vi-khanh.md):
+> *đơn vị tài sản là phiên bản, không phải con game.* Mới #1 và #3 là hệ quả trực
+> tiếp; #2, #4, #5 là cơ chế cần có để đơn vị đó đáng tin.
+
 **Mới #1 — Version Bond.** Một đợt tài trợ cộng đồng gắn với **một bản cập nhật cụ thể**
 có milestone, có escrow, và có hoàn tiền nếu fail. Không phải "fund the game", mà là "fund v1.5 với 3 mục tiêu".
 *Chúng tôi chưa tìm thấy launchpad nào làm đúng như vậy ở cấp phiên bản — IGO gắn với **game**, không với **version**.
+Đây là **hệ quả trực tiếp của KVU**: nếu đơn vị là phiên bản thì escrow phải theo phiên bản.
 Phân loại: `NO_COUNTEREXAMPLE` ([ADR-0023](../08-adr/ADR-0023-chinh-sach-tuyen-bo-dau-tien.md)).*
 
 **Mới #2 — Play-gate on-chain áp lên tài trợ.** Quyền tham gia một đợt tài trợ bị ràng buộc
