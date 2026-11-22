@@ -31,5 +31,7 @@
   Nguồn: xwg.games · xwg.games/games · dữ liệu thị trường công khai
 - [ProximaX: ví, đa chữ ký, lưu trữ — đối chiếu với quyết định đã chốt của Game9K](https://github.com/lexuankhanh1612/MetaPump/blob/main/docs/12-decisions/2026-11-22-proximax-vi-va-luu-tru.md)
   Ngày: 2026-11-22 · Trạng thái: phần kết luận đúng hướng, nhưng bác bỏ một tiền đề
+- [Đặc tả Game9K Starter Kit: kiểm chứng và ba phát hiện](https://github.com/lexuankhanh1612/MetaPump/blob/main/docs/12-decisions/2026-11-22-starter-kit-spec-kiem-chung.md)
+  Ngày: 2026-11-22 · Trạng thái: 4/6 nội dung kỹ thuật đúng và đáng giữ; 1 lỗ hổng
 - [ZoroChain · X World Games · và câu hỏi "chờ corpus trước?"](https://github.com/lexuankhanh1612/MetaPump/blob/main/docs/12-decisions/2026-11-22-zorochain-xwg-va-corpus.md)
   Nguồn: ZoroChain_WhitePaper_EN.pdf (35 trang) · X World Games White Paper {v2.0.0}.pdf (56 trang) · corpus trong repo
