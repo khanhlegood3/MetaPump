@@ -37,6 +37,7 @@ CLAIM_FILES = [
     "README.md",
     "changelog/README.md",
     "changelog/README.en.md",
+    "docs/00-framework/nguyen-ly-don-vi-khanh.md",
 ]
 
 # Cho phép chứa từ cấm: tài liệu BÀN VỀ chúng, không phải dùng chúng.
@@ -164,6 +165,38 @@ def main() -> int:
     need("không tìm thấy phản ví dụ" in adr_text.lower()
          or "không tìm thấy" in adr_text.lower(),
          "ADR-0023 còn quy tắc nền 'không tìm thấy ≠ không tồn tại'")
+
+    # --- 4. Nguyên lý đơn vị Khánh: VI và EN phải khớp nhau ---------------
+    # PO chọn "Nguyên lý đơn vị Khánh" (VI) / "Khanh's Version Unit" (EN).
+    # Lựa chọn này CHỈ hợp lệ nếu tài liệu định nghĩa nói rõ vì sao hai ngôn ngữ
+    # khác từ loại — nếu không, người đọc sau sẽ "sửa" nó thành một trong hai
+    # và làm mất chủ ý của PO.
+    kvu = ROOT / "docs/00-framework/nguyen-ly-don-vi-khanh.md"
+    if kvu.exists():
+        t = kvu.read_text(encoding="utf-8")
+        need("Nguyên lý đơn vị Khánh" in t, "KVU: tệp định nghĩa có tên tiếng Việt")
+        need("Khanh's Version Unit" in t, "KVU: tệp định nghĩa có tên tiếng Anh")
+        need("KVU" in t, "KVU: tệp định nghĩa có viết tắt")
+        need("lựa chọn có chủ ý" in t.lower(),
+             "KVU: tệp định nghĩa giải thích VI/EN khác từ loại là CHỦ Ý")
+        need("không phải con game" in t, "KVU: tệp định nghĩa có phát biểu một câu")
+        need("NO_COUNTEREXAMPLE" in t, "KVU: tệp định nghĩa có phân loại theo ADR-0023")
+
+        # Whitepaper phải dẫn tới tệp định nghĩa — nếu không, bản định nghĩa
+        # sẽ trôi khỏi whitepaper và hai nơi nói hai kiểu.
+        wp = ROOT / "docs/11-whitepaper/whitepaper-vi.md"
+        if wp.exists():
+            tw = wp.read_text(encoding="utf-8")
+            need("00-framework/nguyen-ly-don-vi-khanh.md" in tw,
+                 "KVU: whitepaper dẫn tới tệp định nghĩa")
+            need("Nguyên lý đơn vị Khánh" in tw,
+                 "KVU: whitepaper gọi đúng tên")
+            # Nếu whitepaper dùng tên VI thì phải kèm tên EN — hai tên phải đi cùng nhau
+            if "Nguyên lý đơn vị Khánh" in tw:
+                need("Khanh's Version Unit" in tw,
+                     "KVU: whitepaper có cả tên EN (hai tên đi cùng nhau)")
+    else:
+        fail("KVU: tệp docs/00-framework/nguyen-ly-don-vi-khanh.md tồn tại")
 
     total = OKS + FAILS
     if FAILS:
