@@ -86,8 +86,9 @@ Trên Solana không có mempool công khai nhưng có leader/ Jito. **Chặn:** 
 > Chọn cách đọc (A) — phí của một launch **không đổi được**, muốn đổi cho launch
 > tương lai phải upgrade cả program qua Squads 4/7 + 48h timelock.
 > Phân tích đầy đủ ba cách đọc: [Yellow Paper §2.4.7](../11-whitepaper/yellowpaper-vi.md#247-mâu-thuẫn-đã-phát-hiện-đổi-trade_fee_bps-không-có-instruction).
-> *(Quyết định này cần PO xác nhận — nếu PO muốn có đường đổi phí thì phải thêm
-> instruction mới, viết đặc tả, và tính lại bề mặt audit.)*
+> *(**PO đã xác nhận cách đọc (A) ngày 2026-11-22.** Phí của một launch là bất biến.
+> Muốn đổi phí cho launch tương lai phải upgrade cả program qua Squads 4/7 + 48h. Không
+> có instruction đổi phí, và sẽ không thêm — xem [`yellowpaper §2.4.7`](../11-whitepaper/yellowpaper-vi.md#247-mâu-thuẫn-đã-phát-hiện-đổi-trade_fee_bps-không-có-instruction).)*
 
 **Không ai có thể:** rút tiền từ `curve_vault`/`escrow` ngoài đường đã định; mint thêm bond; đổi tổng supply; tịch thu token người dùng (permanent delegate chỉ dùng cho refund, test chứng minh).
 

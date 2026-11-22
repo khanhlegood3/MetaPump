@@ -861,6 +861,24 @@ Chúng tôi đứng trên vai người khác, và nói rõ:
 - SDK 5 hàm: **không mới** — tương thích Poki để giảm chi phí port cho studio.
 - Merkle airdrop: **không mới** — kỹ thuật phổ biến.
 - Guest-first: **không mới** — Notcoin đã chứng minh.
+- **Token riêng cho từng game: không mới** — **Illuvium** đã làm: phát hành `ILV` cộng với
+  token riêng cho từng game trong bộ ba của họ. Đây là **tiền lệ gần nhất** với điều chúng
+  tôi làm, và phải nêu ra.
+
+**Ranh giới chính xác — vì dễ nói sai:**
+
+| | Illuvium (2021) | Game9K |
+|---|---|---|
+| Đơn vị tách | **tựa game** | **phiên bản** của một tựa game |
+| Một game lên v1.0 → v5.0 | vẫn **một** tài sản | **năm** tài sản riêng, mỗi cái có curve + escrow + điểm |
+| Escrow + milestone theo đơn vị | Không | Có |
+| Cổng chất lượng on-chain theo đơn vị | Không | `GATE_TABLE` theo `(thể loại, phiên bản)` |
+
+> **Vì vậy chúng tôi KHÔNG nói "chưa ai từng tách tài sản".** Illuvium đã tách, ở cấp game.
+> Điều chúng tôi chưa tìm thấy ai làm là tách **đến cấp phiên bản**: mỗi lần studio phát
+> hành v1.5, đó là một đơn vị tài sản mới với escrow và cổng chất lượng riêng. Nếu bạn biết
+> ai đã làm điều đó, xin cho chúng tôi biết — phân loại: `NO_COUNTEREXAMPLE`, xem
+> [ADR-0023](../08-adr/ADR-0023-chinh-sach-tuyen-bo-dau-tien.md).
 
 **Cái mới nằm ở việc ghép chúng lại quanh một đơn vị khác: version.** Ghép đúng là khó, không phải dễ.
 
@@ -870,15 +888,45 @@ Chúng tôi đứng trên vai người khác, và nói rõ:
 
 ### 6.1 Năm nguồn thu (thứ tự theo độ chắc chắn)
 
-| # | Nguồn | Cách tính | Bắt đầu từ | Độ chắc chắn |
-|---|---|---|---|---|
-| 1 | **Chia sẻ doanh thu quảng cáo** | 70% studio / 30% nền tảng (100% nếu traffic tự mang) | P0 | **Cao** — mô hình Poki đã chứng minh |
-| 2 | **Phí giao dịch Version Bond** | 1% mỗi lần mua/bán trên curve | P1 | Trung bình |
-| 3 | **Phí dịch vụ studio** | Analytics nâng cao, slot nổi bật | P1 | Trung bình |
-| 4 | **Phí graduation** | 2% khi bond tốt nghiệp sang pool | P1 | Trung bình |
-| 5 | **Phí xác minh milestone** | Tính trên mỗi lần verify | P2 | Thấp |
+| # | Nguồn | Cách tính | Bắt đầu từ | Đặc tả | Độ chắc chắn |
+|---|---|---|---|---|---|
+| 1 | **Chia sẻ doanh thu quảng cáo** | 70% studio / 30% nền tảng (100% nếu traffic tự mang) | P0 | ⚠️ mô hình, chưa có hợp đồng | **Cao** — mô hình Poki đã chứng minh |
+| 2 | **Phí giao dịch Version Bond** | 100 bps (1%) mỗi lần mua/bán trên curve | P1 | ✅ **đặc tả đầy đủ** — `LaunchAccount`, **bất biến** | Cao — xem ghi chú |
+| 3 | **Phí dịch vụ studio** | Analytics nâng cao, slot nổi bật | P1 | ⚠️ chưa có bảng giá | Trung bình |
+| 4 | **Phí graduation** | 200 bps của `proceeds` = **1,5222 SOL**/launch | P1 | ✅ **đặc tả đầy đủ** — có công thức | Trung bình |
+| 5 | **Phí xác minh milestone** | Tính trên mỗi lần verify | P2 | ⚠️ chưa có đơn giá | Thấp |
 
 **Không có nguồn thu nào từ:** người chơi thua lỗ, phí ẩn, bán dữ liệu cá nhân.
+
+> **Chỉ 2 trong 5 dòng có đặc tả đầy đủ** (dòng 2 và 4). Ba dòng còn lại là **mô hình
+> chưa có hợp đồng hoặc đơn giá**. Khi báo cáo cho nhà đầu tư, phải nói rõ điều này —
+> không được trình bày cả năm dòng như nhau.
+>
+> **Phí giao dịch (dòng 2) là bất biến theo launch.** Ghi vào `LaunchAccount` lúc
+> `register_launch`, không có instruction nào sửa được sau đó, và `terms_hash` không
+> đổi. Muốn đổi phí cho launch **tương lai** phải upgrade cả program qua Squads 4/7 +
+> 48h. Đây là quyết định của PO ngày 2026-11-22, chốt cách đọc (A) của
+> [`yellowpaper §2.4.7`](yellowpaper-vi.md#247-mâu-thuẫn-đã-phát-hiện-đổi-trade_fee_bps-không-có-instruction).
+
+### 6.1b Đối chiếu với mô hình doanh thu của các nền tảng đã có
+
+X World Games — nền tảng 203 game, thành lập 2018 — công bố **4 dòng doanh thu**:
+NFT sales · player subscriptions/services · transaction fees · advertising & partnerships.
+
+| | X World Games | Game9K |
+|---|---|---|
+| Số dòng công bố | 4 | 5 |
+| Dòng gắn với **hành động thật** của người chơi/studio | 2 (subscriptions, transaction fees) | **5** — cả năm đều gắn hành động |
+| Dòng từ **phát hành token** | **Có** — mining pool 49% tổng cung | **Không có** |
+| Dòng từ **bán NFT của chính nền tảng** | Có | Không (NFT thuộc studio) |
+| Kết quả vốn hoá token (11/2026) | ~$154K | chưa có token |
+
+**Điều đáng chú ý:** XWG có 4 dòng doanh thu nhưng **49% tổng cung** dành cho mining pool —
+tức nguồn cung theo lịch trình tăng nhanh hơn doanh thu. Game9K **không có mining pool**,
+nên không có dòng nào phải trả bằng lạm phát.
+
+*Số liệu XWG: whitepaper v2.0.0 §Token Metrics; vốn hoá token theo dữ liệu thị trường công
+khai tháng 10/2026, **bên thứ ba, chưa tự kiểm chứng**.*
 
 ### 6.2 Kinh tế đơn vị (base scenario)
 
