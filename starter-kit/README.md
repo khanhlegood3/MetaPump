@@ -19,8 +19,17 @@ Toàn bộ nằm trong **một tệp, 0 request ngoài**.
 
 | | |
 |---|---|
-| Kích thước thô | **18.775 B** |
-| Kích thước gzip | **7.417 B** |
+| Kích thước thô | **31.603 B** |
+| Kích thước gzip | **11.865 B** |
+| Đo lúc | 2026-11-18 |
+
+`game.html` là **sản phẩm sinh tự động** từ `src/`. Sửa `src/`, rồi chạy
+`python3 starter-kit/build.py`. Đừng sửa tay khối giữa `<<<BUILD:START>>>` và
+`>>>BUILD:END<<<` — lần build sau sẽ ghi đè.
+
+Vì sao tăng từ 18.775 B (bản #147) lên 31.603 B: bản #147 **chép tay** lõi và **thiếu**
+`nonce.mjs`. Bản hiện tại nhúng cả ba module (`rng`, `race`, `nonce`) bằng build script.
+Con số cũ nhỏ hơn vì nó **thiếu code**, không phải vì nó tốt hơn.
 
 ---
 
@@ -30,7 +39,17 @@ Toàn bộ nằm trong **một tệp, 0 request ngoài**.
 node --test "starter-kit/test/*.test.mjs"
 ```
 
-Hiện tại: **27 test, 27 pass** (14 cho lõi mô phỏng, 13 cho bridge).
+Hiện tại: **47 test, 47 pass** — 14 lõi mô phỏng · 13 bridge · 13 nonce · 7 parity.
+
+Hai cổng chống trôi giữa `game.html` và `src/`:
+
+```bash
+python3 starter-kit/build.py --check   # byte-for-byte
+node --test "starter-kit/test/build-parity.test.mjs"   # so hành vi simulate()
+```
+
+Cả hai **đã được reverse-test**: tiêm `surgeMultiplier 2.2 → 2.3` vào bản nhúng ⇒
+`build.py --check` exit 1, và 2 test parity đỏ.
 
 ---
 

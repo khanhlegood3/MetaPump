@@ -95,8 +95,16 @@ jobs:
         run: python3 scripts/check_doc_refs.py
       # Starter Kit: lõi mô phỏng phải TẤT ĐỊNH. 27 bất biến — nếu ai thêm Date.now()
       # hoặc Math.random() vào lõi, cổng này đỏ. Không phụ thuộc node_modules.
-      - name: Starter Kit invariants (deterministic engine + trust boundary)
+      - name: Starter Kit invariants (deterministic engine + trust boundary + nonce)
         run: node --test "starter-kit/test/*.test.mjs"
+
+      # Q59: `game.html` là bản SINH TỰ ĐỘNG từ `src/`. Hai cổng, không thay thế nhau:
+      #   (1) --check so văn bản byte-for-byte (bắt sửa tay);
+      #   (2) test parity so HÀNH VI của simulate() (bắt trôi do build sai).
+      # Test parity chạy chung trong lệnh `node --test` ở trên (glob *.test.mjs).
+      # Reverse-test đã chạy: tiêm surgeMultiplier 2.2→2.3 ⇒ bước này exit 1.
+      - name: Starter Kit — game.html không trôi khỏi src/
+        run: python3 starter-kit/build.py --check
 
       # Pitch deck từng hứa "hòa vốn Q4 Năm 1", "$72.0M Năm 4" và
       # "176/176 Anchor tests PASS" — cả ba không có nguồn, hai cái sau trái

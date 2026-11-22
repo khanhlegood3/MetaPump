@@ -130,19 +130,56 @@ rất tốt cho một game như vậy.
 |---|---|
 | Lõi mô phỏng tất định | `starter-kit/src/engine/` — 14 bất biến |
 | Ranh giới tin cậy | `starter-kit/src/bridge/` — 13 bất biến |
-| Game chạy được | `starter-kit/game.html` — **18.775 B thô · 7.417 B gzip** |
-| Test | **27/27 pass**, chạy trong CI (`docs.yml`) |
-| Reverse-test | ✅ tiêm `Date.now()` và `Math.random()` vào lõi ⇒ **4 test đỏ** |
+| Game chạy được | `starter-kit/game.html` — **31.603 B thô · 11.865 B gzip** (đo 2026-11-18) |
+| Sinh tự động | `starter-kit/build.py` nhúng `rng.mjs` + `race.mjs` + `nonce.mjs`; `--check` trong CI |
+| Test | **47/47 pass** — 14 lõi · 13 bridge · 13 nonce · 7 parity |
+| Reverse-test | ✅ `Date.now()`/`Math.random()` ⇒ 4 đỏ · nonce ⇒ 6 + 1 đỏ · `surgeMultiplier` ⇒ 2 đỏ |
 | Smoke test trong DOM | ✅ jsdom: tất định, ingest, `ads.break()` không treo, rank đủ |
 
 ---
 
-## 7. Quyết định cần PO
+## 7. Hai câu hỏi đã tự giải, và phần còn cần PO
+
+### Q59 — đã đóng (2026-11-18)
+
+Câu hỏi cũ: *sinh `game.html` bằng script, hay chấp nhận nợ "hai bản có thể trôi"?*
+
+Trả lời: **sinh bằng script**, và **chứng minh bằng hai cổng độc lập**:
+
+| Cổng | Kiểm gì | Reverse-test |
+|---|---|---|
+| `python3 starter-kit/build.py --check` | văn bản, byte-for-byte | tiêm `2.2 → 2.3` ⇒ exit 1 |
+| `test/build-parity.test.mjs` (7 test) | **hành vi** — `simulate()` của bản nhúng vs `src/`, 20 seed + boost | cùng phép tiêm ⇒ 2 test đỏ |
+
+Hai cổng không thay thế nhau: cổng văn bản bắt được sửa tay; cổng hành vi bắt được
+trôi phát sinh do build sai thứ tự hoặc do `src/` đổi mà bản nhúng không đổi.
+
+Một lần **suýt** cho kết quả giả: phép tiêm đầu tiên dùng chuỗi `const surge = cfg.surge ?? 0.9`
+— chuỗi đó **không tồn tại** trong mã, nên phép tiêm là no-op và cả hai cổng xanh. Đã sửa
+bằng cách thêm `assert s != before` vào chính script tiêm. Ghi lại vì đây đúng là cái bẫy
+"script xanh ≠ bằng chứng".
+
+### Q60 — đã đóng (2026-11-18)
+
+Câu hỏi cũ: *`REQ-M3-001` yêu cầu postMessage có nonce. Thêm trước khi phát hành?*
+
+Trả lời: **đã thêm, và đã nối vào `game.html`** (không chỉ nằm trong module rời):
+
+- Cha sinh nonce (≥ 16, ≤ 128) → `bridge:hello` → game khoá phiên, echo trong `race:ready`.
+- `hello` chỉ nhận **một lần** ⇒ chống chiếm phiên.
+- Mọi lệnh sau **phải** kèm nonce đúng; sai thì `console.warn` và bỏ qua.
+- **Breaking change** so với #147 — đã ghi ở `starter-kit/docs/01-tich-hop.md` §3.1.
+
+Giới hạn còn lại, **không sửa được ở phía game**: nonce tách *phiên*, không tách *script*.
+Một script khác cùng origin trong trang cha vẫn đọc được nonce. Chặn việc đó là bổn phận
+của cổng (origin allowlist), không phải của iframe.
+
+### Còn cần PO
 
 | Mã | Câu hỏi |
 |---|---|
-| **Q59** | `game.html` chứa **bản sao** của lõi mô phỏng (để chạy `file://` và trong OBS). Sinh nó bằng script như `generate_llms_txt.py`, hay chấp nhận nợ "hai bản có thể trôi"? |
-| **Q60** | `REQ-M3-001` yêu cầu postMessage **có nonce**. Bản mẫu chưa có. Thêm trước khi phát hành cho studio? |
+| **Q51/Q52** | Giữ nguyên — xem `docs/12-decisions/` |
+| **Q46** | Ngân sách gzip tổng của gói game? Hiện **11.865 B**, nhưng đó là game **rỗng** — chưa asset, chưa SDK |
 
 ---
 
@@ -159,5 +196,12 @@ rất tốt cho một game như vậy.
    Tôi chỉ khẳng định những gì **grep/đo được**; phần "đáng giữ" là phán đoán.
 5. **Lõi chưa mô hình hoá quà tặng** — chỉ `game.html` có. Đây là nợ đã ghi trong
    `starter-kit/docs/00-kien-truc.md` §3, không phải tính năng đã xong.
-6. **`game.html` không import từ `src/`** — hai bản có thể trôi. Đã ghi Q59. Tôi **không** che
-   điều này bằng cách viết test so sánh giả.
+6. ~~**`game.html` không import từ `src/`** — hai bản có thể trôi.~~ **Đã đóng cùng Q59:** có
+   `build.py` + 7 test parity, cả hai đã reverse-test. Nhưng xem mục 7 — phép reverse-test
+   đầu tiên của tôi là **giả**, và nếu tôi không kiểm lại thì đã báo xong sai.
+7. **Kích thước tăng 18.775 → 31.603 B thô (+68%).** Không phải vì tôi thêm tính năng, mà vì
+   bản #147 **thiếu** `nonce.mjs` và chép tay phần còn lại. Con số cũ nhỏ hơn vì nó thiếu code.
+   Tôi ghi ra thay vì để người đọc so sánh hai bản và tưởng bản mới phình ra.
+8. **Nonce chưa được test qua iframe thật.** Test kiểm `createNonceGuard()` và kiểm game có gắn
+   nó, nhưng chưa có test nào dựng hai document thật rồi `postMessage` qua lại. jsdom không
+   chạy `postMessage` cross-frame đủ tin cậy. Đó là khoảng trống **thật**.

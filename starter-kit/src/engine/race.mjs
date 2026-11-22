@@ -49,8 +49,13 @@ export const DEFAULT_CONFIG = Object.freeze({
    * khai báo — nên nó là tham số công khai, có trong `raceId`.
    */
   rubberBand: 0.12,
-  /** Hệ số nhân từ quà tặng — xem gifts.mjs. Không có quà ⇒ 1.0 cho mọi làn. */
-  giftBoostPerCoin: 0.0,
+  /**
+   * Boost cộng thêm vào tốc độ gốc, theo làn: `{1: 0.1, 2: 0, ...}`.
+   * Đây là một phần của INPUT, nên kết quả vẫn tất định: cùng (seed, boost) ⇒ cùng cuộc đua.
+   * Lõi KHÔNG biết quà tặng là gì — nó chỉ nhận một con số. Việc quy đổi quà → số nằm ở
+   * lớp chơi (game.html / PLAY.coinToSpeed), để lõi giữ được tính thuần.
+   */
+  boost: Object.freeze({}),
 });
 
 /**
@@ -61,7 +66,9 @@ export const DEFAULT_CONFIG = Object.freeze({
  */
 export function simulate(config = {}) {
   const cfg = { ...DEFAULT_CONFIG, ...config };
-  const raceId = String(cfg.seed);
+  // raceId gộp cả boost: hai cuộc đua cùng seed nhưng khác quà PHẢI có id khác nhau,
+  // nếu không người xem chạy lại seed sẽ thấy kết quả khác mà tưởng game sai.
+  const raceId = raceIdFor(cfg.seed, cfg.boost);
   const seed = seedFromString(raceId);
   const rng = makeRng(seed);
 
@@ -97,6 +104,10 @@ export function simulate(config = {}) {
         }
       }
 
+      // Boost là hằng số theo làn, cộng vào SAU khi nhân bứt tốc.
+      // Thứ tự này phải cố định — đổi thứ tự là đổi kết quả, tức phá tính tất định.
+      step += cfg.boost[lane.id] || 0;
+
       lane.pos += step;
       if (lane.pos >= cfg.trackLength) {
         lane.pos = cfg.trackLength;
@@ -125,6 +136,7 @@ export function simulate(config = {}) {
 
   return {
     raceId,
+    seed: String(cfg.seed),
     config: cfg,
     lanes: ranked.map((l, i) => ({
       id: l.id,
@@ -138,6 +150,19 @@ export function simulate(config = {}) {
     winner: ranked[0] ? ranked[0].id : null,
     finishTick: Object.fromEntries(lanes.map((l) => [l.id, l.finishTick])),
   };
+}
+
+/**
+ * Sinh `raceId` từ seed + boost. Tất định, ngắn, đọc được bằng mắt.
+ * Dạng: `<seed>@<boost gọn>` — vd `demo-123@0,0.2,0,0`
+ */
+export function raceIdFor(seed, boost = {}) {
+  const parts = LANES.map((l) => {
+    const v = boost[l.id] || 0;
+    return v === 0 ? "0" : String(Math.round(v * 1000) / 1000);
+  });
+  const nonzero = parts.some((p) => p !== "0");
+  return nonzero ? `${seed}@${parts.join(",")}` : String(seed);
 }
 
 /** Lên lịch bứt tốc. Tất định từ RNG đã seed. */

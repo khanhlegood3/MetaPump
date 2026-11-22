@@ -60,10 +60,28 @@ Cùng lý do như §2, nhưng đáng tách ra vì đây là **logic**, không ch
 - `race.mjs` là bản **có test** (14 bất biến).
 - `game.html` là bản **chạy được trong trình duyệt**.
 
-Chúng khác nhau ở **một** điểm: `game.html` có `boost[lane]` cộng trực tiếp vào `step`; `race.mjs`
-có `config.giftBoostPerCoin` nhưng mặc định `0` và **chưa dùng**.
+**Trước đây** hai bản khác nhau ở chỗ `game.html` cộng `boost[lane]` trực tiếp vào `step`,
+còn `race.mjs` có `config.giftBoostPerCoin` mặc định `0` và không dùng. Đó là nợ thật, và nó
+đã **được trả**: `boost` giờ là một phần **INPUT** của `simulate(config)` ở cả hai bản.
 
-⇒ Nói thẳng: **tính năng quà tặng hiện chỉ đúng trong `game.html`**. Lõi chưa mô hình hoá nó.
+```js
+simulate({ seed: "demo-1", boost: { 1: 0.15, 2: 0, 3: 0.4, 4: 0 } })
+// raceId: "demo-1@0.15,0,0.4,0"
+```
+
+Vì sao đổi: `boost` là **trạng thái đến từ ngoài** (quà của người xem). Để nó ngoài `config`
+nghĩa là `simulate("demo-1")` cho hai kết quả khác nhau tuỳ lúc gọi — phá đúng bất biến mà cả
+kiến trúc dựa vào. Đưa vào `config` thì **cùng `(seed, boost)` ⇒ cùng cuộc đua**, và `raceId`
+gộp cả hai nên người xem kiểm được *cuộc đua thật*, không chỉ seed.
+
+Bậc thang vẫn ở **lớp chơi**, không ở lõi: `PLAY.coinToSpeed = 0.02`, `PLAY.maxBoostPerLane = 1.2`.
+Lõi **không biết quà tồn tại** — nó chỉ biết có một con số cộng thêm.
+
+Hai điều dễ sai, đã khoá bằng test:
+
+1. `boost` cộng **sau** hệ số surge, không trước. Đổi thứ tự là đổi kết quả.
+2. `raceIdFor` bỏ phần `@` khi mọi boost bằng 0 — nên `demo-1` và `demo-1@0,0,0,0` là **một**
+   cuộc đua, không phải hai.
 
 ---
 
@@ -96,7 +114,7 @@ thêm một chỗ quên kiểm.
 
 | | Vì sao |
 |---|---|
-| Không có test so sánh `game.html` ↔ `src/` | Cần build step (§2). **Q59** |
+| ~~Không có test so sánh `game.html` ↔ `src/`~~ | **Đã xong (Q59):** `build.py --check` + 7 test parity. Cả hai đã reverse-test |
 | Lõi chưa mô hình hoá quà tặng | Chỉ `game.html` có (§3) |
 | Không có render khủng long thật | Là khối chữ nhật. Đây là mẫu kiến trúc, không phải mỹ thuật |
 | Không có âm thanh | Cố ý — autoplay bị chặn, và Web Audio trong TikTok WebView cần kiểm riêng |

@@ -147,35 +147,57 @@ async function poll(liveChatId, pageToken) {
 
 ## 3. Nối vào cổng Game9K qua `postMessage`
 
-Game đã có sẵn cầu nối. Cổng gửi:
+Game đã có sẵn cầu nối, và cầu nối đó **bắt buộc handshake bằng nonce** (`REQ-M3-001`).
+
+### 3.1. Trình tự bắt buộc
 
 ```js
-iframe.contentWindow.postMessage({ type: "race:seed", seed: "abc123" }, "*");
-iframe.contentWindow.postMessage({ type: "race:start" }, "*");
-iframe.contentWindow.postMessage({ type: "tiktok:event", event: normalized }, "*");
-iframe.contentWindow.postMessage({ type: "ad:break", kind: "reward" }, "*");
+// 1. Cổng sinh nonce ngẫu nhiên ≥ 16 ký tự, giữ kín trong script của cổng.
+const nonce = crypto.randomUUID();           // 36 ký tự, đủ ngưỡng
+
+// 2. Gửi hello. Đây là thông điệp DUY NHẤT không cần nonce đi kèm sẵn —
+//    vì nonce nằm trong chính nó.
+iframe.contentWindow.postMessage({ type: "bridge:hello", nonce }, "*");
+
+// 3. Game khoá phiên và trả lời, kèm raceId hiện tại để cổng kiểm.
+//    { type: "race:ready", nonce, raceId: "demo-81" }
+
+// 4. Từ đây mọi lệnh PHẢI kèm đúng nonce đó:
+iframe.contentWindow.postMessage({ type: "race:seed",  nonce, seed: "abc123" }, "*");
+iframe.contentWindow.postMessage({ type: "race:start", nonce }, "*");
+iframe.contentWindow.postMessage({ type: "tiktok:event", nonce, event: normalized }, "*");
+iframe.contentWindow.postMessage({ type: "ad:break", nonce, kind: "reward" }, "*");
 ```
 
-Game gửi lại:
+Trước khi handshake, game gửi `{ type: "race:loaded" }`. Thông điệp này **không** kèm
+nonce — lúc đó chưa có phiên.
 
-```js
-{ type: "race:ready", seed: "abc123" }
-```
+> ⚠️ **Breaking change so với bản #147.** Bản #147 nhận `race:start` không cần nonce.
+> Bản hiện tại **từ chối** mọi lệnh không có nonce đúng, và `console.warn` lý do.
+> Nếu cổng nào đang gửi lệnh trần, nó sẽ im lặng không chạy — hãy sửa cổng, đừng nới game.
 
-### 3.1. Bảo vệ đã có, và một chỗ còn thiếu
+### 3.2. Vì sao game KHÔNG tự sinh nonce
 
-| | |
+Nếu game sinh nonce trước, kẻ tấn công chỉ cần gửi `bridge:hello` sớm hơn cổng thật là
+chiếm phiên — game sẽ khoá vào nonce của kẻ đó. Vì vậy:
+
+- Nonce **do khung cha sinh**. Game chỉ **echo lại**.
+- `hello` chỉ được chấp nhận **một lần**. Lần thứ hai bị từ chối (`locked`).
+- Game **không** nhận nonce mới sau khi đã khoá phiên. Muốn phiên mới thì phải nạp lại iframe.
+
+### 3.3. Lớp bảo vệ, và giới hạn đã biết
+
+| Lớp | Trạng thái |
 |---|---|
-| ✅ Kiểm `event.source === window.parent` | Đúng, vì iframe có thể chạy origin mờ (`null`) — khi đó `event.origin` vô dụng |
-| ✅ Danh sách `BRIDGE_ALLOWED` | Chỉ 4 loại thông điệp được nhận |
-| ✅ Cắt `seed` về 64 ký tự | Chặn seed khổng lồ |
-| ❌ **Chưa có nonce** | `REQ-M3-001` của repo yêu cầu *"postMessage protocol có nonce"*. Bản mẫu **chưa làm** |
+| `event.source === window.parent` | ✅ Bắt buộc — chứng minh đến từ khung cha |
+| `BRIDGE_ALLOWED` (5 loại) | ✅ Danh sách trắng |
+| Nonce ≥ 16, ≤ 128 ký tự | ✅ `REQ-M3-001` |
+| Khoá phiên sau `hello` đầu tiên | ✅ Chống chiếm phiên |
+| Cắt `seed` về 64 ký tự | ✅ |
+| Chặn script **trong cùng trang cha** | ❌ **Không.** Nonce chỉ tách *phiên*, không tách *script*. Script khác chạy trong cùng trang cha vẫn đọc được nonce nếu nó chạy cùng origin. Cách duy nhất để chặn là origin allowlist **ở phía cổng** — game không tự làm được vì iframe có thể có origin `null` |
 
-> Thiếu nonce nghĩa là: một script khác trong cùng khung cha có thể gửi `race:start` và game
-> không phân biệt được. Với bản mẫu thì chấp nhận được; **trước khi phát hành cho studio thì
-> không**. Đây là **Q60**.
-
----
+> Giới hạn cuối bảng là **thật**, không phải lỗi cần sửa. Ghi ra để người tích hợp biết
+> mình phải tự bảo vệ trang cha thế nào.
 
 ## 4. Ranh giới pháp lý — đọc trước khi nối
 
