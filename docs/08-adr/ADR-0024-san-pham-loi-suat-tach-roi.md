@@ -144,6 +144,9 @@ trường. Một bất biến đã chứng minh được sẽ mất hiệu lực
 - **Không** nói sản phẩm lợi suất sẽ dùng chiến lược nào. Basis? Funding farming?
   Staking? Chưa quyết — và **phải** là ADR riêng.
 - **Không** nói sản phẩm lợi suất có token riêng hay không.
+- **Không** nói thực thể nào vận hành sản phẩm lợi suất — câu đó ở
+  [ADR-0025](ADR-0025-game9k-foundation-san-pham-loi-suat.md), nơi giải thích vì sao
+  một "Foundation" **không thể** vận hành sản phẩm lợi suất thương mại.
 - **Không** thay thế ý kiến pháp lý. Một sản phẩm lợi suất **có thể** bị xem là chào
   bán chứng khoán ở Mỹ, khác hoàn toàn với launchpad. Đây là câu hỏi mới, không nằm
   trong ba câu ở [`changelog/README.md` §6](../../changelog/README.md).

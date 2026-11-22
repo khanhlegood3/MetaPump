@@ -29,6 +29,7 @@
 | [0022](ADR-0022-the-loai-cong-bang.md) | Thể loại cổng bằng (genre matching) cho `GATE_TABLE` | Accepted | On-chain, kinh tế |
 | [0023](ADR-0023-chinh-sach-tuyen-bo-dau-tien.md) | **Chính sách tuyên bố "đầu tiên":** ba loại `PROVEN`/`NO_COUNTEREXAMPLE`/`NEEDS_DATA`; CI chặn khẳng định thiếu bằng chứng | Proposed — chờ PO ký | Nội dung, pháp lý |
 | [0024](ADR-0024-san-pham-loi-suat-tach-roi.md) | **Sản phẩm lợi suất là dòng riêng, tách hẳn launchpad** (R1 không chung kho tiền · R2 không chung điểm · R3 không chung quyền quản trị) | Proposed — chờ PO ký | Kiến trúc, pháp lý, KVU |
+| [0025](ADR-0025-game9k-foundation-san-pham-loi-suat.md) | **Không dùng tên "Foundation" cho thực thể thương mại**; đề xuất phương án A (phân phối, không tự vận hành) | Proposed — chờ PO ký | Pháp lý, cấu trúc công ty |
 
 ## Cách thêm ADR
 
