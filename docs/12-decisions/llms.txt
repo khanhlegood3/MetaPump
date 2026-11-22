@@ -17,6 +17,8 @@
   Bối cảnh: PO hỏi "các đối thủ nào làm sản phẩm lợi suất Basis, và họ có hợp tác được với tôi không?"
 - [Đua vịt / đua xe / đua ngựa trên TikTok Live làm mồi kéo traffic — đánh giá kế hoạch](https://github.com/lexuankhanh1612/MetaPump/blob/main/docs/12-decisions/2026-11-22-dua-vit-tiktok-va-phan-loai-game.md)
   Ngày: 2026-11-22 · Trạng thái: ⚠️ không triển khai được ở dạng hiện tại · Liên quan: Q20–Q23 (§7)
+- [Flagship template: "chặn IP để chưa cần giấy phép" là pattern đã bị cảnh báo đích danh](https://github.com/lexuankhanh1612/MetaPump/blob/main/docs/12-decisions/2026-11-22-flagship-template-va-chan-ip.md)
+  Ngày: 2026-11-22 · Trạng thái: 🔴 một nguyên tắc phải bỏ; hai nguyên tắc nhận kèm điều kiện
 - [Kiểm lại bốn tầng lập luận: pháp lý 05/2025, Event Simulator, trần USD, Similarweb iframe](https://github.com/lexuankhanh1612/MetaPump/blob/main/docs/12-decisions/2026-11-22-kiem-lai-phap-ly-05-2025-va-bon-de-xuat.md)
   Ngày: 2026-11-22 · Trạng thái: 3/4 đúng, 1 sai theo hướng nguy hiểm hơn · Liên quan: Q24–Q26
 - [KOL kéo user vào portal — và "game mồi" nên là game nào](https://github.com/lexuankhanh1612/MetaPump/blob/main/docs/12-decisions/2026-11-22-kol-va-game-moi.md)
