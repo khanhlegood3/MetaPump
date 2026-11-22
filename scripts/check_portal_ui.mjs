@@ -341,6 +341,13 @@ await wait(300);
 assert($$('#game-list .game-item').length === 7, 'playground liệt kê 7 game');
 assert($$('#game-list .game-item.playable').length === 1, 'đúng 1 game chơi được (Neon Drift)');
 assert($$('#game-list .open-frame').length === 1, 'đúng 1 game mở qua iframe');
+// Nhãn đếm phải KHỚP danh sách, không phải số chép tay. Nhãn "1 / 6" từng trôi khi
+// thêm game thứ 7. Nếu ai để lại số cứng, dòng dưới đỏ.
+{
+  const runs = $$('#game-list .game-item.playable').length + $$('#game-list .open-frame').length;
+  const label = $('#game-count').textContent.trim();
+  assert(label === `${runs} / 7 chạy được`, 'nhãn đếm game không khớp danh sách', label);
+}
 $('#btn-play').dispatchEvent(new w.MouseEvent('click', { bubbles: true }));
 await wait(400);
 assert($('#hud-lives').textContent === '3', 'bắt đầu lại thì đủ 3 mạng', $('#hud-lives').textContent);

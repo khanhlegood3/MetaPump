@@ -624,6 +624,14 @@ const HANDOFF_GAMES = GAMES.filter((g) => g.hasSource);
 let drift = null;
 
 function renderGames() {
+  // Đếm TỪ DANH SÁCH, không chép tay. Nhãn "1 / 6" từng trôi ngay khi thêm game thứ 7
+  // (ADR-0031) — đúng loại nợ Q59: một con số chép tay không ai kiểm.
+  const cnt = $('#game-count');
+  if (cnt) {
+    const runs = GAMES.filter((g) => g.playable || g.frame).length;
+    cnt.textContent = `${runs} / ${GAMES.length} chạy được`;
+  }
+
   $('#game-list').innerHTML = GAMES.map((g) => `
     <div class="game-item ${g.playable ? 'playable' : ''}" data-game="${g.id}" aria-selected="${g.id === state.currentGame}">
       <div class="game-ico">${g.icon}</div>
