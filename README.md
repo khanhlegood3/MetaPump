@@ -25,6 +25,11 @@ Phân phối game như Poki, đánh giá theo *từng phiên bản* như arena.i
 > **Starter Kit:** game mẫu đầu tiên (đua khủng long **tất định**, 4 làn, route TikTok + YouTube
 > qua bridge trung lập) nằm ở [`starter-kit/`](starter-kit/README.md) · quyết định: [ADR-0027](docs/08-adr/ADR-0027-starter-kit-game-mau-dua-khung-long.md) ·
 > chạy: `npm run test:kit`.
+>
+> **Quy trình gate:** khi một mục bị từ chối, phải ghi **mã lý do** (4 mã), không chỉ ✅/❌ —
+> và chữ ký **không** phải số phiếu. Học từ `lm-sys/FastChat` + `Arena-OSS/arena-rank`:
+> [ADR-0028](docs/08-adr/ADR-0028-hoc-co-che-cham-tu-arena-open-source.md) ·
+> lý lẽ đầy đủ: [`hoc-tu-arena-open-source.md`](docs/00-framework/hoc-tu-arena-open-source.md).
 
 > **Trước khi sửa bất kỳ con số nào, đọc [`AGENTS.md`](AGENTS.md)** — ba luật cứng (số liệu có
 > nguồn, không sửa PDF tay, khai báo khoảng trống) và luật thứ tư *grep trước khi khẳng định*,

@@ -5,6 +5,8 @@
 ## Trang
 - [Game9K · Vận hành theo AI-Agile Framework](https://github.com/lexuankhanh1612/MetaPump/blob/main/docs/00-framework/ai-agile-adoption.md)
   Tài liệu này là hiến pháp vận hành của dự án Game9K: nó nói ai sinh artifact, ai ký, khi nào được sang phase tiếp theo, và cái gì được coi là bằng chứ…
+- [Học cơ chế `Arena` từ mã nguồn mở của chính họ](https://github.com/lexuankhanh1612/MetaPump/blob/main/docs/00-framework/hoc-tu-arena-open-source.md)
+  Ngày: 2026-11-18 · Trạng thái: ghi chú kỹ thuật, không phải quyết định
 - [KVU — Chứng minh bốn tầng: toán · kinh tế · mật mã · code](https://github.com/lexuankhanh1612/MetaPump/blob/main/docs/00-framework/kvu-chung-minh-bon-tang.md)
   Mục tiêu: chứng minh ba hệ quả của Nguyên lý đơn vị Khánh
 - [Nguyên lý đơn vị Khánh](https://github.com/lexuankhanh1612/MetaPump/blob/main/docs/00-framework/nguyen-ly-don-vi-khanh.md)

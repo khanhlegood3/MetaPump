@@ -24,6 +24,30 @@
 - Mọi reject phải có lý do cụ thể + mục nào fail. "Không thích" không phải lý do.
 - Sau khi ký, commit hash được ghi lại ⇒ artifact sau đó thay đổi phải ký lại.
 
+### Khi từ chối một mục, ghi **lý do theo mã** — không chỉ ghi "fail"
+
+Mọi mục bị từ chối phải mang **một** mã trong bốn mã dưới đây. Lý do: một bảng chỉ có ✅/❌
+không cho biết **vì sao** gate bị chặn, nên không sửa được chỗ đáng sửa. Bốn mã này học từ
+cách `lm-sys/FastChat` đếm lý do loại vote (`clean_battle_data.py:156`) — xem
+[`ADR-0028`](../08-adr/ADR-0028-hoc-co-che-cham-tu-arena-open-source.md) §2.1.
+
+| Mã | Dùng khi |
+|---|---|
+| `thieu_nguon` | Khẳng định không dẫn được về tệp/dòng **trong repo** |
+| `so_lieu_khong_kiem_duoc` | Có số nhưng không có lệnh đo lại được |
+| `mau_thuan` | Hai tài liệu nói khác nhau |
+| `vuot_pham_vi` | Thuộc nhóm phải hỏi PO (kinh tế/pháp lý) mà AI tự quyết |
+
+`scripts/check_gates.py` đỏ nếu tệp signoff có mục `REJECTED` mà không kèm mã hợp lệ.
+
+### Bằng nhau thì tính là gì?
+
+Mục nào so sánh hai phương án bằng số phải ghi **giá trị của thế hoà**. Không để mặc định.
+
+`arena-rank` khai báo `tie = 0.5` và `both_bad = 0.5`
+(`arena_rank/preprocessing/common.py:6`) — `both_bad = 0.5` là chủ ý: *cả hai đều dở* là **hoà**,
+không phải *cả hai đều thua*. Tính 0 cho cả hai thì tổng điểm không bảo toàn.
+
 ## Bằng chứng tự động (CI xanh ≠ gate pass)
 
 | Gate | Bằng chứng máy kiểm được | Bằng chứng máy KHÔNG kiểm được (phải do người) |
@@ -36,6 +60,15 @@
 | P06 | 6 gate file đủ cấu trúc · alert A01–A20 có runbook | Drill thật · staging soak · pen-test |
 
 > Cột phải là lý do gate tồn tại. Nếu chỉ cần cột trái, sẽ không cần con người ký.
+
+### Chữ ký **không** phải số phiếu
+
+`arena-rank` tính **cỡ mẫu hiệu dụng** để một người vote 100 lần không được tính như 100 người
+(`arena_rank/preprocessing/datasets.py:94`). Áp vào đây: nếu **một** người ký cả 6 gate, thì
+"6/6 gate đã ký" là **một** người đồng ý **6 lần** — không phải 6 người đồng ý.
+
+Hiện repo **không** phân biệt hai điều đó. Có nên giới hạn không là **Q61a**, chờ PO
+([`ADR-0028`](../08-adr/ADR-0028-hoc-co-che-cham-tu-arena-open-source.md) §2.3).
 
 ## Trạng thái hiện tại (cập nhật tay khi có thay đổi lớn)
 
