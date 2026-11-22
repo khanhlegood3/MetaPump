@@ -47,5 +47,7 @@
   Trạng thái: Accepted (PO chốt Q1–Q6; Q1+Q2 → yp-1.6/yp-1.7, Q4–Q6 → yp-1.8)
 - [ADR-0022 — Danh mục thể loại đóng, ngưỡng `θ_D7,C` neo top-25%, và chính sách công bố](https://github.com/lexuankhanh1612/MetaPump/blob/main/docs/08-adr/ADR-0022-the-loai-cong-bang.md)
   Trạng thái: Accepted (PO chốt Q4–Q6, 2026-11-21)
+- [ADR-0023 — Chính sách tuyên bố "đầu tiên": phân loại, điều kiện, và cưỡng chế bằng CI](https://github.com/lexuankhanh1612/MetaPump/blob/main/docs/08-adr/ADR-0023-chinh-sach-tuyen-bo-dau-tien.md)
+  Trạng thái: Proposed — chờ PO ký
 - [Architecture Decision Records](https://github.com/lexuankhanh1612/MetaPump/blob/main/docs/08-adr/README.md)
   1. Copy template ở cuối file bất kỳ.

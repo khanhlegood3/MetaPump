@@ -226,7 +226,7 @@ def s01_cover(c):
     c.drawString(M, H - 96, "Game9K Launchpad")
     c.setFont("DJB", 17)
     c.setFillColor(GREEN)
-    c.drawString(M, H - 124, "Bệ phóng Vốn đồng bộ theo phiên bản Game đầu tiên trên Thế giới")
+    c.drawString(M, H - 124, "Bệ phóng vốn đồng bộ theo phiên bản game")
 
     draw_wrapped(c, "Tài trợ game phát triển thật ở cấp độ phiên bản: chuẩn Poki × Arena × Pump.fun",
                  M, H - 146, CW - 300, "DJ", 10, GREY)
