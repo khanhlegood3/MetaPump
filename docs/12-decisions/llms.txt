@@ -9,3 +9,5 @@
   Ngày: 2026-11-21 · Trạng thái: chờ PO quyết · Người đề xuất: AI
 - [Đối thủ sản phẩm lợi suất Basis — và khả năng hợp tác](https://github.com/lexuankhanh1612/MetaPump/blob/main/docs/12-decisions/2026-11-22-doi-thu-loi-suat-va-hop-tac.md)
   Bối cảnh: PO hỏi "các đối thủ nào làm sản phẩm lợi suất Basis, và họ có hợp tác được với tôi không?"
+- [Nghiên cứu X World Games (xwg.games) — áp dụng gì vào Game9K](https://github.com/lexuankhanh1612/MetaPump/blob/main/docs/12-decisions/2026-11-22-nghien-cuu-xwg-games.md)
+  Nguồn: xwg.games · xwg.games/games · dữ liệu thị trường công khai
