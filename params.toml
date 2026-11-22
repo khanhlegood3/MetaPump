@@ -191,3 +191,20 @@ mutability = "multisig"
 value = "pending"      # CHƯA qua thẩm định pháp lý — chặn công bố lần đầu
 source = "canon"
 mutability = "multisig"
+
+# ─── ADR-0024: tách biệt sản phẩm lợi suất ────────────────────────────────────
+# Ba khoá dưới đây KHÔNG được trùng nhau. Script check_yield_isolation.py đọc
+# trực tiếp các giá trị này để cưỡng chế R3 (không chung quyền quản trị).
+# Chưa tạo khoá thật — giá trị là nhãn mô tả, sẽ thay bằng địa chỉ multisig
+# khi sản phẩm lợi suất được duyệt ở ADR riêng.
+
+[admin.launchpad]
+value = "SQUADS_LAUNCHPAD"   # nhãn mô tả — chưa phải địa chỉ thật
+source = "canon"
+mutability = "multisig"
+
+[admin.yield]
+value = "SQUADS_YIELD"       # nhãn mô tả — PHẢI khác admin.launchpad (R3)
+source = "canon"
+mutability = "multisig"
+note = "ADR-0024 R3 — tách quyền quản trị, không dùng chung 2/3 chữ ký"

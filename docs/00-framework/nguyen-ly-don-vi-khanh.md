@@ -156,6 +156,7 @@ xây ba cơ chế trên đơn vị đó.
 
 - [ADR-0023](../08-adr/ADR-0023-chinh-sach-tuyen-bo-dau-tien.md) — chính sách tuyên bố "đầu tiên"
 - [`kvu-chung-minh-bon-tang.md`](kvu-chung-minh-bon-tang.md) — chứng minh bốn tầng: toán · kinh tế · mật mã · code
+- [ADR-0024](../08-adr/ADR-0024-san-pham-loi-suat-tach-roi.md) — vì sao sản phẩm lợi suất phải tách hẳn: vốn lớn ⇒ vị thế lớn ⇒ điểm lớn ⇒ phá KVU
 - [`whitepaper-vi.md` §1](../11-whitepaper/whitepaper-vi.md) — chỗ nguyên lý xuất hiện lần đầu
 - [`whitepaper-vi.md` §5.2](../11-whitepaper/whitepaper-vi.md) — Mới #1 và Mới #3 là hệ quả trực tiếp
 - [`scripts/check_claims.py`](../../scripts/check_claims.py) — CI cưỡng chế
