@@ -403,6 +403,7 @@ Nguyên tắc: **không** lấy tiền từ phía người chơi để trả cho
 | # | Rủi ro | Xác suất | Tác động | Giảm thiểu |
 |---|---|---|---|---|
 | R1 | Bond bị coi là chứng khoán ở một số nước | Trung bình | Cao | Không cam kết lợi nhuận; bond = quyền nhận % revenue share **có điều kiện**, geo-fence, legal opinion trước GA ([ADR-0011](../08-adr/ADR-0011-legal-posture.md)) |
+| R2 | Sản phẩm lợi suất (dòng riêng) bị coi là quản lý quỹ — cần giấy phép CIMA/SIBA | **Cao** | Cao | Không tự vận hành: chỉ phân phối giao thức đã có giấy phép; không dùng tên "Foundation" cho thực thể thương mại ([ADR-0024](../08-adr/ADR-0024-san-pham-loi-suat-tach-roi.md), [ADR-0025](../08-adr/ADR-0025-game9k-foundation-san-pham-loi-suat.md)) |
 | R2 | Bot vẫn lách được PoPW | Cao | Cao | Nhiều tín hiệu độc lập + human sampling 0.5% + payout delay 7 ngày + clawback |
 | R3 | Creator rút escrow rồi bỏ dự án | Trung bình | Cao | Escrow theo milestone, không có "upfront", refund path |
 | R4 | Rating bị mua bán (review farm) | Cao | Trung bình | Trọng số PoPW + brigading detection + merkle audit |
