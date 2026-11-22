@@ -34,6 +34,10 @@ Phân phối game như Poki, đánh giá theo *từng phiên bản* như arena.i
 > **Đọc mức độ chắc chắn trước khi ký:** `node scripts/decide_gate.mjs docs/gates/P05-signoff.md`
 > — hỏi Gemini Decisions API xem tài liệu có chỗ nào chưa chắc. Nó **không** ký hộ, **không** chạy
 > trong CI, và **chưa được thử với API thật**: [ADR-0029](docs/08-adr/ADR-0029-gemini-decisions-api-cho-gate.md).
+>
+> **Cái gì còn mở:** `node scripts/open_questions.mjs` — đọc PRD §11, in 11 mục chưa đóng và
+> sinh câu hỏi đóng cho từng mục. Hiện **Q-01** (ai là PO) và **Q-06** (giấy phép game VN) đang
+> `BLOCKING`: [ADR-0030](docs/08-adr/ADR-0030-proactive-co-creator-cho-muc-con-mo.md).
 
 > **Trước khi sửa bất kỳ con số nào, đọc [`AGENTS.md`](AGENTS.md)** — ba luật cứng (số liệu có
 > nguồn, không sửa PDF tay, khai báo khoảng trống) và luật thứ tư *grep trước khi khẳng định*,

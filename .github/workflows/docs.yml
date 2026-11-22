@@ -127,6 +127,26 @@ jobs:
             echo "✅ CLI từ chối chạy trong CI đúng như thiết kế"
           fi
 
+      # ADR-0030: đọc PRD §11. Cố ý KHÔNG dùng --check ở đây:
+      # --check hiện exit 1 vì Q-01 (ai là PO) và Q-06 (giấy phép game VN) đang BLOCKING,
+      # và hai mục đó phụ thuộc PHÁP LÝ + NHÂN SỰ, không phụ thuộc mã. Wire cứng sẽ làm
+      # mọi PR đỏ vĩnh viễn ⇒ tiếng ồn ⇒ người ta học cách bỏ qua. Xem ADR-0030 §4.
+      # Thay vào đó kiểm hai thứ máy kiểm được: chạy được, và TẤT ĐỊNH.
+      - name: PRD §11 đọc được và tất định
+        run: |
+          set -euo pipefail
+          node scripts/open_questions.mjs --json > /tmp/oq1.json
+          node scripts/open_questions.mjs --json > /tmp/oq2.json
+          diff -q /tmp/oq1.json /tmp/oq2.json   # hai lần chạy phải giống hệt
+          python3 -c "import json;d=json.load(open('/tmp/oq1.json'));assert d['items'];print('mục:',len(d['items']),'| chặn cứng:',d['blocking'])"
+          # --check phải ĐỎ được. Nếu nó xanh nghĩa là 2 mục BLOCKING đã đóng — tin tốt,
+          # khi đó sửa bước này và cập nhật ADR-0030 §3.
+          if node scripts/open_questions.mjs --check >/dev/null 2>&1; then
+            echo "ℹ️ --check XANH: không còn mục BLOCKING nào. Cập nhật ADR-0030 §3 và bước này."
+          else
+            echo "✅ --check đỏ đúng: còn mục BLOCKING chưa đóng"
+          fi
+
       # Pitch deck từng hứa "hòa vốn Q4 Năm 1", "$72.0M Năm 4" và
       # "176/176 Anchor tests PASS" — cả ba không có nguồn, hai cái sau trái
       # với whitepaper. Script này khoá cả 5 sửa bắt buộc và 5 chuỗi cấm.

@@ -61,5 +61,7 @@
   Trạng thái: Proposed — chờ PO ký
 - [ADR-0029 — Dùng Gemini Decisions API cho gate P0x: **một công cụ đọc, không phải người ký**](https://github.com/lexuankhanh1612/MetaPump/blob/main/docs/08-adr/ADR-0029-gemini-decisions-api-cho-gate.md)
   Trạng thái: Proposed — chờ PO ký
+- [ADR-0030 — Học `Proactive-Co-Creator`: biến mục còn mở thành **câu hỏi đóng**](https://github.com/lexuankhanh1612/MetaPump/blob/main/docs/08-adr/ADR-0030-proactive-co-creator-cho-muc-con-mo.md)
+  Trạng thái: Proposed — chờ PO ký
 - [Architecture Decision Records](https://github.com/lexuankhanh1612/MetaPump/blob/main/docs/08-adr/README.md)
   1. Copy template ở cuối file bất kỳ.
