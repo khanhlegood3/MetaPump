@@ -53,5 +53,7 @@
   Trạng thái: Proposed — chờ PO ký
 - [ADR-0025 — "Game9K Foundation" làm sản phẩm lợi suất: **không**, và vì sao](https://github.com/lexuankhanh1612/MetaPump/blob/main/docs/08-adr/ADR-0025-game9k-foundation-san-pham-loi-suat.md)
   Trạng thái: Proposed — chờ PO ký
+- [ADR-0026 — `nccasia/agent-sdk` (PreAct) áp dụng vào quy trình Dev: **một phần, có điều kiện**](https://github.com/lexuankhanh1612/MetaPump/blob/main/docs/08-adr/ADR-0026-agent-sdk-preact-quy-trinh-dev.md)
+  Trạng thái: Proposed — chờ PO ký
 - [Architecture Decision Records](https://github.com/lexuankhanh1612/MetaPump/blob/main/docs/08-adr/README.md)
   1. Copy template ở cuối file bất kỳ.

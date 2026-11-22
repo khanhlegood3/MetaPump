@@ -162,7 +162,7 @@ for label, pattern, defined in (("REQ", r'\bREQ-[A-Z0-9]+-\d+\b', req_defined),
 # `docs/WHITEPAPER.md`, `scripts/verify_protocol_math.py` — không cái nào tồn tại ở đây.
 # Nếu chỉ khớp `docs/NN-thu-muc/…` thì guard xanh trong khi 10 đường dẫn chết đã vào tài liệu.
 PATH_RE = re.compile(
-    r'(?<![\w/-])(?:'
+    r'(?<![\w/:-])(?:'
     r'docs/(?:[0-9]{2}-[A-Za-z0-9._-]+/)?[A-Za-z0-9._-]+\.(?:md|sql|yaml|toml|json|dbml)'
     r'|scripts/[A-Za-z0-9._-]+\.py'
     r')(?![\w])')
