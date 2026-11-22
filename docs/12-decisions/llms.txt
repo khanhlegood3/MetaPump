@@ -29,5 +29,7 @@
   Ngày: 2026-11-22 · Trạng thái: nghiên cứu, chưa chốt · Liên quan: Q17–Q19 (§6)
 - [Nghiên cứu X World Games (xwg.games) — áp dụng gì vào Game9K](https://github.com/lexuankhanh1612/MetaPump/blob/main/docs/12-decisions/2026-11-22-nghien-cuu-xwg-games.md)
   Nguồn: xwg.games · xwg.games/games · dữ liệu thị trường công khai
+- [ProximaX: ví, đa chữ ký, lưu trữ — đối chiếu với quyết định đã chốt của Game9K](https://github.com/lexuankhanh1612/MetaPump/blob/main/docs/12-decisions/2026-11-22-proximax-vi-va-luu-tru.md)
+  Ngày: 2026-11-22 · Trạng thái: phần kết luận đúng hướng, nhưng bác bỏ một tiền đề
 - [ZoroChain · X World Games · và câu hỏi "chờ corpus trước?"](https://github.com/lexuankhanh1612/MetaPump/blob/main/docs/12-decisions/2026-11-22-zorochain-xwg-va-corpus.md)
   Nguồn: ZoroChain_WhitePaper_EN.pdf (35 trang) · X World Games White Paper {v2.0.0}.pdf (56 trang) · corpus trong repo
