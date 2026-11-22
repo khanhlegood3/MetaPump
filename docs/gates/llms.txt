@@ -1,0 +1,19 @@
+# Cổng nghiệm thu
+
+> Game9K — Cổng nghiệm thu. Mỗi mục link tới tệp Markdown trong repo.
+
+## Trang
+- [P01 · Requirement Intelligence — Sign-off](https://github.com/lexuankhanh1612/MetaPump/blob/main/docs/gates/P01-signoff.md)
+  - [ ] Mỗi tính năng trong backlog truy vết được về ≥ 1 JTBD hoặc ≥ 1 mục tiêu OKR
+- [P02 · Frontend UX Agreement — Sign-off](https://github.com/lexuankhanh1612/MetaPump/blob/main/docs/gates/P02-signoff.md)
+  - [ ] Mọi screen trong IA có spec: layout, 4 state (empty/loading/error/disabled), responsive, a11y
+- [P03 · API Contract & Data Model First — Sign-off](https://github.com/lexuankhanh1612/MetaPump/blob/main/docs/gates/P03-signoff.md)
+  - [ ] npx @redocly/cli lint docs/03-api/openapi.yaml → 0 error
+- [P04 · AI-Accelerated Backend Build — Sign-off](https://github.com/lexuankhanh1612/MetaPump/blob/main/docs/gates/P04-signoff.md)
+  - [ ] Coverage ≥ 80% dòng, ≥ 90% module tiền tệ (ledger, claims, payouts, launchpad)
+- [P05 · NFR & Well-Architected Review — Sign-off](https://github.com/lexuankhanh1612/MetaPump/blob/main/docs/gates/P05-signoff.md)
+  - [ ] STRIDE đầy đủ; mỗi threat có mitigation + cách phát hiện
+- [P06 · AI-Powered Cloud Deployment — Sign-off](https://github.com/lexuankhanh1612/MetaPump/blob/main/docs/gates/P06-signoff.md)
+  - [ ] Staging chạy ≥ 24h với synthetic traffic; SLO dashboard xanh
+- [HITL Gate Sign-offs](https://github.com/lexuankhanh1612/MetaPump/blob/main/docs/gates/README.md)
+  - Gate SLA: 24 giờ kể từ khi gate mở. Quá SLA ⇒ escalate qua issue nhắc hằng tuần, không auto-approve. Cột Hạn ký bắt buộc có trong mỗi tệp Pxx-signof…

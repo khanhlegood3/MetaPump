@@ -1,0 +1,11 @@
+# UX
+
+> Game9K — UX. Mỗi mục link tới tệp Markdown trong repo.
+
+## Trang
+- [Information Architecture — Game9K Portal](https://github.com/lexuankhanh1612/MetaPump/blob/main/docs/02-ux/information-architecture.md)
+  Top bar (player): logo · Search · "Bản mới" · "Mùa này" · [Điểm mùa của tôi] · [Ví / Đăng nhập]
+- [Screen Specs — Game9K (P02)](https://github.com/lexuankhanh1612/MetaPump/blob/main/docs/02-ux/screen-specs.md)
+  GET/POST /v1/studios — tên, logo, mô tả, payout wallet (có cảnh báo multisig), KYC state, tier + lý do tier. CTA "Lưu". States: tier chưa đủ để launch…
+- [User Flows — Game9K](https://github.com/lexuankhanh1612/MetaPump/blob/main/docs/02-ux/user-flows.md)
+  States bắt buộc: loading, playing, paused (tab hidden → tự pause + overlay), ad-playing (mute + khoá input), ended, error.

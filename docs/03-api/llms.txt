@@ -1,0 +1,9 @@
+# API
+
+> Game9K — API. Mỗi mục link tới tệp Markdown trong repo.
+
+## Trang
+- [API Contract & Data Model First — (placeholder, xem api-conventions.md)](https://github.com/lexuankhanh1612/MetaPump/blob/main/docs/03-api/README.md)
+  Đây là placeholder để tài liệu cross-reference không bị hỏng. Nội dung chính nằm ở:
+- [API Conventions & Contract Rules (P03)](https://github.com/lexuankhanh1612/MetaPump/blob/main/docs/03-api/api-conventions.md)
+  - Base path: /v1. Breaking change ⇒ /v2, không sửa tại chỗ.

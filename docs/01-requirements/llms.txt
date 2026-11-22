@@ -1,0 +1,15 @@
+# Yêu cầu & phạm vi
+
+> Game9K — Yêu cầu & phạm vi. Mỗi mục link tới tệp Markdown trong repo.
+
+## Trang
+- [Game9K Launchpad — Product Requirements Document](https://github.com/lexuankhanh1612/MetaPump/blob/main/docs/01-requirements/PRD-game9k.md)
+  Game9K là portal phân phối web game (đăng game HTML5, chơi trong iframe, kiếm tiền từ ads + IAP) cộng một launchpad trên Solana trong đó đơn vị được l…
+- [Product Backlog — Game9K v1](https://github.com/lexuankhanh1612/MetaPump/blob/main/docs/01-requirements/backlog.md)
+  Estimate: Fibonacci (1,2,3,5,8,13) — 1 point ≈ 1 ngày-người có review.
+- [Đối chiếu sản phẩm tham chiếu: Poki · arena.io · pump.fun · Notcoin](https://github.com/lexuankhanh1612/MetaPump/blob/main/docs/01-requirements/competitive-reference.md)
+  - Curation có chủ đích, giới hạn số release/ngày ⇒ mỗi game có cơ hội thật. Game9K áp dụng: slot release theo tuần (mặc định 40/game-free, 4 bond-laun…
+- [Glossary — Game9K](https://github.com/lexuankhanh1612/MetaPump/blob/main/docs/01-requirements/glossary.md)
+  Thuật ngữ dùng trong toàn bộ tài liệu. Khi tài liệu và glossary lệch nhau, glossary thắng và phải sửa tài liệu.
+- [Personas & Jobs-To-Be-Done — Game9K](https://github.com/lexuankhanh1612/MetaPump/blob/main/docs/01-requirements/personas-jtbd.md)
+  "Mình làm game một mình. Mình không cần VC, mình cần biết tháng sau có tiền trả tiền nhà."

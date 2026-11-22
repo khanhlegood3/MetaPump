@@ -1,0 +1,51 @@
+# Quyết định kiến trúc (ADR)
+
+> Game9K — Quyết định kiến trúc (ADR). Mỗi mục link tới tệp Markdown trong repo.
+
+## Trang
+- [ADR-0001 · Modular phase loop: P01–P03 lặp lại theo module, không chạy một lần cho toàn sản phẩm](https://github.com/lexuankhanh1612/MetaPump/blob/main/docs/08-adr/ADR-0001-modular-phase-loop.md)
+  Trong AI-Agile Framework, P01→P06 được mô tả như một pipeline tuyến tính cho một sản phẩm. Game9K có 11 module với mức phức tạp rất khác nhau (từ i18n…
+- [ADR-0002 · Bốn program Solana tách theo vòng đời tiền, không phải một program lớn](https://github.com/lexuankhanh1612/MetaPump/blob/main/docs/08-adr/ADR-0002-four-programs.md)
+  Cần quyết định: 1 program duy nhất (đơn giản) hay nhiều program (linh hoạt)?
+- [ADR-0003 · Non-custodial: server không bao giờ giữ khoá, người dùng ký mọi giao dịch](https://github.com/lexuankhanh1612/MetaPump/blob/main/docs/08-adr/ADR-0003-non-custodial.md)
+  Có nên dùng "session key" cho phép server ký thay để UX tốt hơn?
+- [ADR-0004 · Guest-first: chơi được không cần ví, nâng cấp không mất tiến trình](https://github.com/lexuankhanh1612/MetaPump/blob/main/docs/08-adr/ADR-0004-guest-first.md)
+  Yêu cầu persona Trang (không biết crypto) đối lập với yêu cầu chống bot (cần định danh).
+- [ADR-0005 · Permissioned launch giai đoạn 1: chỉ studio tier Silver+ được mở bond](https://github.com/lexuankhanh1612/MetaPump/blob/main/docs/08-adr/ADR-0005-permissioned-launch.md)
+  Pump.fun cho mọi người launch ngay ⇒ 98% token chết và rất nhiều nội dung rác. Có nên mở ngay?
+- [ADR-0006 · Token-2022 extensions: TransferHook + PermanentDelegate (chỉ escrow), không NonTransferable](https://github.com/lexuankhanh1612/MetaPump/blob/main/docs/08-adr/ADR-0006-token2022-extensions.md)
+  Token-2022 mở ra nhiều extension mạnh nhưng cũng nhiều rủi ro.
+- [ADR-0007 · Program upgrade policy: multisig 4/7 + timelock 48h, immutable sau 90 ngày](https://github.com/lexuankhanh1612/MetaPump/blob/main/docs/08-adr/ADR-0007-program-upgrade-policy.md)
+  Upgrade authority là rủi ro tập trung lớn nhất trong hệ Solana.
+- [ADR-0008 · Redis Streams thay Kafka cho event bus (giai đoạn 1)](https://github.com/lexuankhanh1612/MetaPump/blob/main/docs/08-adr/ADR-0008-redis-streams.md)
+  Quyết định: dùng Valkey Streams cho telemetry & internal event, không dùng Kafka.
+- [ADR-0009 · ClickHouse cho raw event; Postgres là nguồn sự thật cho tiền](https://github.com/lexuankhanh1612/MetaPump/blob/main/docs/08-adr/ADR-0009-clickhouse-olap.md)
+  Quyết định: raw telemetry & product event ở ClickHouse; entity + tiền + audit ở Postgres.
+- [ADR-0010 · Indexer viết bằng Rust (Yellowstone gRPC), không dùng Python/Node](https://github.com/lexuankhanh1612/MetaPump/blob/main/docs/08-adr/ADR-0010-rust-indexer.md)
+  Quyết định: indexer là Rust binary, đọc Yellowstone geyser qua gRPC.
+- [ADR-0011 · Lập trường pháp lý: bond là quyền kinh tế có điều kiện, không phải chứng khoán; không marketing lợi nhuận](https://github.com/lexuankhanh1612/MetaPump/blob/main/docs/08-adr/ADR-0011-legal-posture.md)
+  Đây là quyết định có điều kiện, chưa được chốt. Ghi lại để không ai quên.
+- [ADR-0012 · Modular monolith (NestJS) trước, tách service chỉ khi có lý do đo được](https://github.com/lexuankhanh1612/MetaPump/blob/main/docs/08-adr/ADR-0012-modular-monolith.md)
+  Quyết định: API là 1 NestJS app với module rõ ràng; chỉ tách riêng ingest (đã tách) và risk worker (đã tách). Payout worker là module trong app, không…
+- [ADR-0013 · Single-region primary ở giai đoạn 1; chấp nhận RTO 30 phút](https://github.com/lexuankhanh1612/MetaPump/blob/main/docs/08-adr/ADR-0013-single-region.md)
+  Quyết định: một region chính (ap-southeast-1), multi-AZ. Không multi-region active-active.
+- [ADR-0014 · Chaos testing thủ công trước GA, tự động hoá sau GA](https://github.com/lexuankhanh1612/MetaPump/blob/main/docs/08-adr/ADR-0014-chaos-testing.md)
+  Quyết định: trước GA, chạy chaos drill thủ công 2 lần (S10, S11). Tự động hoá sau GA.
+- [ADR-0015 · Chọn open-source stack: tự viết core, không fork portal](https://github.com/lexuankhanh1612/MetaPump/blob/main/docs/08-adr/ADR-0015-opensource-stack.md)
+  Yêu cầu: "Tìm open source để làm" — tức là trả lời câu hỏi có nên fork một game portal mã nguồn mở thay vì tự xây?
+- [ADR-0016 · License compliance: thay Redis 8, MinIO, Grafana](https://github.com/lexuankhanh1612/MetaPump/blob/main/docs/08-adr/ADR-0016-license-compliance.md)
+  Khi soát license cho ADR-0015, phát hiện ba thành phần trong kiến trúc tham chiếu đang dùng license
+- [ADR-0017 · Nâng Anchor 0.30.1 → 0.32.x và cập nhật toolchain](https://github.com/lexuankhanh1612/MetaPump/blob/main/docs/08-adr/ADR-0017-anchor-version.md)
+  Toàn bộ tài liệu on-chain đang pin Anchor 0.30.1 + Rust 1.79:
+- [ADR-0018 · Mức bảo vệ tài liệu: overlay watermark trước, pixel-burn sau](https://github.com/lexuankhanh1612/MetaPump/blob/main/docs/08-adr/ADR-0018-document-drm-posture.md)
+  Yêu cầu gốc: "chia sẻ white paper như DocSend để bảo vệ khó bị copy hơn".
+- [ADR-0019 — Portal đóng góp mở: tự viết, không fork](https://github.com/lexuankhanh1612/MetaPump/blob/main/docs/08-adr/ADR-0019-portal-khong-fork.md)
+  Người quyết: Project Owner
+- [ADR-0020 — `backlog.md` là nguồn duy nhất; GitHub Issues và portal là bản chiếu](https://github.com/lexuankhanh1612/MetaPump/blob/main/docs/08-adr/ADR-0020-backlog-single-source.md)
+  Người quyết: Project Owner
+- [ADR-0021 — `BuildDiff` dùng Jaccard toàn cục + vế `content_files_added`](https://github.com/lexuankhanh1612/MetaPump/blob/main/docs/08-adr/ADR-0021-builddiff-toan-cuc.md)
+  Trạng thái: Accepted (PO chốt Q1–Q6; Q1+Q2 → yp-1.6/yp-1.7, Q4–Q6 → yp-1.8)
+- [ADR-0022 — Danh mục thể loại đóng, ngưỡng `θ_D7,C` neo top-25%, và chính sách công bố](https://github.com/lexuankhanh1612/MetaPump/blob/main/docs/08-adr/ADR-0022-the-loai-cong-bang.md)
+  Trạng thái: Accepted (PO chốt Q4–Q6, 2026-11-21)
+- [Architecture Decision Records](https://github.com/lexuankhanh1612/MetaPump/blob/main/docs/08-adr/README.md)
+  1. Copy template ở cuối file bất kỳ.

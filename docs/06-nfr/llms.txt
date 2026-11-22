@@ -1,0 +1,11 @@
+# Phi chức năng & bảo mật
+
+> Game9K — Phi chức năng & bảo mật. Mỗi mục link tới tệp Markdown trong repo.
+
+## Trang
+- [NFR Specification & Reference Architecture (P05)](https://github.com/lexuankhanh1612/MetaPump/blob/main/docs/06-nfr/nfr-spec.md)
+  Quyết định kiến trúc đáng chú ý:
+- [Threat Model (STRIDE) — Game9K](https://github.com/lexuankhanh1612/MetaPump/blob/main/docs/06-nfr/threat-model.md)
+  Nguyên tắc quan trọng: read model không phải nguồn sự thật. Nếu read model bị nhiễm, API vẫn phải kiểm tra lại các bất biến (ví dụ: số dư không âm, cl…
+- [Well-Architected Review — Game9K](https://github.com/lexuankhanh1612/MetaPump/blob/main/docs/06-nfr/waf-review.md)
+  Hành động ưu tiên: OE-1 (CDN IaC) và OE-3 (3 alert thiếu) phải xong trước cut production.
