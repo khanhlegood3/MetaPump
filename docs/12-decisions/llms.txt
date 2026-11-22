@@ -9,6 +9,8 @@
   Ngày: 2026-11-21 · Trạng thái: chờ PO quyết · Người đề xuất: AI
 - [Affiliate, StreamMix/GoStream, TikFinity/StreamToEarn, Similarweb — cái gì áp dụng được cho Game9K](https://github.com/lexuankhanh1612/MetaPump/blob/main/docs/12-decisions/2026-11-22-affiliate-streammix-tikfinity-similarweb.md)
   Ngày: 2026-11-22 · Trạng thái: nghiên cứu, chưa chốt · Liên quan: Q13–Q16 (§9)
+- [Bộ P00–P21, phần còn lại: bốn script có thật, một lỗi của tôi, và một bảng P&L mà repo đã bác](https://github.com/lexuankhanh1612/MetaPump/blob/main/docs/12-decisions/2026-11-22-bo-p00-p21-phan-con-lai.md)
+  Ngày: 2026-11-22 · Trạng thái: 🔴 P&L 4 năm + cap table $41M trong bộ này bị repo
 - [Q8 — Doanh thu đến từ đâu · Q9 — Khảo sát 15 dự án · và sửa đặc tả catalog](https://github.com/lexuankhanh1612/MetaPump/blob/main/docs/12-decisions/2026-11-22-catalog-va-doanh-thu.md)
   Liên quan: XWG · ZoroChain + corpus · ADR-0022 · ADR-0023
 - [Chainstack · dev-portal · Mintlify — mô hình nào dùng được cho Game9K](https://github.com/lexuankhanh1612/MetaPump/blob/main/docs/12-decisions/2026-11-22-chainstack-dev-portal-va-mintlify.md)
