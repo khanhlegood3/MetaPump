@@ -61,6 +61,26 @@ không phải *cả hai đều thua*. Tính 0 cho cả hai thì tổng điểm k
 
 > Cột phải là lý do gate tồn tại. Nếu chỉ cần cột trái, sẽ không cần con người ký.
 
+### Trước khi ký: đọc mức độ chắc chắn, không chỉ đọc checklist
+
+```bash
+export GEMINI_API_KEY=...        # Google AI Studio. Không commit.
+node scripts/decide_gate.mjs docs/gates/P05-signoff.md
+```
+
+Script hỏi **Gemini Decisions API** bốn câu đóng trên chính tệp signoff (`co_nguon`,
+`tu_mau_thuan`, `con_no`, `muc_do_san_sang`) và in ra **ba dải**: `dat` / `hoi` / `khong_dat`.
+Chi tiết: [`ADR-0029`](../08-adr/ADR-0029-gemini-decisions-api-cho-gate.md).
+
+| | |
+|---|---|
+| Nó **làm** | Chỉ ra chỗ tài liệu tự mâu thuẫn hoặc thiếu nguồn |
+| Nó **không làm** | Ký hộ. `gateHint()` luôn trả `mayQuyet: false` — có test khoá |
+| Chạy trong CI? | ❌ Gọi API thì tự thoát 2. `--dry-run` **vẫn chạy** (không gọi mạng) |
+| Đã thử với API thật? | ❌ **Chưa** — sandbox không tới được endpoint. Xem ADR-0029 §6.1 |
+
+> `p` không đọc được ⇒ dải `khong_ro`, **không** phải `dat`. Không có số không có nghĩa là đạt.
+
 ### Chữ ký **không** phải số phiếu
 
 `arena-rank` tính **cỡ mẫu hiệu dụng** để một người vote 100 lần không được tính như 100 người

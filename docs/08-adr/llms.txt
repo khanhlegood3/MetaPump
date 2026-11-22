@@ -59,5 +59,7 @@
   Trạng thái: Proposed — chờ PO ký
 - [ADR-0028 — Học cơ chế chấm từ mã nguồn mở của Arena: **hai việc làm ngay, hai việc phải hỏi PO**](https://github.com/lexuankhanh1612/MetaPump/blob/main/docs/08-adr/ADR-0028-hoc-co-che-cham-tu-arena-open-source.md)
   Trạng thái: Proposed — chờ PO ký
+- [ADR-0029 — Dùng Gemini Decisions API cho gate P0x: **một công cụ đọc, không phải người ký**](https://github.com/lexuankhanh1612/MetaPump/blob/main/docs/08-adr/ADR-0029-gemini-decisions-api-cho-gate.md)
+  Trạng thái: Proposed — chờ PO ký
 - [Architecture Decision Records](https://github.com/lexuankhanh1612/MetaPump/blob/main/docs/08-adr/README.md)
   1. Copy template ở cuối file bất kỳ.

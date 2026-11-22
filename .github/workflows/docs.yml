@@ -106,6 +106,27 @@ jobs:
       - name: Starter Kit — game.html không trôi khỏi src/
         run: python3 starter-kit/build.py --check
 
+      # Cầu tới Gemini Decisions API (ADR-0029) — chỉ test phần THUẦN.
+      # Không có bước nào ở đây gọi mạng: `decide()` nhận `fetch` tiêm vào, và CLI
+      # `decide_gate.mjs` tự thoát 2 khi thấy biến CI. Đây là chủ ý, không phải thiếu sót:
+      # cổng chặn merge phải tất định và offline.
+      - name: Decisions API bridge — test phần thuần, 0 lần gọi mạng
+        run: npm run test:lib
+
+      # Reverse-test đã chạy: (1) p không xác định ⇒ mặc định "dat" → đỏ;
+      # (2) mayQuyet:true → đỏ; (3) bỏ kẹp [0,1] → đỏ; (4) 3 dải → 2 dải → đỏ.
+      - name: Decisions CLI — chặn trong CI và chặn tệp không phải signoff
+        run: |
+          set -euo pipefail
+          node scripts/decide_gate.mjs docs/gates/P05-signoff.md --dry-run >/dev/null
+          # Trong CI, GỌI API thật PHẢI bị từ chối (exit 2); --dry-run ở trên thì phải chạy.
+          # Lần đầu tôi đặt khối chặn CI trước --dry-run ⇒ chính bước này đỏ. Xem ADR-0029 §6.6.
+          if node scripts/decide_gate.mjs docs/gates/P05-signoff.md; then
+            echo "❌ CLI đã chạy trong CI — lẽ ra phải từ chối"; exit 1
+          else
+            echo "✅ CLI từ chối chạy trong CI đúng như thiết kế"
+          fi
+
       # Pitch deck từng hứa "hòa vốn Q4 Năm 1", "$72.0M Năm 4" và
       # "176/176 Anchor tests PASS" — cả ba không có nguồn, hai cái sau trái
       # với whitepaper. Script này khoá cả 5 sửa bắt buộc và 5 chuỗi cấm.
