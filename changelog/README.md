@@ -1,13 +1,14 @@
 # Nhật ký thay đổi Giao thức
 
 > **Nhật ký này ghi thay đổi CỦA GIAO THỨC Game9K** — tham số, cổng nghiệm thu, hợp
-> đồng, quy tắc. **Không** ghi thay đổi của từng game. Thay đổi của game do studio
-> viết trong `versions.changelog` (bắt buộc ≥ 40 ký tự, hiển thị cho người chơi).
+> đồng, quy tắc, và số liệu vận hành. **Không** ghi thay đổi của từng game. Thay đổi
+> của game do studio viết trong `versions.changelog` (bắt buộc ≥ 40 ký tự, hiển thị
+> cho người chơi).
 >
-> Hai nhật ký phục vụ hai đối tượng khác nhau. Gộp chúng là sai: một bên là "giao
-> thức đổi luật gì", bên kia là "game này sửa lỗi gì".
+> Bản tiếng Anh: [`changelog/README.en.md`](README.en.md). Hai bản phải khớp — CI kiểm.
 
-**Đối tượng đọc:** nhà đầu tư, studio, ban vận hành, và chính đội phát triển.
+**Đối tượng đọc:** nhà đầu tư, studio, ban vận hành, đội phát triển.
+**Tính chất:** đây là **kênh công bố chính thức** cho nhà đầu tư (PO chốt 2026-11-21).
 
 ---
 
@@ -15,32 +16,75 @@
 
 | Không ghi | Vì sao | Ghi ở đâu thay thế |
 |---|---|---|
-| Doanh thu, volume, số tiền escrow đã trả | Công bố số tài chính theo launch có thể bị đọc là thông tin tác động đầu tư. Cần luật sư xem trước — xem §5 | On-chain, ai muốn tự truy vấn |
 | Thay đổi của game (`Neon Drift 1.5.0`) | Là nhật ký của studio, không phải của giao thức | `versions.changelog` |
-| Số liệu đo lường (`D_7`, VPH, `Δ_k`) | Cần ≥ 50 bản nộp mới công bố được (ADR-0022 Q6) | Chưa có — ghi "chưa có dữ liệu" |
-| Kế hoạch, dự định, lộ trình | Nhật ký là **đã xảy ra**, không phải **sẽ làm** | `docs/07-delivery/roadmap.md` |
+| Dự báo, kế hoạch, lộ trình | Nhật ký là **đã xảy ra**, không phải **sẽ làm** | `docs/07-delivery/roadmap.md` |
+| Số liệu **từng launch** (escrow, doanh thu của một game cụ thể) | Là dữ liệu kinh doanh của studio. Công bố theo từng launch = công bố số của người khác | On-chain, ai muốn tự truy vấn |
+| `D_7`, VPH, `Δ_k` **theo từng game** | Cần ≥ 50 bản nộp, gộp theo thể loại (ADR-0022 §4.4c) | Chưa có — ghi "chưa có dữ liệu" |
 
 ---
 
-## 2. Mỗi mục phải có đủ 4 trường
+## 2. Số liệu được công bố — chỉ **tổng hợp toàn nền tảng**
 
-Không đủ 4 trường thì không phải mục hợp lệ — CI kiểm (xem §4).
+PO chốt: **có** công bố số liệu escrow/doanh thu. Nhưng hình thức quan trọng ngang
+nội dung, nên có ràng buộc cứng:
+
+| Được công bố | Không được công bố |
+|---|---|
+| Tổng escrow đã khoá (toàn nền tảng) | Escrow của **một** launch cụ thể |
+| Tổng đã giải ngân theo cột mốc | Số tiền trả cho **một** studio cụ thể |
+| Số launch đang mở / đã graduate | Doanh thu **một** game |
+| Tổng phí giao thức thu được | Chi tiết từng giao dịch của studio |
+
+**Nguyên tắc: công bố số của mình, không công bố số của người khác.** Cùng nguyên
+tắc đã dùng ở ADR-0022 §4.4c cho `D_7` — bảng B3 (retention từng studio) **không bao
+giờ** công bố.
+
+**Bốn ràng buộc bắt buộc:**
+
+| Ràng buộc | Giá trị | Chặn điều gì |
+|---|---|---|
+| Ẩn danh | ô có **< 3 launch** thì gộp vào "khác" | Một ô 1 launch = công bố số của đúng launch đó |
+| Độ trễ | công bố theo **tháng**, không theo ngày | Số theo ngày + biết lịch release ⇒ suy ra được |
+| Mọi con số phải **đối chiếu on-chain** | kèm `signature` hoặc câu query | "Đã trả 50 SOL" không có chữ ký là lời khai |
+| Không trộn số đo và số ước | ghi rõ `measured` / `derived` | Trộn hai loại là chỗ để sai số lọt vào |
+
+**Mọi số liệu công bố đều phải kèm câu lệnh truy vấn được.** Không có query thì không
+phải số liệu — là tuyên bố tiếp thị.
+
+---
+
+## 3. Quy trình sửa — chặt hơn PR thường
+
+Vì đây là kênh công bố chính thức cho nhà đầu tư, một mục sai không phải lỗi chính tả
+mà là công bố sai. Quy trình:
+
+| Bước | Ai | Không được bỏ qua vì |
+|---|---|---|
+| 1. PR sửa nhật ký | bất kỳ ai | — |
+| 2. Review bởi **người thứ hai** | `maintainer` | Không ai tự duyệt mục của chính mình |
+| 3. Nếu mục chứa **số tiền**: review thêm bởi người **không phải** tác giả con số | người thứ ba | Số tiền do chính người tạo ra số đó duyệt là tự xác nhận |
+| 4. CI xanh: `check_changelog.py` | máy | Đủ 4 trường, ngày giảm dần, số tiền có query |
+| 5. Merge | `maintainer` | — |
+| 6. **Sửa lỗi đã công bố: KHÔNG xoá mục cũ** | — | Xoá là che dấu. Thêm mục `correction` |
+
+**Mục `correction`** là loại bắt buộc khi sửa một mục đã công bố: nó ghi *"mục ngày X
+sai ở chỗ nào, đúng là gì"*, và mục cũ **giữ nguyên**. Nhà đầu tư đọc lại lịch sử phải
+thấy được cả cái sai — nếu chỉ thấy bản đã sửa, đó là công bố sai có chủ ý.
+
+---
+
+## 4. Mỗi mục phải có đủ 4 trường
 
 | Trường | Nghĩa | Ví dụ |
 |---|---|---|
 | **Ngày** | Ngày có hiệu lực, ISO-8601 | `2026-11-21` |
-| **Loại** | `params` · `gate` · `program` · `spec` · `breaking` | `params` |
-| **Bằng chứng** | PR, commit, hoặc chữ ký giao dịch nếu có thay đổi on-chain | `#116`, `sig:5Kx…` |
-| **Ảnh hưởng** | Ai bị ảnh hưởng, và launch đang chạy có bị không | "chưa có bond nào" |
-
-**Quy tắc bằng chứng:** mọi con số trong một mục phải kèm nguồn kiểm được — một PR,
-một tệp trong repo, hoặc một chữ ký on-chain. Không có nguồn thì **không ghi số**.
-Đây là cùng nguyên tắc đã dùng cho `θ_D7,C`: hai ô không có nguồn được đánh dấu
-`source: assumed` thay vì bịa số.
+| **Loại** | `params` · `gate` · `program` · `spec` · `breaking` · `metrics` · `correction` | `params` |
+| **Bằng chứng** | PR, commit, chữ ký giao dịch, hoặc câu query | `#116`, `sig:5Kx…` |
+| **Ảnh hưởng** | Ai bị ảnh hưởng, launch đang chạy có bị không | "chưa có bond nào" |
 
 ---
 
-## 3. Nhật ký
+## 5. Nhật ký
 
 ### 2026-11-21 · `spec` · `yp-1.8` — Chốt Q4–Q6
 
@@ -73,27 +117,29 @@ Thêm §4.4a danh mục `genre_id` (6 nhóm, đóng), §4.4b `θ_D7,C` neo top 2
 | **Ảnh hưởng** | **4 domain separator đổi byte** ⇒ mọi chữ ký theo layout cũ hỏng. Chưa có bond nào |
 
 `METAPUMP_*` → `GAME9K_*`, bump `V1`/`V10` → `V2`/`V20`. Giữ nguyên độ dài nên offset
-không đổi, nhưng `terms_hash` đổi. Đây là thay đổi phá vỡ tương thích — nếu đã có
-launch, phải có kế hoạch migrate.
+không đổi, nhưng `terms_hash` đổi. Nếu đã có launch, phải có kế hoạch migrate.
+
+### 2026-11-21 · `spec` — Nhật ký này thành kênh công bố chính thức
+
+| | |
+|---|---|
+| **Loại** | `spec` |
+| **Bằng chứng** | [#122](https://github.com/lexuankhanh1612/MetaPump/pull/122) · quyết định PO 2026-11-21 |
+| **Ảnh hưởng** | Thêm quy trình review §3, loại `metrics` + `correction`, ràng buộc số liệu §2 |
 
 ---
 
-## 4. Kiểm tự động
+## 6. Còn mở — cần luật sư
 
-`python3 scripts/check_changelog.py` kiểm mỗi mục có đủ 4 trường, ngày theo thứ tự
-giảm dần, và **không có con số tài chính** (SOL, lamports, USD) khi chưa có quyết
-định ở §5. CI chạy bước này.
+PO đã chốt **có** công bố số liệu. Điều đó **không** thay thế ý kiến pháp lý. Ba điểm
+dưới đây vẫn cần luật sư Mỹ xem **trước khi công bố lần đầu**:
 
----
+1. **Công bố escrow/doanh thu theo tháng có bị coi là "projection" hay "guidance" không?**
+   Nếu bị đọc là dự báo tài chính thì có nghĩa vụ riêng.
+2. **Cần disclaimer nào trên mỗi mục số liệu?** (không phải lời khuyên đầu tư, số liệu
+   quá khứ không bảo đảm tương lai)
+3. **Có phải nộp/hiển thị theo Reg CF hoặc luật chứng khoán bang nào không**, nếu
+   Game9K bị xem là người chào bán chứng khoán.
 
-## 5. Chưa quyết — cần PO + luật sư
-
-Ba câu hỏi dưới đây **chưa có câu trả lời trong repo**, và tôi không tự quyết:
-
-1. **Có công bố số liệu escrow/doanh thu theo launch không?** Nếu có, cần luật sư xem
-   trước khi ra mắt (xem ADR-0022 §4 về nguyên tắc công bố số của mình).
-2. **Nhật ký này có phải là kênh công bố chính thức cho nhà đầu tư không?** Nếu có,
-   nó cần quy trình sửa chặt hơn một PR thường.
-3. **Có cần bản dịch tiếng Anh?** Nhà đầu tư Mỹ không đọc tiếng Việt.
-
-Cho tới khi chốt, nhật ký này **chỉ ghi sự kiện giao thức** — không ghi số tiền.
+Cho tới khi có ý kiến pháp lý, nhật ký **có thể** ghi số liệu tổng hợp, nhưng mỗi mục
+số liệu phải có dòng `Chưa qua thẩm định pháp lý` cho tới khi điều đó thay đổi.

@@ -170,3 +170,24 @@ mutability = "multisig"
 value = false          # B3 — không có đường bật, kể cả multisig
 source = "canon"
 mutability = "immutable"
+
+[publish.publish_operating_metrics]
+value = true           # B4 — PO chốt 2026-11-21: CÓ công bố escrow/doanh thu
+# Nhưng CHỈ tổng hợp toàn nền tảng, theo tháng, mỗi số kèm query/chữ ký.
+source = "canon"
+mutability = "multisig"
+
+[publish.operating_metrics_min_launches]
+value = 3              # ô < 3 launch ⇒ gộp "khác" (chống lộ số một launch)
+source = "canon"
+mutability = "multisig"
+
+[publish.operating_metrics_cadence]
+value = "monthly"      # theo ngày + biết lịch release ⇒ suy ra được
+source = "canon"
+mutability = "multisig"
+
+[publish.legal_review_status]
+value = "pending"      # CHƯA qua thẩm định pháp lý — chặn công bố lần đầu
+source = "canon"
+mutability = "multisig"

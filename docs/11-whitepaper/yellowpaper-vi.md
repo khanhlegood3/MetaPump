@@ -717,6 +717,23 @@ B2 chỉ công bố khi thoả **cả hai** điều kiện:
 Trước `n = 50`, YP ghi rõ **"chưa có dữ liệu"** — không suy diễn, không nội suy. Đây là
 lý do câu trả lời cho Q6 là *"có, nhưng theo lịch và có điều kiện"*, không phải *"có ngay"*.
 
+**B4 — số liệu vận hành (escrow, doanh thu): PO chốt CÓ công bố (`yp-1.8`).** Đây là
+bảng khác B2/B3, và hình thức công bố quan trọng ngang nội dung:
+
+| Ràng buộc | Giá trị | Chặn điều gì |
+|---|---|---|
+| Chỉ **tổng hợp toàn nền tảng** | — | Công bố escrow của một launch = công bố số của studio |
+| Ẩn danh ô | `< 3 launch` ⇒ gộp "khác" | Ô 1 launch = lộ đúng launch đó |
+| Độ trễ | theo **tháng**, không theo ngày | Số theo ngày + lịch release ⇒ suy ra được |
+| Đối chiếu on-chain | mỗi số kèm `signature` hoặc câu query | Số không verify được là lời khai |
+
+Kênh công bố: [`changelog/`](../../changelog/) — có bản tiếng Việt và tiếng Anh, CI kiểm
+hai bản khớp nhau và **chặn số tiền không kèm bằng chứng**.
+
+> **Chưa qua thẩm định pháp lý.** PO đã quyết *có* công bố, nhưng ba điểm vẫn cần luật
+> sư Mỹ xem trước lần công bố đầu tiên (xem `changelog/` §6). Quyết định công bố **không**
+> thay thế ý kiến pháp lý.
+
 > **Điều này không chặn gì.** `percentile_C` vẫn chạy được với `n < 50` — nó tính phân vị
 > **bên trong nền tảng** cho mục đích xét cổng. Chỉ **việc công bố** mới cần `n ≥ 50`.
 > Xét cổng và công bố là hai việc khác nhau.
@@ -1051,6 +1068,10 @@ lệch là đỏ. Trường `source` là chỗ nói thẳng **con số nào chư
 | `percentile_min_samples` | `200` | dưới ngưỡng ⇒ `percentile_basis = global` `[1.8]` | `params.toml` |
 | `publish_min_submissions` | `50` | dưới ngưỡng ⇒ "chưa có dữ liệu" `[1.8]` | `check_governance.py` |
 | `publish_min_per_cell` | `5` | ô < 5 game ⇒ gộp hoặc bỏ `[1.8]` | `check_governance.py` |
+| `publish_operating_metrics` | `true` | **PO chốt `[1.8]`**: có công bố escrow/doanh thu | `check_changelog.py` |
+| `operating_metrics_min_launches` | `3` | ô < 3 launch ⇒ gộp "khác" `[1.8]` | `params.toml` |
+| `operating_metrics_cadence` | `monthly` | không theo ngày `[1.8]` | `params.toml` |
+| `legal_review_status` | `pending` | chặn công bố lần đầu tới khi luật sư xem `[1.8]` | `check_changelog.py` |
 | `cdc_chunk_bytes` | 4096 (4 KiB, FastCDC/Rabin) | — | — |
 | `n_sess_min` (`M2`) | 500 | — | `check_governance.py` |
 | `n_duel_min` | 50 | — | `check_governance.py` |

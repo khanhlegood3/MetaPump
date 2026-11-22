@@ -120,6 +120,17 @@ def main() -> int:
     need(val("publish.min_per_cell") == 5, "publish_min_per_cell = 5")
     need("`publish_min_per_cell` | `5`" in s12, "§12 ghi publish_min_per_cell = 5")
 
+    # [1.8] B4 — số liệu vận hành. PO chốt CÓ, nhưng chỉ tổng hợp + theo tháng.
+    need(val("publish.publish_operating_metrics") is True,
+         "publish_operating_metrics = true (PO chốt)")
+    need("`publish_operating_metrics`" in s12, "§12 có `publish_operating_metrics`")
+    need(val("publish.operating_metrics_min_launches") == 3,
+         "operating_metrics_min_launches = 3 (chống lộ số một launch)")
+    need(val("publish.operating_metrics_cadence") == "monthly",
+         "operating_metrics_cadence = monthly")
+    need(val("publish.legal_review_status") == "pending",
+         "legal_review_status = pending (chặn công bố lần đầu)")
+
     # --- 3. Danh mục thể loại khớp §4.4a -----------------------------------
     genres = cfg.get("genres", {})
     order = genres.get("order", [])

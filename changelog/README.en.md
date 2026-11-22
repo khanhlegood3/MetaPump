@@ -1,0 +1,145 @@
+# Protocol Changelog
+
+> **This log records changes to the Game9K PROTOCOL** — parameters, acceptance gates,
+> contracts, rules, and operating metrics. It does **not** record changes to individual
+> games. Game changes are written by the studio in `versions.changelog` (required,
+> ≥ 40 characters, shown to players).
+>
+> Vietnamese version: [`changelog/README.md`](README.md). The two must match — CI checks.
+
+**Audience:** investors, studios, operations, engineering.
+**Status:** this is the **official disclosure channel** for investors (PO decision, 2026-11-21).
+
+---
+
+## 1. What this log does NOT contain (read first)
+
+| Not recorded | Why | Where instead |
+|---|---|---|
+| Game changes (`Neon Drift 1.5.0`) | That is the studio's log, not the protocol's | `versions.changelog` |
+| Forecasts, plans, roadmaps | A log records **what happened**, not **what will** | `docs/07-delivery/roadmap.md` |
+| **Per-launch** figures (a specific game's escrow, revenue) | That is the studio's business data. Per-launch disclosure discloses someone else's numbers | On-chain, queryable by anyone |
+| `D_7`, VPH, `Δ_k` **per game** | Requires ≥ 50 submissions, grouped by genre (ADR-0022 §4.4c) | Not yet — stated as "no data yet" |
+
+---
+
+## 2. Metrics disclosed — **platform-wide aggregates only**
+
+PO decision: **yes**, escrow/revenue figures are disclosed. But the form matters as
+much as the content, so hard constraints apply:
+
+| Disclosed | Not disclosed |
+|---|---|
+| Total escrow locked (platform-wide) | Escrow of **one** specific launch |
+| Total disbursed against milestones | Amount paid to **one** specific studio |
+| Number of open / graduated launches | Revenue of **one** game |
+| Total protocol fees collected | Individual studio transactions |
+
+**Principle: disclose our own numbers, never someone else's.** Same principle used in
+ADR-0022 §4.4c for `D_7` — table B3 (per-studio retention) is **never** disclosed.
+
+**Four mandatory constraints:**
+
+| Constraint | Value | Prevents |
+|---|---|---|
+| Anonymity | cells with **< 3 launches** merge into "other" | A 1-launch cell discloses that launch |
+| Lag | disclosed **monthly**, not daily | Daily figures + known release dates ⇒ inference |
+| Every number **reconcilable on-chain** | with a `signature` or a query | "Paid 50 SOL" without a signature is a claim, not evidence |
+| Never mix measured and estimated | label `measured` / `derived` | Mixing is how error slips in |
+
+**Every disclosed figure must come with a runnable query.** Without a query it is not a
+figure — it is marketing copy.
+
+---
+
+## 3. Amendment process — stricter than a normal PR
+
+Because this is the official investor disclosure channel, a wrong entry is not a typo —
+it is a misstatement. Process:
+
+| Step | Who | Why it cannot be skipped |
+|---|---|---|
+| 1. PR amending the log | anyone | — |
+| 2. Review by a **second person** | `maintainer` | No one approves their own entry |
+| 3. If the entry has a **monetary figure**: additional review by someone who is **not** the author of the number | third person | Self-approving your own number is self-attestation |
+| 4. CI green: `check_changelog.py` | machine | 4 fields, descending dates, monetary figures have a query |
+| 5. Merge | `maintainer` | — |
+| 6. **Correcting a published entry: never delete the old one** | — | Deletion is concealment. Add a `correction` entry |
+
+**A `correction` entry** is mandatory when amending an already-published entry: it states
+*"the entry dated X was wrong in this way, the correct value is Y"*, and the old entry
+**stays**. An investor reading the history must be able to see the error itself — if they
+only see the corrected version, that is deliberate misstatement.
+
+---
+
+## 4. Every entry has four mandatory fields
+
+| Field | Meaning | Example |
+|---|---|---|
+| **Date** | Effective date, ISO-8601 | `2026-11-21` |
+| **Type** | `params` · `gate` · `program` · `spec` · `breaking` · `metrics` · `correction` | `params` |
+| **Evidence** | PR, commit, transaction signature, or query | `#116`, `sig:5Kx…` |
+| **Impact** | Who is affected; are running launches affected | "no bonds exist yet" |
+
+---
+
+## 5. Log
+
+### 2026-11-21 · `spec` · `yp-1.8` — Q4–Q6 resolved
+
+| | |
+|---|---|
+| **Type** | `spec` |
+| **Evidence** | [#117](https://github.com/lexuankhanh1612/MetaPump/pull/117) |
+| **Impact** | Adds 6-genre category; `M3`/`M4` become runnable. No launches exist yet |
+
+Adds §4.4a `genre_id` category (6 closed groups), §4.4b `θ_D7,C` anchored to the genre's
+top 25%, §4.4c disclosure policy. Fixes `GATE_TABLE` still carrying `δ_k ≥ 800 bps` after `yp-1.7`.
+
+### 2026-11-21 · `params` · `yp-1.7` — `BuildDiff` moved to an absolute measure
+
+| | |
+|---|---|
+| **Type** | `params` |
+| **Evidence** | [#116](https://github.com/lexuankhanh1612/MetaPump/pull/116) · `scripts/build_diff_granularity.mjs` |
+| **Impact** | Milestone-unlock threshold changes. Large games no longer penalised |
+
+`δ_k` (ratio) → `Δ_k = |S_k Δ S_{k−1}|` (chunk count), `θ_diff = 800 bps` → `θ_abs = 8` chunks.
+Measured on 4 real games, 70 KB – 4.8 MB: adding 50 KB yields exactly 8 chunks in all four.
+
+### 2026-11-21 · `breaking` — Rename `MetaPump` → `Game9K`
+
+| | |
+|---|---|
+| **Type** | `breaking` |
+| **Evidence** | [#119](https://github.com/lexuankhanh1612/MetaPump/pull/119) |
+| **Impact** | **4 domain separators change bytes** ⇒ every signature under the old layout breaks. No bonds exist yet |
+
+`METAPUMP_*` → `GAME9K_*`, `V1`/`V10` → `V2`/`V20`. Lengths preserved so offsets are
+unchanged, but `terms_hash` changes. If launches had existed, a migration plan would be required.
+
+### 2026-11-21 · `spec` — This log becomes the official disclosure channel
+
+| | |
+|---|---|
+| **Type** | `spec` |
+| **Evidence** | [#122](https://github.com/lexuankhanh1612/MetaPump/pull/122) · PO decision 2026-11-21 |
+| **Impact** | Adds the §3 review process, `metrics` + `correction` types, §2 metric constraints |
+
+---
+
+## 6. Still open — requires counsel
+
+PO has decided **yes** on disclosing figures. That does **not** replace legal review.
+Three points still need US counsel **before the first disclosure**:
+
+1. **Does monthly escrow/revenue disclosure count as a "projection" or "guidance"?**
+   If read as a financial forecast, separate obligations attach.
+2. **What disclaimer must accompany each metric entry?** (not investment advice; past
+   figures do not guarantee future results)
+3. **Filing/display obligations under Reg CF or state securities law**, if Game9K is
+   deemed to be offering securities.
+
+Until counsel opines, the log **may** carry aggregate figures, but each metric entry must
+carry the line `Not yet legally reviewed` until that changes.
