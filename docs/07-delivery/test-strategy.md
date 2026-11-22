@@ -42,7 +42,7 @@
 | trust.feature | TRUST-01..08 | integration | `it('[TRUST-04] hash chain intact')` |
 | ops.feature | OPS-01..06 | integration + CI job | `it('[OPS-06] docs drift fails build')` |
 
-**CI check:** mỗi scenario ID phải xuất hiện trong ít nhất 1 tên test. Script `scripts/check_bdd_coverage.py` fail nếu thiếu.
+**CI check:** mỗi scenario ID phải xuất hiện trong ít nhất 1 tên test. Script `scripts/check_bdd.py` fail nếu thiếu.
 
 ---
 
@@ -156,7 +156,7 @@ Job `nightly-integrity` chạy 4 câu SQL trong [`erd.md` §7](../04-data/erd.md
 | Money-module coverage | ≥ 90% | Jest/cargo |
 | Branch coverage | ≥ 70% | |
 | Mutation score (money) | ≥ 60% | Stryker (optional, S11) |
-| BDD scenario có test | 100% | `check_bdd_coverage.py` |
+| BDD scenario có test | 100% | `check_bdd.py` |
 | Error code có test | 100% | grep + annotation |
 | Flaky test rate | < 2% | Lịch sử CI |
 | Thời gian CI (PR) | < 12 phút | |

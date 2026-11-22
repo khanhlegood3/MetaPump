@@ -22,6 +22,10 @@ Phân phối game như Poki, đánh giá theo *từng phiên bản* như arena.i
 
 ---
 
+> **Trước khi sửa bất kỳ con số nào, đọc [`AGENTS.md`](AGENTS.md)** — ba luật cứng (số liệu có
+> nguồn, không sửa PDF tay, khai báo khoảng trống) và luật thứ tư *grep trước khi khẳng định*,
+> thêm sau tám lần vi phạm định danh.
+
 ## 2. Bản đồ tài liệu (AI-Agile Framework · P01 → P06)
 
 Tài liệu là **living docs**: mỗi gate là một PR, mỗi quyết định là một ADR. AI sinh artifact, con người ký gate.
@@ -141,11 +145,12 @@ python3 sim/differential_curve_test.py     # 1.000 kịch bản: không arbitrag
 for s in scripts/check_*.py; do python3 "$s" || break; done
 ```
 
-Chín fitness function — mỗi cái mã hoá một luật, không phải "nice to have":
+Mỗi fitness function mã hoá một luật, không phải "nice to have":
 
 | Check | Bắt được lỗi gì |
 |---|---|
 | [`check_links.py`](scripts/check_links.py) | Link nội bộ trỏ file không tồn tại |
+| [`check_doc_refs.py`](scripts/check_doc_refs.py) | **Định danh được dẫn nhưng không tồn tại** — `ADR-NNNN`, `REQ-*`, `NFR-*`, đường dẫn `docs/`+`scripts/`, mục `llms.txt`, tài liệu mồ côi. `check_links.py` chỉ kiểm link Markdown có đích là tệp, nên bỏ sót `FR-POP-01`, `d̄_act`, `docs/17`, `§54` |
 | [`check_anchors.py`](scripts/check_anchors.py) | Link đúng file nhưng `#mục` không tồn tại |
 | [`check_bdd.py`](scripts/check_bdd.py) | 79 kịch bản BDD không có ID / ID trùng / không được truy vết |
 | [`check_req_mapping.py`](scripts/check_req_mapping.py) | REQ trong PRD không map sang story nào (yêu cầu mồ côi) |

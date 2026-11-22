@@ -141,7 +141,7 @@ Doc `20` không chỉ khớp — nó **đi xa hơn** tôi ở một điểm:
 | Greenfield cho state/UGC | ✅ từ chối | ✅ + lý do thứ ba: **lộ `input_entropy`** |
 
 > Câu *"'buộc token native' là nhược điểm chí tử ⇒ Solana cũng thế ⇒ lý do đó vô hiệu"* là
-> **lập luận tốt hơn** của tôi. Đáng lấy vào ADR-0026 nếu mở lại chủ đề.
+> **lập luận tốt hơn** của tôi. Đáng lấy vào một ADR mới nếu mở lại chủ đề (chưa có số ADR).
 
 ---
 

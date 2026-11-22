@@ -88,10 +88,10 @@ jobs:
         run: npx --yes @redocly/cli lint --format=json docs/03-api/openapi.yaml
         # + oasdiff so với main
       - name: Contract traceability
-        run: python3 scripts/check_screen_api_matrix.py
+        run: python3 scripts/check_traceability.py
 ```
 
-`check_screen_api_matrix.py` fail nếu:
+`check_traceability.py` fail nếu:
 - Một screen trong `screen-specs.md` không có endpoint tương ứng trong bảng traceability.
 - Một `operationId` trong OpenAPI không được nhắc ở bất kỳ doc nào.
 
