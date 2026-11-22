@@ -13,6 +13,8 @@
   Liên quan: XWG · ZoroChain + corpus · ADR-0022 · ADR-0023
 - [Chainstack · dev-portal · Mintlify — mô hình nào dùng được cho Game9K](https://github.com/lexuankhanh1612/MetaPump/blob/main/docs/12-decisions/2026-11-22-chainstack-dev-portal-va-mintlify.md)
   Nguồn: github.com/lexuankhanh1612/dev-portal (fork Chainstack docs) · github.com/lexuankhanh1612/Game9Kmintlify · chainstack.com
+- [Đọc lại: 9K Labs, reskin, con số doanh thu, và hai lỗi định danh tài liệu](https://github.com/lexuankhanh1612/MetaPump/blob/main/docs/12-decisions/2026-11-22-doc-lai-bay-luat-va-danh-tinh.md)
+  Ngày: 2026-11-22 · Trạng thái: 4 khẳng định đúng, 3 chỗ cần sửa (2 trong số đó là của tôi)
 - [Đối thủ sản phẩm lợi suất Basis — và khả năng hợp tác](https://github.com/lexuankhanh1612/MetaPump/blob/main/docs/12-decisions/2026-11-22-doi-thu-loi-suat-va-hop-tac.md)
   Bối cảnh: PO hỏi "các đối thủ nào làm sản phẩm lợi suất Basis, và họ có hợp tác được với tôi không?"
 - [Đua vịt / đua xe / đua ngựa trên TikTok Live làm mồi kéo traffic — đánh giá kế hoạch](https://github.com/lexuankhanh1612/MetaPump/blob/main/docs/12-decisions/2026-11-22-dua-vit-tiktok-va-phan-loai-game.md)
