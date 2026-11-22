@@ -49,5 +49,7 @@
   Trạng thái: Accepted (PO chốt Q4–Q6, 2026-11-21)
 - [ADR-0023 — Chính sách tuyên bố "đầu tiên": phân loại, điều kiện, và cưỡng chế bằng CI](https://github.com/lexuankhanh1612/MetaPump/blob/main/docs/08-adr/ADR-0023-chinh-sach-tuyen-bo-dau-tien.md)
   Trạng thái: Proposed — chờ PO ký
+- [ADR-0024 — Sản phẩm lợi suất là dòng riêng, tách hẳn khỏi launchpad](https://github.com/lexuankhanh1612/MetaPump/blob/main/docs/08-adr/ADR-0024-san-pham-loi-suat-tach-roi.md)
+  Trạng thái: Proposed — chờ PO ký
 - [Architecture Decision Records](https://github.com/lexuankhanh1612/MetaPump/blob/main/docs/08-adr/README.md)
   1. Copy template ở cuối file bất kỳ.
