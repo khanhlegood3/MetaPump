@@ -12,7 +12,7 @@
 - [Runbook vận hành — Game9K](https://github.com/lexuankhanh1612/MetaPump/blob/main/docs/07-delivery/runbook.md)
   Triệu chứng: http_5xx_ratio > 2% trong 5 phút.
 - [Test Strategy (P04/P05)](https://github.com/lexuankhanh1612/MetaPump/blob/main/docs/07-delivery/test-strategy.md)
-  CI check: mỗi scenario ID phải xuất hiện trong ít nhất 1 tên test. Script scripts/check_bdd_coverage.py fail nếu thiếu.
+  CI check: mỗi scenario ID phải xuất hiện trong ít nhất 1 tên test. Script scripts/check_bdd.py fail nếu thiếu.
 
 ## drills
 - [Drills — bằng chứng luyện tập sự cố](https://github.com/lexuankhanh1612/MetaPump/blob/main/docs/07-delivery/drills/README.md)

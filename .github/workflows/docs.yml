@@ -88,6 +88,11 @@ jobs:
 
       - name: ADR referenced from elsewhere
         run: python3 scripts/check_adr_refs.py
+      # Mọi định danh ĐƯỢC DẪN phải TỒN TẠI: ADR-NNNN, REQ-*, NFR-*, đường dẫn docs/,
+      # mục llms.txt, và tài liệu mồ côi. check_links.py chỉ kiểm [x](y) — không bắt được
+      # FR-POP-01, d̄_act, docs/17, §54 hay ADR-0026 (đã xảy ra 8 lần trong dự án).
+      - name: Doc reference integrity
+        run: python3 scripts/check_doc_refs.py
 
       # Pitch deck từng hứa "hòa vốn Q4 Năm 1", "$72.0M Năm 4" và
       # "176/176 Anchor tests PASS" — cả ba không có nguồn, hai cái sau trái

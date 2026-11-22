@@ -187,12 +187,15 @@ def build() -> tuple[dict[str, str], int]:
         "\n> Portal game + launchpad phiên bản trên Solana. Đơn vị khan hiếm không phải "
         "\"game\" mà là **phiên bản game**: mỗi version có curve riêng, escrow mở khoá "
         "theo cột mốc, và chỉ lên tier khi có bằng chứng chơi thật.\n",
-        "\n> **Cách đọc — theo MỤC ĐÍCH, không theo số thư mục.** Bốn nhóm, đọc theo thứ tự:",
-        "\n> (1) **Bắt đầu đọc** — định nghĩa đơn vị tài sản và nguyên lý; (2) **Hiểu sản phẩm**",
-        "\n> — yêu cầu, UX, mô hình kinh doanh; (3) **Hiểu kỹ thuật** — API, dữ liệu, hợp đồng,",
-        "\n> NFR, tokenomics; (4) **Quá trình & quyết định** — ADR, whitepaper, giao hàng.",
+        "\n> **Cách đọc — theo MỤC ĐÍCH, không theo số thư mục.** Năm nhóm, đọc theo thứ tự:",
+        "\n> (0) **Quy ước cho tác nhân** — luật cứng trước khi sửa số; (1) **Bắt đầu đọc** —",
+        "\n> định nghĩa đơn vị tài sản và nguyên lý; (2) **Hiểu sản phẩm** — yêu cầu, UX, mô hình",
+        "\n> kinh doanh; (3) **Hiểu kỹ thuật** — API, dữ liệu, hợp đồng, NFR, tokenomics;",
+        "\n> (4) **Quá trình & quyết định** — ADR, whitepaper, giao hàng.",
         "\n> Nếu chỉ đọc một phần: đọc **(1)** trước — nó giải thích vì sao đơn vị tài sản là",
         "\n> *phiên bản* chứ không phải *tựa game*.\n",
+        "\n## Quy ước cho tác nhân\n",
+        "- [AGENTS.md](AGENTS.md) — luật cứng trước khi sửa bất kỳ con số nào\n",
         "\n## Bắt đầu đọc\n",
     ]
     for _, rel, label in START:
@@ -217,6 +220,8 @@ def build() -> tuple[dict[str, str], int]:
     for key, _, label in SECTIONS:
         if key in PROCESS and key in section_index:
             root.append(f"- [{label}](/{section_index[key]})\n")
+    # Tài liệu giải thích chính bộ chỉ mục này — nếu không dẫn, check_doc_refs.py báo mồ côi.
+    root.append("- [Cách bộ chỉ mục này được thiết kế](/docs/13-llms-txt.md)\n")
 
     files["llms.txt"] = "".join(root)
     return files, total
