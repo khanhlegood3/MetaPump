@@ -27,6 +27,8 @@
   Ngày: 2026-11-22 · Trạng thái: 3/4 đúng, 1 sai theo hướng nguy hiểm hơn · Liên quan: Q24–Q26
 - [KOL kéo user vào portal — và "game mồi" nên là game nào](https://github.com/lexuankhanh1612/MetaPump/blob/main/docs/12-decisions/2026-11-22-kol-va-game-moi.md)
   Ngày: 2026-11-22 · Trạng thái: nghiên cứu, chưa chốt · Liên quan: Q17–Q19 (§6)
+- [llms.txt của bộ P00–P21: 34/38 dẫn chiếu không tồn tại — và tôi phải sửa một kết luận](https://github.com/lexuankhanh1612/MetaPump/blob/main/docs/12-decisions/2026-11-22-llms-txt-bo-p00-p21-kiem-chung.md)
+  Ngày: 2026-11-22 · Trạng thái: bộ này là phiên bản tiền nhiệm của repo hiện tại,
 - [Nghiên cứu X World Games (xwg.games) — áp dụng gì vào Game9K](https://github.com/lexuankhanh1612/MetaPump/blob/main/docs/12-decisions/2026-11-22-nghien-cuu-xwg-games.md)
   Nguồn: xwg.games · xwg.games/games · dữ liệu thị trường công khai
 - [ProximaX: ví, đa chữ ký, lưu trữ — đối chiếu với quyết định đã chốt của Game9K](https://github.com/lexuankhanh1612/MetaPump/blob/main/docs/12-decisions/2026-11-22-proximax-vi-va-luu-tru.md)
