@@ -11,3 +11,5 @@
   Bối cảnh: PO hỏi "các đối thủ nào làm sản phẩm lợi suất Basis, và họ có hợp tác được với tôi không?"
 - [Nghiên cứu X World Games (xwg.games) — áp dụng gì vào Game9K](https://github.com/lexuankhanh1612/MetaPump/blob/main/docs/12-decisions/2026-11-22-nghien-cuu-xwg-games.md)
   Nguồn: xwg.games · xwg.games/games · dữ liệu thị trường công khai
+- [ZoroChain · X World Games · và câu hỏi "chờ corpus trước?"](https://github.com/lexuankhanh1612/MetaPump/blob/main/docs/12-decisions/2026-11-22-zorochain-xwg-va-corpus.md)
+  Nguồn: ZoroChain_WhitePaper_EN.pdf (35 trang) · X World Games White Paper {v2.0.0}.pdf (56 trang) · corpus trong repo

@@ -168,7 +168,7 @@ máy đọc được. Không cần cầu kỳ.
 
 | # | Việc | Chặn cái gì | Ưu tiên |
 |---|---|---|---|
-| **P1** | Thêm trục `stage` (developing/beta/released) và neo `θ_D7` theo `(genre, stage)` | Cổng hiện thưởng cho game đã phát hành, phạt game beta — ngược mục đích | **Cao** — nhưng xem chi phí mẫu số |
+| **P1** | Thêm trục `stage` (developing/beta/released) và neo `θ_D7` theo `(genre, stage)` | Cổng hiện thưởng cho game đã phát hành, phạt game beta — ngược mục đích | ⚠️ **ĐÃ HOÃN** — xem [kiểm corpus](2026-11-22-zorochain-xwg-va-corpus.md) §1. Corpus không có `D_7`, nên cả 6 ô hiện tại vẫn chưa có dữ liệu thật. Thêm trục = nhân **giả định** lên 3 lần, không phải nhân tri thức |
 | **P2** | Ghi XWG vào whitepaper như **phản chứng của việc gộp** | Đây là bằng chứng `PROVEN` mạnh nhất ta có cho KVU | Cao |
 | **P3** | Không thêm chỉ số "số game" vào báo cáo công khai | Tránh trôi sang mô hình thư mục | Trung bình |
 | **P4** | Xem xét dùng quest3.xyz (hoặc tương đương) thay vì tự xây quest | Tiết kiệm, tách khỏi lõi | Thấp |
