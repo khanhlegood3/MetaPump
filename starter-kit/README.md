@@ -1,0 +1,122 @@
+# Game9K Starter Kit — game mẫu đầu tiên
+
+Game đua khủng long 4 làn cho **TikTok Live và YouTube Live**, dùng làm mẫu tham chiếu cho
+Starter Kit. Tất định theo seed, không realtime, không phụ thuộc nền tảng live.
+
+> **Đây là bản mẫu, không phải sản phẩm.** Chưa có người dùng thật. Chưa nối vào cổng Game9K.
+
+---
+
+## Chạy thử (không cần build, không cần cài gì)
+
+```bash
+python3 -m http.server 4180 -d starter-kit
+# mở http://localhost:4180/game.html
+```
+
+Hoặc mở thẳng `game.html` bằng trình duyệt, hoặc kéo vào OBS làm Browser Source.
+Toàn bộ nằm trong **một tệp, 0 request ngoài**.
+
+| | |
+|---|---|
+| Kích thước thô | **18.775 B** |
+| Kích thước gzip | **7.417 B** |
+
+---
+
+## Chạy test
+
+```bash
+node --test "starter-kit/test/*.test.mjs"
+```
+
+Hiện tại: **27 test, 27 pass** (14 cho lõi mô phỏng, 13 cho bridge).
+
+---
+
+## Bốn quyết định thiết kế, và vì sao
+
+### 1. Tất định — không realtime
+
+`simulate(seed)` là **hàm thuần**: cùng seed ⇒ cùng kết quả, trên mọi máy, mọi lúc. Không
+`Date.now()`, không `Math.random()`, không `performance.now()`.
+
+Lý do không phải kỹ thuật mà là **pháp lý**: multiplayer realtime đẩy game từ G2 sang **G1** theo
+NĐ 147/2024 ([`dua-vit-tiktok-va-phan-loai-game.md`](../docs/12-decisions/2026-11-22-dua-vit-tiktok-va-phan-loai-game.md)).
+Đua tất định giữ nguyên kịch tính mà không cần đồng bộ, nên **không vào G1**.
+
+Hệ quả phụ có giá trị: người xem **tự kiểm được**. Nhấn `D` trong game, hoặc gọi
+`window.Game9K.verify()` — nó chạy lại từ seed và in bảng kết quả.
+
+### 2. Bridge trung lập — hai adapter, một hợp đồng
+
+Game **không** đọc sự kiện của nền tảng nào. Nó chỉ đọc `NormalizedEvent`
+([`src/bridge/types.mjs`](src/bridge/types.mjs)). Thêm nền tảng = thêm adapter, **không sửa game**.
+
+| Nền tảng | Nguồn | Chính thức? |
+|---|---|---|
+| TikTok | thư viện cộng đồng | ❌ có thể hỏng bất kỳ lúc nào |
+| YouTube | Live Chat API | ✅ nhưng cần OAuth + quota |
+| `sim` | nút bắn quà trong game | — (để thử) |
+
+### 3. Chỉ học ý tưởng, không copy code
+
+Mười repo tham khảo có **ba loại license khác nhau**, và hai loại trong đó **không dùng được**:
+
+| Repo | License | Dùng được? |
+|---|---|---|
+| `jakesgordon/javascript-racer` · `qafaraz/Horse-Race` · `belumokasl-hub/juego-huevo-ancestral-*` | MIT | ✅ |
+| `zerodytrash/TikTok-Live-Connector` (và fork `khanhlx6`) | **AGPL-3.0** | ❌ |
+| `vamnguyen/tiktok-live-games` · `livecade/marble-race-*` · `khanhlx6/TikTok-Chat-Reader` | **không có LICENSE** | ❌ |
+
+`ADR-0016` đã kết luận AGPL lây nhiễm với phần mềm phục vụ qua network. Một SDK phát hành cho
+studio **không thể** chứa hoặc phụ thuộc AGPL. Và "không có LICENSE" theo luật là **giữ toàn bộ
+quyền**, không phải dùng tự do.
+
+⇒ Không có dòng code nào được copy. Adapter TikTok nhận sự kiện qua một cổng do host tự nối —
+host muốn dùng thư viện AGPL thì đó là quyết định của host, ở **tiến trình riêng**, ngoài gói này.
+
+### 4. Quảng cáo hiển thị trạng thái, không im lặng
+
+Theo tài liệu Google H5 Games Ads, nếu tên miền chưa được duyệt riêng cho chương trình
+**H5 Games Ads Beta**, môi trường thật trả `breakStatus=other` — tức **doanh thu bằng 0 mà không
+có lỗi rõ ràng**.
+
+Bản mẫu vì thế **hiển thị** trạng thái ads ở góc trên (`ads: no-sdk`, `ads: viewed`, …) thay vì
+giả vờ hoạt động. Và `adBreakDone()` luôn chạy — có chốt an toàn 4 giây nếu SDK không gọi.
+
+---
+
+## Cấu trúc
+
+```
+starter-kit/
+├── game.html                  # bản mẫu chạy được, một tệp, 0 request ngoài
+├── src/
+│   ├── engine/rng.mjs         # mulberry32, tất định
+│   ├── engine/race.mjs        # simulate() — lõi, hàm thuần
+│   ├── bridge/types.mjs       # NormalizedEvent + giới hạn cứng
+│   └── bridge/adapters.mjs    # TikTok + YouTube + sim
+├── test/
+│   ├── race.test.mjs          # 14 bất biến của lõi
+│   └── bridge.test.mjs        # 13 bất biến của ranh giới tin cậy
+└── docs/
+    ├── 00-kien-truc.md        # vì sao tách, và chỗ nào cố ý trùng lặp
+    └── 01-tich-hop.md         # nối vào cổng Game9K, và nối TikTok/YouTube thật
+```
+
+---
+
+## Điều **không** có trong bản mẫu này
+
+| Không có | Vì sao |
+|---|---|
+| Kết nối TikTok thật | Cần thư viện AGPL hoặc tự viết client — xem [`docs/01-tich-hop.md`](docs/01-tich-hop.md) |
+| Kết nối YouTube thật | Cần OAuth + quota; adapter đã sẵn, host tự nối |
+| Ghi điểm lên server | Bản mẫu **chưa** gọi Game9K. Khi nối, nó là **G2**, không phải G4 |
+| Xác thực người chơi | Không có trong bản mẫu. Nối vào cổng thì phải theo luật VN |
+| Vật lý, va chạm, nhiều màn | Bản mẫu là một đường đua phẳng. Đây là mẫu **kiến trúc**, không phải game thương mại |
+
+> ⚠️ **Bản mẫu có quà tặng nhưng chưa có cơ chế quà → tiền.** Nếu một ngày nối quà TikTok thành
+> giá trị quy đổi được, đó là **hoạt động kinh doanh có điều kiện** ở Việt Nam —
+> [`docs/01-tich-hop.md`](docs/01-tich-hop.md) §4 nêu rõ.

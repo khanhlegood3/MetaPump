@@ -2,13 +2,18 @@
   "name": "game9k",
   "private": true,
   "type": "module",
-  "engines": { "node": ">=22.5" },
+  "engines": {
+    "node": ">=22.5"
+  },
   "scripts": {
     "test": "node --test \"portal/test/*.test.mjs\"",
     "start": "node portal/server.mjs",
-    "start:pg": "PORTAL_DB=:memory: node portal/server.mjs"
+    "start:pg": "PORTAL_DB=:memory: node portal/server.mjs",
+    "test:kit": "node --test \"starter-kit/test/*.test.mjs\""
   },
-  "dependencies": { "pg": "^8.13.1" },
+  "dependencies": {
+    "pg": "^8.13.1"
+  },
   "devDependencies": {
     "@electric-sql/pglite": "^0.2.17",
     "jsdom": "^25.0.1"

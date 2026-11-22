@@ -1,0 +1,444 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Game9K Starter Kit — Đua khủng long (mẫu)</title>
+<style>
+  /* Toàn bộ CSS nội tuyến: 0 request ngoài. Yêu cầu của R2/nén và của môi trường
+     in-app browser, nơi request ngoài dễ bị chặn hoặc làm chậm khởi động. */
+  *{box-sizing:border-box;margin:0;padding:0}
+  :root{
+    --bg:#0d1117; --panel:#161b22; --line:#30363d; --fg:#e6edf3; --dim:#8b949e;
+    --accent:#58a6ff; --ok:#3fb950; --warn:#d29922;
+  }
+  html,body{height:100%}
+  body{
+    background:var(--bg); color:var(--fg); overflow:hidden;
+    font:14px/1.45 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    -webkit-font-smoothing:antialiased;
+    display:flex; flex-direction:column;
+  }
+  header{
+    display:flex; align-items:center; gap:10px; flex-wrap:wrap;
+    padding:8px 12px; border-bottom:1px solid var(--line); background:var(--panel);
+    font-size:12px;
+  }
+  header .brand{font-weight:700; letter-spacing:.02em}
+  header .brand span{color:var(--accent)}
+  header .spacer{flex:1}
+  .pill{
+    border:1px solid var(--line); border-radius:999px; padding:2px 9px;
+    color:var(--dim); white-space:nowrap;
+  }
+  .pill b{color:var(--fg); font-weight:600}
+  .pill.seed{font-family:ui-monospace,SFMono-Regular,Menlo,monospace; color:var(--fg)}
+  main{position:relative; flex:1; min-height:0}
+  canvas{display:block; width:100%; height:100%; touch-action:manipulation}
+  #hud{
+    position:absolute; inset:auto 0 0 0; padding:10px 12px; pointer-events:none;
+    display:flex; justify-content:space-between; align-items:flex-end; gap:12px;
+  }
+  #standings{display:grid; gap:3px; font-size:12px; pointer-events:none}
+  #standings .row{display:flex; align-items:center; gap:7px; opacity:.95}
+  #standings .dot{width:9px; height:9px; border-radius:2px; flex:none}
+  #standings .rk{width:14px; color:var(--dim); font-variant-numeric:tabular-nums}
+  #standings .nm{min-width:88px}
+  #standings .pc{color:var(--dim); font-variant-numeric:tabular-nums}
+  #controls{
+    position:absolute; top:10px; right:12px; display:flex; gap:6px; flex-wrap:wrap;
+    justify-content:flex-end; max-width:min(420px,55vw);
+  }
+  button{
+    font:inherit; font-size:12px; color:var(--fg); background:#21262d;
+    border:1px solid var(--line); border-radius:6px; padding:5px 10px; cursor:pointer;
+  }
+  button:hover{border-color:#484f58}
+  button:active{transform:translateY(1px)}
+  button.primary{background:#1f6feb; border-color:#1f6feb}
+  button:disabled{opacity:.5; cursor:not-allowed}
+  #banner{
+    position:absolute; inset:0; display:grid; place-items:center; pointer-events:none;
+    font-size:clamp(18px,3.4vw,34px); font-weight:800; letter-spacing:.04em;
+    text-shadow:0 3px 18px #000; opacity:0; transition:opacity .18s;
+  }
+  #banner.on{opacity:1}
+  #feed{
+    position:absolute; left:12px; top:10px; width:min(240px,42vw);
+    font-size:11px; color:var(--dim); display:grid; gap:2px; pointer-events:none;
+  }
+  #feed div{background:rgba(22,27,34,.72); border:1px solid var(--line); border-radius:5px;
+    padding:2px 7px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+  #feed b{color:var(--fg); font-weight:600}
+  .hot{color:var(--warn)}
+  footer{border-top:1px solid var(--line); background:var(--panel); padding:5px 12px;
+    font-size:11px; color:var(--dim); display:flex; gap:10px; flex-wrap:wrap}
+  @media (prefers-reduced-motion:reduce){ #banner{transition:none} }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">Game9K <span>Starter Kit</span></div>
+  <div class="pill">mẫu · đua khủng long</div>
+  <div class="pill seed" id="seedPill">seed —</div>
+  <div class="pill">tất định · không realtime</div>
+  <div class="spacer"></div>
+  <div class="pill" id="adPill" title="Trạng thái lớp quảng cáo">ads: chưa gắn</div>
+</header>
+
+<main>
+  <canvas id="c" aria-label="Đường đua 4 làn"></canvas>
+  <div id="feed" aria-live="polite"></div>
+  <div id="controls">
+    <button class="primary" id="btnRace">Đua</button>
+    <button id="btnSeed">Seed mới</button>
+    <button id="btnSim">Bắn 10 quà</button>
+    <button id="btnAd">Thử adBreak()</button>
+    <button id="btnAdOff">Thử khi KHÔNG có ads</button>
+  </div>
+  <div id="banner"></div>
+  <div id="hud"><div id="standings"></div></div>
+</main>
+
+<footer>
+  <span>Kết quả tính TRƯỚC từ seed — mọi máy ra cùng một cuộc đua.</span>
+  <span>Nhấn <b>D</b> để xem dữ liệu seed (tự kiểm được).</span>
+</footer>
+
+<script type="module">
+/* -------------------------------------------------------------------------
+ * Đây là một tệp DUY NHẤT, không import gì từ ngoài.
+ * Trong repo, lõi mô phỏng nằm ở src/engine/race.mjs và CÓ TEST.
+ * Bản nhúng ở đây là bản sao rút gọn để tệp này chạy được khi mở trực tiếp
+ * (file:// hoặc chèn vào OBS) mà không cần build. Xem docs/00-kien-truc.md.
+ * ---------------------------------------------------------------------- */
+
+const LANES = [
+  { id: 1, name: "Crocodilia",  color: "#4f9d69" },
+  { id: 2, name: "Carnotaurus", color: "#c1502e" },
+  { id: 3, name: "Triceratops", color: "#3b6ea8" },
+  { id: 4, name: "Baryonyx",    color: "#9b6bb0" },
+];
+const TRACK_LENGTH = 1000;
+const CFG = {
+  ticks: 600, baseSpeed: 1.7, speedJitter: 0.45,
+  surgeCount: 3, surgeMinTick: 80, surgeMultiplier: [2.2, 3.4],
+  surgeDurationTicks: [14, 26], rubberBand: 0.12,
+};
+
+function seedFromString(str) {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 0x01000193); }
+  return h >>> 0;
+}
+function makeRng(seed) {
+  let s = seed >>> 0;
+  const r = {
+    next() {
+      s = (s + 0x6d2b79f5) >>> 0;
+      let t = s;
+      t = Math.imul(t ^ (t >>> 15), 1 | t);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    },
+    int(lo, hi) { return lo + Math.floor(r.next() * (hi - lo + 1)); },
+  };
+  return r;
+}
+function planSurges(rng, cfg) {
+  const out = [];
+  for (let i = 0; i < cfg.surgeCount; i++) {
+    out.push({
+      startTick: rng.int(cfg.surgeMinTick, Math.max(cfg.surgeMinTick + 1, cfg.ticks - 80)),
+      duration: rng.int(cfg.surgeDurationTicks[0], cfg.surgeDurationTicks[1]),
+      multiplier: rng.next() * (cfg.surgeMultiplier[1] - cfg.surgeMultiplier[0]) + cfg.surgeMultiplier[0],
+    });
+  }
+  return out.sort((a, b) => a.startTick - b.startTick);
+}
+function simulate(seedStr, boost = {1:0,2:0,3:0,4:0}) {
+  const rng = makeRng(seedFromString(seedStr));
+  const lanes = LANES.map(l => ({ ...l, pos: 0, finished: false, finishTick: null, surges: planSurges(rng, CFG) }));
+  const frames = [];
+  for (let tick = 1; tick <= CFG.ticks; tick++) {
+    const leader = lanes.reduce((a, b) => (b.pos > a.pos ? b : a), lanes[0]);
+    for (const lane of lanes) {
+      if (lane.finished) continue;
+      let step = CFG.baseSpeed + (rng.next() * 2 - 1) * CFG.speedJitter;
+      if (lane !== leader) {
+        const gap = leader.pos - lane.pos;
+        if (gap > 0) step *= 1 + Math.min(CFG.rubberBand, gap / TRACK_LENGTH);
+      }
+      for (const s of lane.surges) {
+        if (tick >= s.startTick && tick < s.startTick + s.duration) { step *= s.multiplier; break; }
+      }
+      // Quà tặng = cộng dồn MỘT LẦN vào tốc độ gốc, không theo từng tick.
+      step += (boost[lane.id] || 0);
+      lane.pos += step;
+      if (lane.pos >= TRACK_LENGTH) { lane.pos = TRACK_LENGTH; lane.finished = true; lane.finishTick = tick; }
+    }
+    frames.push({
+      tick,
+      pos: lanes.map(l => l.pos),
+      surge: lanes.map(l => l.surges.some(s => tick >= s.startTick && tick < s.startTick + s.duration)),
+    });
+    if (lanes.every(l => l.finished)) break;
+  }
+  const ranked = [...lanes].sort((a, b) => {
+    if (a.finished && b.finished) return a.finishTick - b.finishTick;
+    if (a.finished) return -1; if (b.finished) return 1;
+    return b.pos - a.pos;
+  });
+  return { seed: seedStr, lanes: ranked.map((l,i)=>({...l, rank:i+1})), frames };
+}
+
+/* ------------------------------- renderer ------------------------------- */
+const cvs = document.getElementById("c");
+const ctx2d = cvs.getContext("2d", { alpha: false });
+let W = 0, H = 0, DPR = 1;
+function resize() {
+  DPR = Math.min(2, window.devicePixelRatio || 1);
+  W = cvs.clientWidth; H = cvs.clientHeight;
+  cvs.width = Math.round(W * DPR); cvs.height = Math.round(H * DPR);
+  ctx2d.setTransform(DPR, 0, 0, DPR, 0, 0);
+}
+addEventListener("resize", resize, { passive: true });
+
+const PAD_L = 84, PAD_R = 70, PAD_T = 26, PAD_B = 34;
+function laneY(i, n) {
+  const usable = H - PAD_T - PAD_B;
+  return PAD_T + usable * ((i + 0.5) / n);
+}
+function xFor(pos) {
+  const usable = W - PAD_L - PAD_R;
+  return PAD_L + usable * Math.min(1, pos / TRACK_LENGTH);
+}
+
+function drawTrack() {
+  ctx2d.fillStyle = "#0d1117";
+  ctx2d.fillRect(0, 0, W, H);
+  // vạch làn
+  ctx2d.strokeStyle = "#21262d"; ctx2d.lineWidth = 1;
+  for (let i = 0; i <= LANES.length; i++) {
+    const y = PAD_T + (H - PAD_T - PAD_B) * (i / LANES.length);
+    ctx2d.beginPath(); ctx2d.moveTo(PAD_L, y); ctx2d.lineTo(W - PAD_R, y); ctx2d.stroke();
+  }
+  // vạch đích
+  const fx = W - PAD_R;
+  ctx2d.strokeStyle = "#3fb950"; ctx2d.lineWidth = 2;
+  ctx2d.beginPath(); ctx2d.moveTo(fx, PAD_T); ctx2d.lineTo(fx, H - PAD_B); ctx2d.stroke();
+  ctx2d.fillStyle = "#8b949e"; ctx2d.font = "10px ui-monospace,monospace";
+  ctx2d.textAlign = "center"; ctx2d.fillText("1000m", fx, H - PAD_B + 14);
+}
+
+function drawFrame(state, frameIdx) {
+  drawTrack();
+  const f = state.frames[Math.min(frameIdx, state.frames.length - 1)];
+  const n = LANES.length;
+  const byId = new Map(state.lanes.map(l => [l.id, l]));
+  for (let i = 0; i < n; i++) {
+    const laneDef = LANES[i];
+    const live = byId.get(laneDef.id);
+    const pos = f.pos[i];
+    const y = laneY(i, n);
+    const x = xFor(pos);
+    // tên làn bên trái
+    ctx2d.fillStyle = laneDef.color; ctx2d.globalAlpha = .85;
+    ctx2d.fillRect(8, y - 5, 4, 10);
+    ctx2d.globalAlpha = 1;
+    ctx2d.fillStyle = "#e6edf3"; ctx2d.font = "600 11px ui-sans-serif,system-ui";
+    ctx2d.textAlign = "left"; ctx2d.fillText(laneDef.name, 18, y + 4);
+    // thân khủng long: khối chữ nhật bo, khác màu mỗi làn
+    const surge = f.surge[i];
+    const w = surge ? 26 : 18, h = surge ? 20 : 14;
+    ctx2d.fillStyle = laneDef.color;
+    if (surge) { ctx2d.shadowColor = laneDef.color; ctx2d.shadowBlur = 16; }
+    roundRect(x - w, y - h / 2, w, h, 4); ctx2d.fill();
+    ctx2d.shadowBlur = 0;
+    // đuôi
+    ctx2d.beginPath(); ctx2d.moveTo(x - w, y - 3); ctx2d.lineTo(x - w - 9, y); ctx2d.lineTo(x - w, y + 3);
+    ctx2d.closePath(); ctx2d.fill();
+    // mắt
+    ctx2d.fillStyle = "#0d1117";
+    ctx2d.beginPath(); ctx2d.arc(x - 4, y - 2, 1.6, 0, Math.PI * 2); ctx2d.fill();
+    // đích
+    if (live.finished) {
+      ctx2d.fillStyle = "#3fb950"; ctx2d.font = "700 10px ui-monospace,monospace";
+      ctx2d.textAlign = "right";
+      ctx2d.fillText("✓ " + live.finishTick + "t", W - 6, y + 4);
+    }
+  }
+}
+function roundRect(x, y, w, h, r) {
+  ctx2d.beginPath();
+  ctx2d.moveTo(x + r, y); ctx2d.arcTo(x + w, y, x + w, y + h, r);
+  ctx2d.arcTo(x + w, y + h, x, y + h, r); ctx2d.arcTo(x, y + h, x, y, r);
+  ctx2d.arcTo(x, y, x + w, y, r); ctx2d.closePath();
+}
+
+/* ------------------------------ điều khiển ------------------------------ */
+const $ = (id) => document.getElementById(id);
+let seed = "demo-" + Math.floor(performance.now() % 100000);
+let state = simulate(seed);
+let frameIdx = 0, playing = false, lastTs = 0, acc = 0;
+const TICK_MS = 1000 / 60;      // 60 frame/giây để XEM; mô phỏng không phụ thuộc con số này.
+const boost = { 1: 0, 2: 0, 3: 0, 4: 0 };
+
+function banner(text) {
+  const b = $("banner");
+  b.textContent = text; b.classList.add("on");
+  clearTimeout(b._t); b._t = setTimeout(() => b.classList.remove("on"), 1300);
+}
+function setSeed(s) {
+  seed = s; state = simulate(seed, boost); frameIdx = 0; playing = false;
+  $("seedPill").textContent = "seed " + seed;
+  renderStandings(); drawFrame(state, 0);
+}
+function renderStandings() {
+  const el = $("standings");
+  el.innerHTML = "";
+  const sorted = [...state.lanes].sort((a, b) => a.rank - b.rank);
+  for (const l of sorted) {
+    const d = document.createElement("div");
+    d.className = "row";
+    d.innerHTML = `<span class="rk">${l.rank}</span>
+      <span class="dot" style="background:${l.color}"></span>
+      <span class="nm">${l.name}</span>
+      <span class="pc">${l.finished ? l.finishTick + "t" : "—"}</span>`;
+    el.appendChild(d);
+  }
+}
+
+function loop(ts) {
+  requestAnimationFrame(loop);
+  if (!playing) return;
+  if (!lastTs) lastTs = ts;
+  acc += Math.min(200, ts - lastTs); lastTs = ts;
+  while (acc >= TICK_MS) {
+    acc -= TICK_MS;
+    frameIdx++;
+    if (frameIdx >= state.frames.length) {
+      playing = false;
+      frameIdx = state.frames.length - 1;
+      banner("🏁 " + state.lanes[0].name + " thắng");
+      break;
+    }
+  }
+  drawFrame(state, frameIdx);
+}
+
+$("btnRace").onclick = () => {
+  // Chạy lại từ đầu với boost hiện tại — nhưng vẫn TẤT ĐỊNH: boost nằm trong tham số.
+  state = simulate(seed, boost);
+  frameIdx = 0; lastTs = 0; acc = 0; playing = true;
+  renderStandings();
+};
+$("btnSeed").onclick = () => setSeed("demo-" + Math.floor(Math.random() * 1e6));
+$("btnSim").onclick = () => {
+  for (let i = 0; i < 10; i++) {
+    const lane = 1 + Math.floor(Math.random() * 4);
+    ingest({ type: "gift", platform: "sim", user: "viewer" + Math.floor(Math.random() * 90 + 10), lane, coins: 5, giftId: "meat" });
+  }
+};
+
+/* -------------------------------- feed --------------------------------- */
+const feed = $("feed");
+const feedLines = [];
+function pushFeed(html) {
+  feedLines.unshift(html);
+  if (feedLines.length > 5) feedLines.pop();
+  feed.innerHTML = feedLines.map(t => `<div>${t}</div>`).join("");
+}
+function ingest(e) {
+  if (!e) return;
+  const who = String(e.user || "?").slice(0, 40);
+  if (e.type === "gift" && e.lane) {
+    boost[e.lane] = (boost[e.lane] || 0) + e.coins * 0.02;
+    pushFeed(`<b>${who}</b> tặng ${e.coins} xu → làn ${e.lane} <span class="hot">+tốc</span>`);
+    // Tặng quà giữa cuộc đua: tính lại từ seed, giữ nguyên vị trí xem.
+    if (playing) { state = simulate(seed, boost); }
+  } else if (e.type === "chat" && e.lane) {
+    pushFeed(`<b>${who}</b> chọn làn ${e.lane}`);
+  } else if (e.type === "chat") {
+    pushFeed(`<b>${who}</b>: ${String(e.text || "(chat)").slice(0, 60)}`);
+  } else if (e.type === "join") {
+    pushFeed(`<b>${who}</b> vào phòng`);
+  }
+}
+
+/* ------------------------------ ads (H5) ------------------------------- */
+/* Bọc H5 Games Ad Placement API. Ba điều bắt buộc theo tài liệu Google:
+ *  1. adBreakDone() LUÔN chạy, kể cả khi không có quảng cáo — nếu không game treo.
+ *  2. Không chèn quảng cáo giữa lúc người chơi đang tương tác liên tục.
+ *  3. Tên miền phải được duyệt riêng cho H5 Games Ads; nếu không, môi trường thật
+ *     trả breakStatus=other ⇒ DOANH THU BẰNG 0 MÀ KHÔNG CÓ LỖI RÕ RÀNG.
+ *     Bản mẫu này vì thế HIỂN THỊ trạng thái ads thay vì im lặng. */
+const ads = {
+  ready: typeof window.adConfig === "function" && typeof window.adBreak === "function",
+  init() {
+    if (!this.ready) { $("adPill").textContent = "ads: KHÔNG có SDK (môi trường mẫu)"; return; }
+    try {
+      window.adConfig({ preloadAdBreaks: "on", sound: "on",
+        onReady: () => { $("adPill").textContent = "ads: sẵn sàng"; } });
+    } catch (err) { $("adPill").textContent = "ads: lỗi adConfig"; }
+  },
+  break(kind, cb) {
+    let done = false;
+    const finish = (status) => { if (done) return; done = true;
+      $("adPill").textContent = "ads: " + status; cb && cb(status); };
+    if (!this.ready) { setTimeout(() => finish("no-sdk"), 120); return; }
+    // Chốt an toàn: dù SDK không gọi adBreakDone, ta vẫn mở khoá sau 4s.
+    const guard = setTimeout(() => finish("timeout-guard"), 4000);
+    try {
+      window.adBreak({ type: kind, name: "starter-kit-" + kind,
+        beforeAd: () => { playing = false; },
+        afterAd: () => { clearTimeout(guard); },
+        adBreakDone: (info) => { clearTimeout(guard); finish((info && info.breakStatus) || "done"); },
+      });
+    } catch (err) { clearTimeout(guard); finish("throw"); }
+  },
+};
+$("btnAd").onclick = () => ads.break("reward", (s) => {
+  banner("ads: " + s);
+  if (s === "viewed") { boost[1] += 0.5; pushFeed("Thưởng ad: làn 1 +tốc"); }
+});
+$("btnAdOff").onclick = () => ads.break("start", (s) => banner("ads: " + s + " (vẫn chạy tiếp)"));
+
+/* -------------------------- bridge ra ngoài --------------------------- */
+/* Khi được nhúng trong iframe của cổng, giao tiếp qua postMessage.
+ * Bảo vệ: kiểm `event.source === window.parent` thay vì `event.origin`, vì iframe
+ * có thể chạy dưới origin mờ ("null") — khi đó event.origin KHÔNG dùng được.
+ * Đây là REQ-M3-001 của repo, áp vào bản mẫu. */
+const BRIDGE_ALLOWED = ["race:start", "race:seed", "tiktok:event", "ad:break"];
+function wireBridge() {
+  addEventListener("message", (ev) => {
+    if (ev.source !== window.parent) return;      // chỉ nhận từ khung cha
+    const d = ev.data;
+    if (!d || typeof d !== "object" || !BRIDGE_ALLOWED.includes(d.type)) return;
+    if (d.type === "race:seed") setSeed(String(d.seed || "").slice(0, 64));
+    else if (d.type === "race:start") $("btnRace").click();
+    else if (d.type === "tiktok:event") ingest(d.event);
+    else if (d.type === "ad:break") ads.break(d.kind || "start");
+  });
+  // Báo cho khung cha biết đã sẵn sàng — kèm seed hiện tại để cha kiểm.
+  if (window.parent !== window) {
+    try { window.parent.postMessage({ type: "race:ready", seed }, "*"); } catch (e) {}
+  }
+}
+
+/* Cho OBS browser source và console tự kiểm */
+window.Game9K = {
+  get seed() { return seed; },
+  setSeed, simulate, ingest, ads,
+  /** Chạy lại từ seed hiện tại và in kết quả — để người xem TỰ KIỂM. */
+  verify() { const r = simulate(seed, boost); console.table(r.lanes.map(l=>({rank:l.rank,name:l.name,finishTick:l.finishTick}))); return r; },
+};
+
+addEventListener("keydown", (e) => { if (e.key === "d" || e.key === "D") window.Game9K.verify(); });
+
+resize(); setSeed(seed); renderStandings(); drawFrame(state, 0);
+requestAnimationFrame(loop);
+wireBridge(); ads.init();
+</script>
+</body>
+</html>
