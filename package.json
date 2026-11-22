@@ -11,7 +11,9 @@
     "start:pg": "PORTAL_DB=:memory: node portal/server.mjs",
     "test:kit": "node --test \"starter-kit/test/*.test.mjs\"",
     "test:lib": "node --test \"scripts/lib/*.test.mjs\"",
-    "open:questions": "node scripts/open_questions.mjs"
+    "open:questions": "node scripts/open_questions.mjs",
+    "gen:portal": "node scripts/gen_portal_data.mjs",
+    "check:portal-data": "node scripts/gen_portal_data.mjs --check"
   },
   "dependencies": {
     "pg": "^8.13.1"

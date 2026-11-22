@@ -23,6 +23,7 @@
       <button data-view="overview" aria-current="page">Tổng quan</button>
       <button data-view="board">Việc &amp; Bug</button>
       <button data-view="gates">Cổng chất lượng</button>
+      <button data-view="questions">Câu hỏi mở <span class="badge warn" id="oq-count" hidden>0</span></button>
       <button data-view="dossier">Tài liệu dự án</button>
       <button data-view="play">Playground</button>
       <button data-view="access">Phân quyền</button>
@@ -129,6 +130,22 @@
   </section>
 
   <!-- ================================================ CỔNG CHẤT LƯỢNG -->
+  <section class="view" id="view-questions" hidden>
+    <div class="row wrap" style="justify-content:space-between;margin-bottom:12px;">
+      <div>
+        <h2 style="margin:0;">Câu hỏi còn mở</h2>
+        <p class="tiny muted" style="margin:4px 0 0;">
+          Đọc từ <code>docs/01-requirements/PRD-game9k.md §11</code>. Danh sách này
+          <strong>chỉ đọc</strong> — không nút nào ở đây đóng được một mục.
+        </p>
+      </div>
+      <button class="btn" id="oq-reload">Đọc lại</button>
+    </div>
+    <div id="oq-summary" class="kpi-grid" style="margin-bottom:14px;"></div>
+    <div id="oq-list"></div>
+    <p class="tiny muted" style="margin-top:16px;" id="oq-foot"></p>
+  </section>
+
   <section class="view" id="view-gates" hidden>
     <div class="page-head">
       <span class="eyebrow">AI-Agile Framework §4 · checklist có người chịu trách nhiệm</span>

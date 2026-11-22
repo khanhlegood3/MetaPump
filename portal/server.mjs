@@ -26,6 +26,7 @@ import {
 } from './lib/game-handoff.mjs';
 import { branchName, commitMessage, prTemplate, ghCommands, validateHandoff } from './lib/handoff.mjs';
 import { makeGithub, githubMode, repoFromEnv } from './lib/github.mjs';
+import { OPEN_QUESTIONS } from './lib/open-questions.generated.mjs';
 
 /** Lỗi gọi GitHub được dịch thành thông điệp người đọc hiểu, không lộ stack. */
 function asGithubError(err) {
@@ -88,6 +89,8 @@ function slug(v) {
 }
 
 const PUBLIC = path.join(HERE, 'public');
+// KHÔNG có `ROOT`: portal không đọc được `docs/` lúc chạy (`.vercelignore` không ship
+// docs/), nên mọi dữ liệu từ tài liệu phải đến qua module đã sinh (ADR-0031).
 
 class HttpError extends Error {
   constructor(status, code, message) { super(message); this.status = status; this.code = code; }
@@ -290,6 +293,26 @@ export async function createPortalServer({
   // Người dùng đã được gửi nhầm địa chỉ `/portal`; giữ nó hoạt động (KHÔNG
   // redirect) để link cũ vẫn dùng được. Cùng một trang chủ, một route thứ hai.
   route('GET', '/portal', (ctx) => serve(ctx, 'index.html'));
+
+  /* --------------------------- câu hỏi còn mở ---------------------------- */
+  //
+  // Đọc bảng §11 của PRD và trả về dạng máy đọc được. Đây là bản API của
+  // `scripts/open_questions.mjs`, dùng CÙNG một module lõi (`scripts/lib/belief.mjs`)
+  // nên portal và CLI không thể nói khác nhau.
+  //
+  // CHỈ ĐỌC. Không route nào ở đây ghi câu trả lời vào PRD. Lý do: bảng §11 là
+  // nơi PO quyết, không phải nơi một cú bấm chuột quyết. Xem ADR-0030 §2.
+  route('GET', '/api/open-questions', async ({ res }) => {
+    // Dữ liệu đến từ `portal/lib/open-questions.generated.mjs`, KHÔNG đọc docs/.
+    // Vì sao: Vercel không upload docs/ (.vercelignore) ⇒ đọc trực tiếp sẽ 503 ở
+    // production. Tệp sinh chỉ chứa 11 mục §11, không phải toàn văn PRD.
+    // Đồng bộ: `node scripts/gen_portal_data.mjs` (có --check trong CI).
+    // `clarifications` đã được sinh sẵn trong module — server KHÔNG import gì từ
+    // `scripts/`. `vercel.json` chỉ ship `portal/`, nên import chéo sang `scripts/`
+    // là `ERR_MODULE_NOT_FOUND` ở production và chết CẢ function, không riêng route này.
+    json(res, 200, OPEN_QUESTIONS);
+  });
+
   // Trình duyệt luôn tự hỏi /favicon.ico. Không trả thì console đỏ một dòng 404
   // và người xem tưởng trang hỏng. Trả 204 (không có icon) là hợp lệ và im lặng.
   route('GET', '/favicon.ico', ({ res }) => {

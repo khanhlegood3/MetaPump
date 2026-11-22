@@ -1,0 +1,748 @@
+<!-- BẢN SAO SINH TỰ ĐỘNG từ starter-kit/game.html — đừng sửa tay.
+     Sinh bởi: node scripts/gen_portal_data.mjs
+     Sửa src/ trong starter-kit/ rồi chạy starter-kit/build.py, sau đó chạy lệnh trên. -->
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Game9K Starter Kit — Đua khủng long (mẫu)</title>
+<style>
+  /* Toàn bộ CSS nội tuyến: 0 request ngoài. Yêu cầu của R2/nén và của môi trường
+     in-app browser, nơi request ngoài dễ bị chặn hoặc làm chậm khởi động. */
+  *{box-sizing:border-box;margin:0;padding:0}
+  :root{
+    --bg:#0d1117; --panel:#161b22; --line:#30363d; --fg:#e6edf3; --dim:#8b949e;
+    --accent:#58a6ff; --ok:#3fb950; --warn:#d29922;
+  }
+  html,body{height:100%}
+  body{
+    background:var(--bg); color:var(--fg); overflow:hidden;
+    font:14px/1.45 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    -webkit-font-smoothing:antialiased;
+    display:flex; flex-direction:column;
+  }
+  header{
+    display:flex; align-items:center; gap:10px; flex-wrap:wrap;
+    padding:8px 12px; border-bottom:1px solid var(--line); background:var(--panel);
+    font-size:12px;
+  }
+  header .brand{font-weight:700; letter-spacing:.02em}
+  header .brand span{color:var(--accent)}
+  header .spacer{flex:1}
+  .pill{
+    border:1px solid var(--line); border-radius:999px; padding:2px 9px;
+    color:var(--dim); white-space:nowrap;
+  }
+  .pill b{color:var(--fg); font-weight:600}
+  .pill.seed{font-family:ui-monospace,SFMono-Regular,Menlo,monospace; color:var(--fg)}
+  main{position:relative; flex:1; min-height:0}
+  canvas{display:block; width:100%; height:100%; touch-action:manipulation}
+  #hud{
+    position:absolute; inset:auto 0 0 0; padding:10px 12px; pointer-events:none;
+    display:flex; justify-content:space-between; align-items:flex-end; gap:12px;
+  }
+  #standings{display:grid; gap:3px; font-size:12px; pointer-events:none}
+  #standings .row{display:flex; align-items:center; gap:7px; opacity:.95}
+  #standings .dot{width:9px; height:9px; border-radius:2px; flex:none}
+  #standings .rk{width:14px; color:var(--dim); font-variant-numeric:tabular-nums}
+  #standings .nm{min-width:88px}
+  #standings .pc{color:var(--dim); font-variant-numeric:tabular-nums}
+  #controls{
+    position:absolute; top:10px; right:12px; display:flex; gap:6px; flex-wrap:wrap;
+    justify-content:flex-end; max-width:min(420px,55vw);
+  }
+  button{
+    font:inherit; font-size:12px; color:var(--fg); background:#21262d;
+    border:1px solid var(--line); border-radius:6px; padding:5px 10px; cursor:pointer;
+  }
+  button:hover{border-color:#484f58}
+  button:active{transform:translateY(1px)}
+  button.primary{background:#1f6feb; border-color:#1f6feb}
+  button:disabled{opacity:.5; cursor:not-allowed}
+  #banner{
+    position:absolute; inset:0; display:grid; place-items:center; pointer-events:none;
+    font-size:clamp(18px,3.4vw,34px); font-weight:800; letter-spacing:.04em;
+    text-shadow:0 3px 18px #000; opacity:0; transition:opacity .18s;
+  }
+  #banner.on{opacity:1}
+  #feed{
+    position:absolute; left:12px; top:10px; width:min(240px,42vw);
+    font-size:11px; color:var(--dim); display:grid; gap:2px; pointer-events:none;
+  }
+  #feed div{background:rgba(22,27,34,.72); border:1px solid var(--line); border-radius:5px;
+    padding:2px 7px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+  #feed b{color:var(--fg); font-weight:600}
+  .hot{color:var(--warn)}
+  footer{border-top:1px solid var(--line); background:var(--panel); padding:5px 12px;
+    font-size:11px; color:var(--dim); display:flex; gap:10px; flex-wrap:wrap}
+  @media (prefers-reduced-motion:reduce){ #banner{transition:none} }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">Game9K <span>Starter Kit</span></div>
+  <div class="pill">mẫu · đua khủng long</div>
+  <div class="pill seed" id="seedPill">seed —</div>
+  <div class="pill">tất định · không realtime</div>
+  <div class="spacer"></div>
+  <div class="pill" id="adPill" title="Trạng thái lớp quảng cáo">ads: chưa gắn</div>
+</header>
+
+<main>
+  <canvas id="c" aria-label="Đường đua 4 làn"></canvas>
+  <div id="feed" aria-live="polite"></div>
+  <div id="controls">
+    <button class="primary" id="btnRace">Đua</button>
+    <button id="btnSeed">Seed mới</button>
+    <button id="btnSim">Bắn 10 quà</button>
+    <button id="btnAd">Thử adBreak()</button>
+    <button id="btnAdOff">Thử khi KHÔNG có ads</button>
+  </div>
+  <div id="banner"></div>
+  <div id="hud"><div id="standings"></div></div>
+</main>
+
+<footer>
+  <span>Kết quả tính TRƯỚC từ seed — mọi máy ra cùng một cuộc đua.</span>
+  <span>Nhấn <b>D</b> để xem dữ liệu seed (tự kiểm được).</span>
+</footer>
+
+<script type="module">
+/* ===== VÙNG SINH TỰ ĐỘNG — đừng sửa tay =====
+ * Nội dung dưới đây được chèn từ starter-kit/src/engine/ bởi starter-kit/build.py.
+ * Sửa lõi ở src/, rồi chạy: python3 starter-kit/build.py
+ * Vì sao nhúng thay vì import: tệp này phải chạy được từ file:// (ES module bị CORS
+ * chặn) và trong OBS Browser Source (không có build step). Xem docs/00-kien-truc.md. */
+/* <<<BUILD:START>>> */
+/* build:src:engine/rng.mjs — SINH TỰ ĐỘNG, đừng sửa tay.
+ * Nguồn: starter-kit/src/engine/rng.mjs
+ * Sinh lại: python3 starter-kit/build.py */
+/**
+ * rng.mjs — Sinh số giả ngẫu nhiên TẤT ĐỊNH, có thể tái lập từ seed.
+ *
+ * VÌ SAO PHẢI TẤT ĐỊNH — đây là quyết định kiến trúc, không phải sở thích:
+ *
+ *   1. `PRD-game9k.md` §2.2 và `docs/12-decisions/2026-11-22-dua-vit-tiktok-va-phan-loai-game.md`
+ *      loại "multiplayer real-time". Realtime phía client (WebSocket đồng bộ vị trí) đẩy game
+ *      từ G2 sang G1 theo NĐ 147/2024 — nhóm cấp phép nặng nhất.
+ *   2. Nếu kết quả tính TRƯỚC từ seed, mọi máy tính ra cùng một cuộc đua. Không cần đồng bộ.
+ *      Không cần netcode. Không có G1.
+ *   3. Tất định còn cho phép TRANH CHẤP ĐƯỢC: người xem có thể tự chạy lại seed và kiểm.
+ *
+ * RNG này là mulberry32 — 32-bit, 1 trạng thái, chu kỳ ~2^32. Đủ cho một cuộc đua 4 làn,
+ * KHÔNG dùng cho mật mã. Tên hàm ghi rõ điều đó.
+ */
+
+/** Trạng thái RNG là một số nguyên 32-bit. Khởi tạo từ seed người dùng. */
+function makeRng(seed) {
+  if (!Number.isInteger(seed)) throw new TypeError("seed phải là số nguyên");
+  let s = seed >>> 0;
+  return {
+    /** Lấy [0, 1). */
+    next() {
+      s = (s + 0x6d2b79f5) >>> 0;
+      let t = s;
+      t = Math.imul(t ^ (t >>> 15), 1 | t);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    },
+    /** Lấy số nguyên trong [lo, hi]. */
+    int(lo, hi) {
+      return lo + Math.floor(this.next() * (hi - lo + 1));
+    },
+    /** Chọn phần tử. */
+    pick(arr) {
+      return arr[Math.floor(this.next() * arr.length)];
+    },
+  };
+}
+
+/**
+ * Băm chuỗi thành seed 32-bit (FNV-1a).
+ * Dùng để biến `raceId` công khai thành seed — người xem thấy `raceId` là tự kiểm được.
+ */
+function seedFromString(str) {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < str.length; i++) {
+    h ^= str.charCodeAt(i);
+    h = Math.imul(h, 0x01000193);
+  }
+  return h >>> 0;
+}
+
+/* build:src:engine/race.mjs — SINH TỰ ĐỘNG, đừng sửa tay.
+ * Nguồn: starter-kit/src/engine/race.mjs
+ * Sinh lại: python3 starter-kit/build.py */
+/**
+ * race.mjs — Lõi mô phỏng cuộc đua khủng long, TẤT ĐỊNH, không phụ thuộc thời gian thực.
+ *
+ * Nguyên tắc: `simulate(config)` là một HÀM THUẦN của `(config)`. Cùng `seed` ⇒ cùng kết quả,
+ * trên mọi máy, mọi lúc. Không `Date.now()`, không `Math.random()`, không `performance.now()`.
+ *
+ * Đây là điều cho phép:
+ *   - Không cần netcode ⇒ không vào G1 (NĐ 147/2024).
+ *   - Người xem tự chạy lại seed và kiểm kết quả.
+ *   - Render tách khỏi logic: renderer chỉ PHÁT LẠI các sự kiện đã tính.
+ */
+
+
+/** Bốn làn — tên loài, không phải "xe 1..4". Người xem nhớ tên, không nhớ số. */
+const LANES = Object.freeze([
+  { id: 1, name: "Crocodilia", color: "#4f9d69" },
+  { id: 2, name: "Carnotaurus", color: "#c1502e" },
+  { id: 3, name: "Triceratops", color: "#3b6ea8" },
+  { id: 4, name: "Baryonyx", color: "#9b6bb0" },
+]);
+
+/** Độ dài đường đua, tính bằng "mét" mô phỏng. Không phải pixel. */
+const TRACK_LENGTH = 1000;
+
+/**
+ * Cấu hình mặc định. MỌI thứ đổi được ở đây, không hard-code trong logic.
+ * Đây là yêu cầu đứng của PO: "thứ có thể đổi về sau ⇒ config".
+ */
+const DEFAULT_CONFIG = Object.freeze({
+  seed: "game9k-demo",
+  trackLength: TRACK_LENGTH,
+  /** Số bước mô phỏng. Mỗi bước = 1 tick. 60 tick/giây mô phỏng, không phải giây thật. */
+  ticks: 600,
+  /** Tốc độ gốc mỗi tick (mét). 1000 / (600 × 1.7) ≈ 0.98 ⇒ về đích quanh tick ~590. */
+  baseSpeed: 1.7,
+  /** Nhiễu nền mỗi tick: ±speedJitter. */
+  speedJitter: 0.45,
+  /**
+   * Bứt tốc: ngẫu nhiên nhưng ĐÃ TÍNH TRƯỚC. Đây là "kịch tính" mà không cần realtime.
+   * Mỗi con có thể bứt tốc `surgeCount` lần trong cuộc đua.
+   */
+  surgeCount: 3,
+  surgeMinTick: 80,
+  surgeMultiplier: [2.2, 3.4],
+  surgeDurationTicks: [14, 26],
+  /**
+   * Rubber-band: con đang sau được cộng nhẹ. Đây là chỗ DỄ BIẾN THÀNH GIAN LẬN nếu không
+   * khai báo — nên nó là tham số công khai, có trong `raceId`.
+   */
+  rubberBand: 0.12,
+  /**
+   * Boost cộng thêm vào tốc độ gốc, theo làn: `{1: 0.1, 2: 0, ...}`.
+   * Đây là một phần của INPUT, nên kết quả vẫn tất định: cùng (seed, boost) ⇒ cùng cuộc đua.
+   * Lõi KHÔNG biết quà tặng là gì — nó chỉ nhận một con số. Việc quy đổi quà → số nằm ở
+   * lớp chơi (game.html / PLAY.coinToSpeed), để lõi giữ được tính thuần.
+   */
+  boost: Object.freeze({}),
+});
+
+/**
+ * Mô phỏng một cuộc đua.
+ *
+ * @param {object} [config] ghi đè DEFAULT_CONFIG
+ * @returns {{raceId:string, config:object, lanes:Array, frames:Array, winner:number, finishTick:object}}
+ */
+function simulate(config = {}) {
+  const cfg = { ...DEFAULT_CONFIG, ...config };
+  // raceId gộp cả boost: hai cuộc đua cùng seed nhưng khác quà PHẢI có id khác nhau,
+  // nếu không người xem chạy lại seed sẽ thấy kết quả khác mà tưởng game sai.
+  const raceId = raceIdFor(cfg.seed, cfg.boost);
+  const seed = seedFromString(raceId);
+  const rng = makeRng(seed);
+
+  const lanes = LANES.map((l) => ({
+    ...l,
+    pos: 0,
+    finished: false,
+    finishTick: null,
+    // Lịch bứt tốc được quyết ĐỊNH NGAY, trước khi chạy. Không phải "ngẫu nhiên lúc chạy".
+    surges: planSurges(rng, cfg),
+  }));
+
+  const frames = [];
+  for (let tick = 1; tick <= cfg.ticks; tick++) {
+    const leader = lanes.reduce((a, b) => (b.pos > a.pos ? b : a), lanes[0]);
+
+    for (const lane of lanes) {
+      if (lane.finished) continue;
+
+      let step = cfg.baseSpeed + (rng.next() * 2 - 1) * cfg.speedJitter;
+
+      // Rubber-band: chỉ áp cho con đang sau leader, có trần.
+      if (cfg.rubberBand > 0 && lane !== leader) {
+        const gap = leader.pos - lane.pos;
+        if (gap > 0) step *= 1 + Math.min(cfg.rubberBand, gap / cfg.trackLength);
+      }
+
+      // Bứt tốc đã lên lịch.
+      for (const s of lane.surges) {
+        if (tick >= s.startTick && tick < s.startTick + s.duration) {
+          step *= s.multiplier;
+          break;
+        }
+      }
+
+      // Boost là hằng số theo làn, cộng vào SAU khi nhân bứt tốc.
+      // Thứ tự này phải cố định — đổi thứ tự là đổi kết quả, tức phá tính tất định.
+      step += cfg.boost[lane.id] || 0;
+
+      lane.pos += step;
+      if (lane.pos >= cfg.trackLength) {
+        lane.pos = cfg.trackLength;
+        lane.finished = true;
+        lane.finishTick = tick;
+      }
+    }
+
+    frames.push({
+      tick,
+      positions: lanes.map((l) => Math.round(l.pos * 100) / 100),
+      surging: lanes.map((l) =>
+        l.surges.some((s) => tick >= s.startTick && tick < s.startTick + s.duration),
+      ),
+    });
+
+    if (lanes.every((l) => l.finished)) break;
+  }
+
+  const ranked = [...lanes].sort((a, b) => {
+    if (a.finished && b.finished) return a.finishTick - b.finishTick;
+    if (a.finished) return -1;
+    if (b.finished) return 1;
+    return b.pos - a.pos;
+  });
+
+  return {
+    raceId,
+    seed: String(cfg.seed),
+    config: cfg,
+    lanes: ranked.map((l, i) => ({
+      id: l.id,
+      name: l.name,
+      color: l.color,
+      rank: i + 1,
+      finishTick: l.finishTick,
+      surges: l.surges,
+    })),
+    frames,
+    winner: ranked[0] ? ranked[0].id : null,
+    finishTick: Object.fromEntries(lanes.map((l) => [l.id, l.finishTick])),
+  };
+}
+
+/**
+ * Sinh `raceId` từ seed + boost. Tất định, ngắn, đọc được bằng mắt.
+ * Dạng: `<seed>@<boost gọn>` — vd `demo-123@0,0.2,0,0`
+ */
+function raceIdFor(seed, boost = {}) {
+  const parts = LANES.map((l) => {
+    const v = boost[l.id] || 0;
+    return v === 0 ? "0" : String(Math.round(v * 1000) / 1000);
+  });
+  const nonzero = parts.some((p) => p !== "0");
+  return nonzero ? `${seed}@${parts.join(",")}` : String(seed);
+}
+
+/** Lên lịch bứt tốc. Tất định từ RNG đã seed. */
+function planSurges(rng, cfg) {
+  const out = [];
+  for (let i = 0; i < cfg.surgeCount; i++) {
+    out.push({
+      startTick: rng.int(cfg.surgeMinTick, Math.max(cfg.surgeMinTick + 1, cfg.ticks - 80)),
+      duration: rng.int(cfg.surgeDurationTicks[0], cfg.surgeDurationTicks[1]),
+      multiplier: rng.next() * (cfg.surgeMultiplier[1] - cfg.surgeMultiplier[0]) + cfg.surgeMultiplier[0],
+    });
+  }
+  return out.sort((a, b) => a.startTick - b.startTick);
+}
+
+/* build:src:bridge/nonce.mjs — SINH TỰ ĐỘNG, đừng sửa tay.
+ * Nguồn: starter-kit/src/bridge/nonce.mjs
+ * Sinh lại: python3 starter-kit/build.py */
+/**
+ * nonce.mjs — Chống replay cho giao thức postMessage. Đóng Q60.
+ *
+ * VÌ SAO CẦN — `REQ-M3-001` của repo yêu cầu nguyên văn:
+ *   "Iframe sandbox: `allow-scripts` không `allow-same-origin` khi khác origin;
+ *    CSP nghiêm; **postMessage protocol có nonce**."
+ *
+ * Kiểm `event.source === window.parent` chứng minh THÔNG ĐIỆP ĐẾN TỪ KHUNG CHA.
+ * Nó KHÔNG chứng minh thông điệp đó là của PHIÊN NÀY. Nếu game dùng origin mờ (`null`),
+ * nhiều khung có thể cùng `null`; và một script khác trong trang cha có thể gửi
+ * `race:start` giả. Nonce buộc mỗi thông điệp phải mang một giá trị chỉ phiên này biết.
+ *
+ * MÔ HÌNH: handshake hai chiều.
+ *
+ *   khung cha                          game (iframe)
+ *       │                                   │
+ *       │ ── hello {nonce} ───────────────► │   cha SINH nonce, gửi xuống
+ *       │ ◄──────────── ready {nonce} ───── │   game NHẬN, phải trả lại đúng
+ *       │ ── start {nonce} ───────────────► │   mọi lệnh sau đó phải kèm nonce
+ *
+ * Game **không tự sinh** nonce. Nếu game tự sinh, kẻ tấn công gửi `hello` trước là chiếm phiên.
+ *
+ * GIỚI HẠN — nói thẳng:
+ *   - Nonce này chống REPLAY và chống lệnh từ khung không phải cha. Nó KHÔNG chống được
+ *     script chạy trong CÙNG trang cha (script đó đọc được nonce). Muốn chống phải có
+ *     kênh riêng hoặc ký bằng khoá không nằm trong trang — ngoài phạm vi bản mẫu.
+ *   - Nonce là chuỗi, so sánh bằng so sánh thường. Không phải mật mã.
+ */
+
+/** Độ dài tối thiểu của nonce. Cha ngắn hơn ⇒ từ chối. */
+const NONCE_MIN_LEN = 16;
+/** Độ dài tối đa — chặn payload khổng lồ. */
+const NONCE_MAX_LEN = 128;
+
+/**
+ * Tạo bộ kiểm nonce phía GAME.
+ *
+ * @returns {{
+ *   acceptHello: (msg:object)=>boolean,
+ *   check: (msg:object)=>boolean,
+ *   get nonce(): string|null,
+ *   get locked(): boolean,
+ *   reset: ()=>void
+ * }}
+ */
+function createNonceGuard() {
+  let nonce = null;
+  /** Đã gán ⇒ khoá, không cho `hello` thứ hai chiếm phiên. */
+  let locked = false;
+
+  return {
+    /** Nhận `hello` từ cha. Chỉ lần đầu được chấp nhận. */
+    acceptHello(msg) {
+      if (locked) return false;                       // chống chiếm phiên
+      const n = msg && msg.nonce;
+      if (typeof n !== "string") return false;
+      if (n.length < NONCE_MIN_LEN || n.length > NONCE_MAX_LEN) return false;
+      nonce = n;
+      locked = true;
+      return true;
+    },
+    /** Mọi lệnh sau handshake phải mang đúng nonce. */
+    check(msg) {
+      if (!locked) return false;                      // chưa handshake ⇒ từ chối tất
+      return !!msg && msg.nonce === nonce;
+    },
+    get nonce() { return nonce; },
+    get locked() { return locked; },
+    /** Chỉ dùng khi cha chủ động kết thúc phiên (vd đổi seed/khởi động lại). */
+    reset() { nonce = null; locked = false; },
+  };
+}
+
+/**
+ * Kiểm một thông điệp postMessage thô. Trả lý do từ chối để gỡ lỗi được,
+ * thay vì im lặng bỏ qua — im lặng là cách hỏng tệ nhất của giao thức.
+ *
+ * @param {MessageEvent} ev
+ * @param {object} guard từ createNonceGuard()
+ * @param {string[]} allowed danh sách loại thông điệp được phép
+ * @returns {{ok:boolean, reason?:string, type?:string, data?:any}}
+ */
+function inspectMessage(ev, guard, allowed) {
+  // Kiểm `ev.source === window.parent` do NƠI GỌI làm — hàm này không có truy cập `window`.
+  // Tách hai lớp để test được cả hai mà không cần giả lập trình duyệt.
+  const d = ev.data;
+  if (!d || typeof d !== "object") return { ok: false, reason: "payload không phải object" };
+  if (typeof d.type !== "string") return { ok: false, reason: "thiếu type" };
+  if (!allowed.includes(d.type)) return { ok: false, reason: `type không cho phép: ${d.type}` };
+
+  if (d.type === "bridge:hello") {
+    return guard.acceptHello(d)
+      ? { ok: true, type: d.type }
+      : { ok: false, reason: guard.locked ? "phiên đã khoá — bỏ qua hello thứ hai" : "nonce không hợp lệ" };
+  }
+  if (!guard.check(d)) return { ok: false, reason: "nonce sai hoặc chưa handshake" };
+  return { ok: true, type: d.type, data: d };
+}
+/* >>>BUILD:END<<< */
+
+/* -------------------- lớp chơi: boost từ quà tặng -------------------- */
+/* Lõi KHÔNG biết quà tặng là gì — nó nhận `boost[lane]`, một con số, như một phần của
+ * INPUT. Nên vẫn tất định: cùng (seed, boost) ⇒ cùng kết quả, và `raceId` gộp cả hai.
+ * Việc quy đổi quà → con số nằm ở đây, để lõi giữ được tính thuần. */
+const PLAY = {
+  coinToSpeed: 0.02,          // 1 xu = +0.02 m/tick. CONFIG, không hard-code trong logic.
+  maxBoostPerLane: 1.2,       // trần: quà không được biến cuộc đua thành một chiều
+};
+function boostFor(ledger) {
+  const out = {};
+  for (const l of LANES) out[l.id] = Math.min(PLAY.maxBoostPerLane, (ledger[l.id] || 0) * PLAY.coinToSpeed);
+  return out;
+}
+
+/* ------------------------------- renderer ------------------------------- */
+const cvs = document.getElementById("c");
+const ctx2d = cvs.getContext("2d", { alpha: false });
+let W = 0, H = 0, DPR = 1;
+function resize() {
+  DPR = Math.min(2, window.devicePixelRatio || 1);
+  W = cvs.clientWidth; H = cvs.clientHeight;
+  cvs.width = Math.round(W * DPR); cvs.height = Math.round(H * DPR);
+  ctx2d.setTransform(DPR, 0, 0, DPR, 0, 0);
+}
+addEventListener("resize", resize, { passive: true });
+
+const PAD_L = 84, PAD_R = 70, PAD_T = 26, PAD_B = 34;
+function laneY(i, n) {
+  const usable = H - PAD_T - PAD_B;
+  return PAD_T + usable * ((i + 0.5) / n);
+}
+function xFor(pos) {
+  const usable = W - PAD_L - PAD_R;
+  return PAD_L + usable * Math.min(1, pos / TRACK_LENGTH);
+}
+
+function drawTrack() {
+  ctx2d.fillStyle = "#0d1117";
+  ctx2d.fillRect(0, 0, W, H);
+  // vạch làn
+  ctx2d.strokeStyle = "#21262d"; ctx2d.lineWidth = 1;
+  for (let i = 0; i <= LANES.length; i++) {
+    const y = PAD_T + (H - PAD_T - PAD_B) * (i / LANES.length);
+    ctx2d.beginPath(); ctx2d.moveTo(PAD_L, y); ctx2d.lineTo(W - PAD_R, y); ctx2d.stroke();
+  }
+  // vạch đích
+  const fx = W - PAD_R;
+  ctx2d.strokeStyle = "#3fb950"; ctx2d.lineWidth = 2;
+  ctx2d.beginPath(); ctx2d.moveTo(fx, PAD_T); ctx2d.lineTo(fx, H - PAD_B); ctx2d.stroke();
+  ctx2d.fillStyle = "#8b949e"; ctx2d.font = "10px ui-monospace,monospace";
+  ctx2d.textAlign = "center"; ctx2d.fillText("1000m", fx, H - PAD_B + 14);
+}
+
+function drawFrame(state, frameIdx) {
+  drawTrack();
+  const f = state.frames[Math.min(frameIdx, state.frames.length - 1)];
+  const n = LANES.length;
+  const byId = new Map(state.lanes.map(l => [l.id, l]));
+  for (let i = 0; i < n; i++) {
+    const laneDef = LANES[i];
+    const live = byId.get(laneDef.id);
+    const pos = f.positions[i];
+    const y = laneY(i, n);
+    const x = xFor(pos);
+    // tên làn bên trái
+    ctx2d.fillStyle = laneDef.color; ctx2d.globalAlpha = .85;
+    ctx2d.fillRect(8, y - 5, 4, 10);
+    ctx2d.globalAlpha = 1;
+    ctx2d.fillStyle = "#e6edf3"; ctx2d.font = "600 11px ui-sans-serif,system-ui";
+    ctx2d.textAlign = "left"; ctx2d.fillText(laneDef.name, 18, y + 4);
+    // thân khủng long: khối chữ nhật bo, khác màu mỗi làn
+    const surge = f.surging[i];
+    const w = surge ? 26 : 18, h = surge ? 20 : 14;
+    ctx2d.fillStyle = laneDef.color;
+    if (surge) { ctx2d.shadowColor = laneDef.color; ctx2d.shadowBlur = 16; }
+    roundRect(x - w, y - h / 2, w, h, 4); ctx2d.fill();
+    ctx2d.shadowBlur = 0;
+    // đuôi
+    ctx2d.beginPath(); ctx2d.moveTo(x - w, y - 3); ctx2d.lineTo(x - w - 9, y); ctx2d.lineTo(x - w, y + 3);
+    ctx2d.closePath(); ctx2d.fill();
+    // mắt
+    ctx2d.fillStyle = "#0d1117";
+    ctx2d.beginPath(); ctx2d.arc(x - 4, y - 2, 1.6, 0, Math.PI * 2); ctx2d.fill();
+    // đích
+    if (live.finished) {
+      ctx2d.fillStyle = "#3fb950"; ctx2d.font = "700 10px ui-monospace,monospace";
+      ctx2d.textAlign = "right";
+      ctx2d.fillText("✓ " + live.finishTick + "t", W - 6, y + 4);
+    }
+  }
+}
+function roundRect(x, y, w, h, r) {
+  ctx2d.beginPath();
+  ctx2d.moveTo(x + r, y); ctx2d.arcTo(x + w, y, x + w, y + h, r);
+  ctx2d.arcTo(x + w, y + h, x, y + h, r); ctx2d.arcTo(x, y + h, x, y, r);
+  ctx2d.arcTo(x, y, x + w, y, r); ctx2d.closePath();
+}
+
+/* ------------------------------ điều khiển ------------------------------ */
+const $ = (id) => document.getElementById(id);
+let seed = "demo-" + Math.floor(performance.now() % 100000);
+let ledger = { 1: 0, 2: 0, 3: 0, 4: 0 };   // tổng xu mỗi làn — nguồn sự thật DUY NHẤT
+let state = simulate({ seed, boost: boostFor(ledger) });
+let frameIdx = 0, playing = false, lastTs = 0, acc = 0;
+const TICK_MS = 1000 / 60;      // 60 frame/giây để XEM; mô phỏng không phụ thuộc con số này.
+
+
+function banner(text) {
+  const b = $("banner");
+  b.textContent = text; b.classList.add("on");
+  clearTimeout(b._t); b._t = setTimeout(() => b.classList.remove("on"), 1300);
+}
+function setSeed(s) {
+  seed = s; state = simulate({ seed, boost: boostFor(ledger) }); frameIdx = 0; playing = false;
+  $("seedPill").textContent = "raceId " + state.raceId;
+  renderStandings(); drawFrame(state, 0);
+}
+function renderStandings() {
+  const el = $("standings");
+  el.innerHTML = "";
+  const sorted = [...state.lanes].sort((a, b) => a.rank - b.rank);
+  for (const l of sorted) {
+    const d = document.createElement("div");
+    d.className = "row";
+    d.innerHTML = `<span class="rk">${l.rank}</span>
+      <span class="dot" style="background:${l.color}"></span>
+      <span class="nm">${l.name}</span>
+      <span class="pc">${l.finished ? l.finishTick + "t" : "—"}</span>`;
+    el.appendChild(d);
+  }
+}
+
+function loop(ts) {
+  requestAnimationFrame(loop);
+  if (!playing) return;
+  if (!lastTs) lastTs = ts;
+  acc += Math.min(200, ts - lastTs); lastTs = ts;
+  while (acc >= TICK_MS) {
+    acc -= TICK_MS;
+    frameIdx++;
+    if (frameIdx >= state.frames.length) {
+      playing = false;
+      frameIdx = state.frames.length - 1;
+      banner("🏁 " + state.lanes[0].name + " thắng");
+      break;
+    }
+  }
+  drawFrame(state, frameIdx);
+}
+
+$("btnRace").onclick = () => {
+  // Chạy lại từ đầu với boost hiện tại — nhưng vẫn TẤT ĐỊNH: boost nằm trong tham số.
+  state = simulate({ seed, boost: boostFor(ledger) });
+  frameIdx = 0; lastTs = 0; acc = 0; playing = true;
+  renderStandings();
+};
+$("btnSeed").onclick = () => setSeed("demo-" + Math.floor(Math.random() * 1e6));
+$("btnSim").onclick = () => {
+  for (let i = 0; i < 10; i++) {
+    const lane = 1 + Math.floor(Math.random() * 4);
+    ingest({ type: "gift", platform: "sim", user: "viewer" + Math.floor(Math.random() * 90 + 10), lane, coins: 5, giftId: "meat" });
+  }
+};
+
+/* -------------------------------- feed --------------------------------- */
+const feed = $("feed");
+const feedLines = [];
+function pushFeed(html) {
+  feedLines.unshift(html);
+  if (feedLines.length > 5) feedLines.pop();
+  feed.innerHTML = feedLines.map(t => `<div>${t}</div>`).join("");
+}
+function ingest(e) {
+  if (!e) return;
+  const who = String(e.user || "?").slice(0, 40);
+  if (e.type === "gift" && e.lane) {
+    ledger[e.lane] = (ledger[e.lane] || 0) + e.coins;
+    pushFeed(`<b>${who}</b> tặng ${e.coins} xu → làn ${e.lane} <span class="hot">+tốc</span>`);
+    // Tặng quà giữa cuộc đua: tính lại từ seed, giữ nguyên vị trí xem.
+    if (playing) { state = simulate({ seed, boost: boostFor(ledger) }); }
+  } else if (e.type === "chat" && e.lane) {
+    pushFeed(`<b>${who}</b> chọn làn ${e.lane}`);
+  } else if (e.type === "chat") {
+    pushFeed(`<b>${who}</b>: ${String(e.text || "(chat)").slice(0, 60)}`);
+  } else if (e.type === "join") {
+    pushFeed(`<b>${who}</b> vào phòng`);
+  }
+}
+
+/* ------------------------------ ads (H5) ------------------------------- */
+/* Bọc H5 Games Ad Placement API. Ba điều bắt buộc theo tài liệu Google:
+ *  1. adBreakDone() LUÔN chạy, kể cả khi không có quảng cáo — nếu không game treo.
+ *  2. Không chèn quảng cáo giữa lúc người chơi đang tương tác liên tục.
+ *  3. Tên miền phải được duyệt riêng cho H5 Games Ads; nếu không, môi trường thật
+ *     trả breakStatus=other ⇒ DOANH THU BẰNG 0 MÀ KHÔNG CÓ LỖI RÕ RÀNG.
+ *     Bản mẫu này vì thế HIỂN THỊ trạng thái ads thay vì im lặng. */
+const ads = {
+  ready: typeof window.adConfig === "function" && typeof window.adBreak === "function",
+  init() {
+    if (!this.ready) { $("adPill").textContent = "ads: KHÔNG có SDK (môi trường mẫu)"; return; }
+    try {
+      window.adConfig({ preloadAdBreaks: "on", sound: "on",
+        onReady: () => { $("adPill").textContent = "ads: sẵn sàng"; } });
+    } catch (err) { $("adPill").textContent = "ads: lỗi adConfig"; }
+  },
+  break(kind, cb) {
+    let done = false;
+    const finish = (status) => { if (done) return; done = true;
+      $("adPill").textContent = "ads: " + status; cb && cb(status); };
+    if (!this.ready) { setTimeout(() => finish("no-sdk"), 120); return; }
+    // Chốt an toàn: dù SDK không gọi adBreakDone, ta vẫn mở khoá sau 4s.
+    const guard = setTimeout(() => finish("timeout-guard"), 4000);
+    try {
+      window.adBreak({ type: kind, name: "starter-kit-" + kind,
+        beforeAd: () => { playing = false; },
+        afterAd: () => { clearTimeout(guard); },
+        adBreakDone: (info) => { clearTimeout(guard); finish((info && info.breakStatus) || "done"); },
+      });
+    } catch (err) { clearTimeout(guard); finish("throw"); }
+  },
+};
+$("btnAd").onclick = () => ads.break("reward", (s) => {
+  banner("ads: " + s);
+  if (s === "viewed") { ledger[1] += 25; pushFeed("Thưởng ad: làn 1 +25 xu"); }
+});
+$("btnAdOff").onclick = () => ads.break("start", (s) => banner("ads: " + s + " (vẫn chạy tiếp)"));
+
+/* -------------------------- bridge ra ngoài --------------------------- */
+/* Khi được nhúng trong iframe của cổng, giao tiếp qua postMessage.
+ * Bảo vệ: kiểm `event.source === window.parent` thay vì `event.origin`, vì iframe
+ * có thể chạy dưới origin mờ ("null") — khi đó event.origin KHÔNG dùng được.
+ * Đây là REQ-M3-001 của repo, áp vào bản mẫu. */
+/* -------------------------- bridge ra ngoài --------------------------- */
+/* REQ-M3-001 yêu cầu postMessage CÓ NONCE. Hai lớp, không thay thế nhau:
+ *   (1) `ev.source === window.parent` — chứng minh thông điệp đến từ KHUNG CHA.
+ *   (2) nonce — chứng minh thông điệp thuộc PHIÊN NÀY.
+ * Thiếu (2) thì một script khác trong cùng trang cha gửi `race:start` giả được.
+ *
+ * Luồng: cha gửi `bridge:hello {nonce}` → game khoá phiên, trả `race:ready {nonce}`
+ * → mọi lệnh sau phải kèm đúng nonce. Game KHÔNG tự sinh nonce: nếu tự sinh, kẻ tấn
+ * công gửi hello trước là chiếm phiên. */
+const BRIDGE_ALLOWED = ["bridge:hello", "race:start", "race:seed", "tiktok:event", "ad:break"];
+const guard = createNonceGuard();
+
+function wireBridge() {
+  addEventListener("message", (ev) => {
+    if (ev.source !== window.parent) return;             // (1) chỉ nhận từ khung cha
+    const r = inspectMessage(ev, guard, BRIDGE_ALLOWED); // (2) type + nonce
+    if (!r.ok) {
+      // Không im lặng: ghi lý do để gỡ lỗi được. Nhưng KHÔNG log payload (có thể chứa PII).
+      console.warn("[bridge] từ chối:", r.reason);
+      return;
+    }
+    if (r.type === "bridge:hello") {
+      reply({ type: "race:ready", nonce: guard.nonce, raceId: state.raceId });
+      return;
+    }
+    const d = r.data;
+    if (d.type === "race:seed") setSeed(String(d.seed || "").slice(0, 64));
+    else if (d.type === "race:start") $("btnRace").click();
+    else if (d.type === "tiktok:event") ingest(d.event);
+    else if (d.type === "ad:break") ads.break(d.kind || "start");
+  });
+
+  // Thông báo "tôi đã tải, chưa có phiên" — KHÔNG kèm nonce, vì chưa handshake.
+  if (window.parent !== window) reply({ type: "race:loaded" });
+}
+
+function reply(msg) {
+  try { window.parent.postMessage(msg, "*"); } catch (e) {}
+}
+
+/* Cho OBS browser source và console tự kiểm */
+window.Game9K = {
+  get seed() { return seed; },
+  /** Phơi bộ kiểm nonce để kiểm thử ĐỘC LẬP được — không cần dựng iframe thật. */
+  get nonceGuard() { return guard; },
+  setSeed, simulate, ingest, ads,
+  /** Chạy lại từ seed hiện tại và in kết quả — để người xem TỰ KIỂM. */
+  verify() { const r = simulate({ seed, boost: boostFor(ledger) }); console.table(r.lanes.map(l=>({rank:l.rank,name:l.name,finishTick:l.finishTick}))); return r; },
+};
+
+addEventListener("keydown", (e) => { if (e.key === "d" || e.key === "D") window.Game9K.verify(); });
+
+resize(); setSeed(seed); renderStandings(); drawFrame(state, 0);
+requestAnimationFrame(loop);
+wireBridge(); ads.init();
+</script>
+</body>
+</html>

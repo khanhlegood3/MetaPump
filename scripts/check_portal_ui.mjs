@@ -336,12 +336,29 @@ assert(signable.length === 0, 'không cổng nào đủ điều kiện ký (dữ
 // ---------- playground ----------
 $$('#tabs button').find((b) => b.dataset.view === 'play').dispatchEvent(new w.MouseEvent('click', { bubbles: true }));
 await wait(300);
-assert($$('#game-list .game-item').length === 6, 'playground liệt kê 6 game');
-assert($$('#game-list .game-item.playable').length === 1, 'đúng 1 game chơi được');
+// 7 = 6 khung + game mẫu của Starter Kit (ADR-0031). Game mẫu KHÔNG `playable`
+// vì nó chạy trong iframe riêng, không dùng canvas `#stage`.
+assert($$('#game-list .game-item').length === 7, 'playground liệt kê 7 game');
+assert($$('#game-list .game-item.playable').length === 1, 'đúng 1 game chơi được (Neon Drift)');
+assert($$('#game-list .open-frame').length === 1, 'đúng 1 game mở qua iframe');
 $('#btn-play').dispatchEvent(new w.MouseEvent('click', { bubbles: true }));
 await wait(400);
 assert($('#hud-lives').textContent === '3', 'bắt đầu lại thì đủ 3 mạng', $('#hud-lives').textContent);
 assert(/\d+/.test($('#hud-score').textContent), 'HUD hiện điểm số');
+
+// ---------- câu hỏi mở (§11, ADR-0031) ----------
+$$('#tabs button').find((b) => b.dataset.view === 'questions').dispatchEvent(new w.MouseEvent('click', { bubbles: true }));
+await wait(500);
+assert($('#view-questions').hidden === false, 'tab "Câu hỏi mở" mở được');
+const oqItems = $$('#oq-list .gate-card');
+assert(oqItems.length === 11, 'hiện đủ 11 mục §11', String(oqItems.length));
+// Phần quan trọng nhất: KHÔNG có ô nhập nào. Chỉ đọc là ràng buộc cứng.
+assert($$('#view-questions input, #view-questions textarea, #view-questions select').length === 0,
+  'tab chỉ đọc nhưng có ô nhập');
+assert($$('#view-questions button[type="submit"], #view-questions .save-answer').length === 0,
+  'tab chỉ đọc nhưng có nút ghi');
+assert($('#oq-list').textContent.includes('Q-01'), 'không thấy Q-01');
+assert($('#oq-summary').textContent.length > 0, 'thiếu dòng tổng hợp');
 
 // ---------- access ----------
 $$('#tabs button').find((b) => b.dataset.view === 'access').dispatchEvent(new w.MouseEvent('click', { bubbles: true }));

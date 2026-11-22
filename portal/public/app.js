@@ -612,6 +612,10 @@ const GAMES = [
   { id: 'rush_hour_9', name: 'Rush Hour 9', studio: '—', version: 'v3.0.1', stars: '4.51', icon: '⬢' },
   { id: 'tile_zen', name: 'Tile Zen', studio: '—', version: 'v1.2.3', stars: '4.18', icon: '▦' },
   { id: 'mecha_brawl', name: 'Mecha Brawl', studio: '—', version: 'v0.4.0', stars: '3.12', icon: '✖' },
+  // Game mẫu của Starter Kit (ADR-0027). KHÁC Neon Drift: nó chạy trong iframe
+  // riêng vì là bản sinh tự động từ starter-kit/, không phải module của portal.
+  // `playable: false` để không bấm nhầm vào canvas Neon Drift; nút mở là `frame`.
+  { id: 'dino_race', name: 'Đua khủng long', studio: 'Starter Kit', version: 'v1.0', stars: '—', frame: '/assets/games/dino-race.html', icon: '🦕' },
 ];
 
 /** Game hiện có source để bàn giao cho studio. */
@@ -630,8 +634,23 @@ function renderGames() {
       ${g.hasSource
     ? '<button class="btn sm dl" data-game="' + esc(g.id) + '" title="Tải gói source để bàn giao cho studio">⤓ Tải</button>'
     : ''}
+      ${g.frame
+    ? '<button class="btn sm open-frame" data-frame="' + esc(g.frame) + '" data-nm="' + esc(g.name) + '">▶ Mở</button>'
+    : ''}
       <span class="badge ${g.playable ? 'ok' : ''}">${g.playable ? 'chơi' : 'khung'}</span>
     </div>`).join('');
+
+  // Nút "Mở": mở game trong iframe, có handshake nonce (REQ-M3-001).
+  //
+  // Vì sao phải handshake: game nằm cùng origin với portal, NHƯNG nó vẫn có thể
+  // bị nhúng ở nơi khác. Nonce tách PHIÊN — script khác trong cùng trang cha vẫn
+  // đọc được nonce nếu cùng origin, đó là giới hạn đã ghi ở ADR-0027 §7.
+  $$('#game-list .open-frame').forEach((btn) => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      openGameFrame(btn.dataset.frame, btn.dataset.nm);
+    });
+  });
 
   // Nút tải: gọi route CÓ KIỂM QUYỀN. Không dùng thẻ <a href> trần vì cần biết
   // lỗi (401/409) để báo cho người dùng thay vì tải về một trang lỗi.
@@ -682,6 +701,61 @@ function renderGames() {
     $$('#game-list .game-item').forEach((n) => n.setAttribute('aria-selected', 'false'));
     el.setAttribute('aria-selected', 'true');
   }));
+}
+
+/**
+ * Mở một game trong drawer, nạp bằng iframe, và bắt tay bằng nonce.
+ *
+ * Không tự sinh kết quả gì: nếu handshake thất bại, iframe vẫn hiện nhưng lệnh
+ * không gửi được — và ta GHI RA LÝ DO thay vì im lặng.
+ */
+function openGameFrame(src, name) {
+  const nonce = (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random())
+    .replace(/-/g, '');
+  $('#drawer-key').textContent = 'Game mẫu';
+  $('#drawer-title').textContent = name || 'Game';
+  $('#drawer-body').innerHTML = `
+    <p class="tiny muted" style="margin:0 0 8px;">
+      Chạy trong iframe cùng origin. Kết quả đua <b>tất định theo seed</b> — cùng seed
+      cho cùng cuộc đua, nên người xem kiểm lại được (<code>raceId</code>).
+    </p>
+    <div style="position:relative;padding-top:56.25%;border-radius:8px;overflow:hidden;border:1px solid var(--line-2);">
+      <iframe id="game-frame" src="${esc(src)}" title="${esc(name || 'game')}"
+        style="position:absolute;inset:0;width:100%;height:100%;border:0;"
+        sandbox="allow-scripts"></iframe>
+    </div>
+    <div class="tiny muted" style="margin-top:8px;" id="frame-status">đang nạp…</div>`;
+
+  const frame = $('#game-frame');
+  let ready = false;
+
+  frame.addEventListener('load', () => {
+    try {
+      frame.contentWindow.postMessage({ type: 'bridge:hello', nonce }, '*');
+    } catch (err) {
+      $('#frame-status').textContent = 'không gửi được hello: ' + err.message;
+    }
+  });
+
+  const onMsg = (ev) => {
+    if (ev.source !== frame.contentWindow) return;
+    const d = ev.data;
+    if (!d || typeof d !== 'object') return;
+    if (d.type === 'race:ready' && d.nonce === nonce) {
+      ready = true;
+      $('#frame-status').textContent = `đã bắt tay · raceId: ${d.raceId || '—'}`;
+    } else if (d.type === 'race:ready') {
+      // Nonce lệch ⇒ KHÔNG nhận. Nói ra thay vì im.
+      $('#frame-status').textContent = 'bắt tay thất bại: nonce không khớp';
+    } else if (d.type === 'race:loaded') {
+      $('#frame-status').textContent = 'game đã tải, đang chờ bắt tay…';
+    }
+  };
+  window.addEventListener('message', onMsg);
+  // Dọn listener khi drawer đóng — nếu không, mở 5 game là có 5 listener cùng nghe.
+  const cleanup = () => window.removeEventListener('message', onMsg);
+  const closeBtn = $('#drawer-close');
+  if (closeBtn) closeBtn.addEventListener('click', cleanup, { once: true });
 }
 
 function mountPlay() {
@@ -1043,6 +1117,96 @@ async function loadPending() {
   });
 }
 
+/* ------------------------------------------------------- câu hỏi còn mở */
+
+/**
+ * Tải bảng §11 và vẽ. Chỉ đọc — không nút nào ghi.
+ *
+ * Ba trạng thái phải phân biệt rõ:
+ *   · có dữ liệu       → vẽ bảng
+ *   · 503 prd_not_deployed → nói ĐÚNG lý do (docs/ không lên Vercel), không giả vờ trống
+ *   · lỗi khác         → nói lỗi, không để trang trắng
+ */
+const OQ_STATE = { loaded: false, data: null };
+
+async function loadOpenQuestions() {
+  const list = $('#oq-list');
+  const summary = $('#oq-summary');
+  list.innerHTML = '<p class="muted">Đang đọc…</p>';
+  summary.innerHTML = '';
+  try {
+    const r = await fetch('/api/open-questions', { headers: { accept: 'application/json' } });
+    const body = await r.json().catch(() => ({}));
+    if (!r.ok) {
+      // 503 = dữ liệu không được deploy. Đây là hạn chế ĐÃ BIẾT, phải nói rõ.
+      list.innerHTML = `<div class="empty"><strong>Không đọc được bảng §11.</strong>
+        <div class="tiny muted" style="margin-top:6px;">${esc(body.message || ('HTTP ' + r.status))}</div></div>`;
+      $('#oq-foot').textContent = '';
+      return;
+    }
+    OQ_STATE.data = body;
+    OQ_STATE.loaded = true;
+    renderOpenQuestions(body);
+  } catch (e) {
+    list.innerHTML = `<div class="empty">Lỗi mạng: ${esc(e.message)}</div>`;
+  }
+}
+
+const OQ_LABEL = {
+  blocking: 'chặn cứng', can_xac_nhan: 'cần xác nhận', gia_dinh: 'giả định',
+  mo: 'mở', dong: 'đã đóng', khong_ro: 'không đọc được',
+};
+const OQ_BADGE = { blocking: 'bad', can_xac_nhan: 'warn', gia_dinh: 'warn', mo: '', dong: 'ok', khong_ro: 'info' };
+
+function renderOpenQuestions(d) {
+  const c = d.counts || {};
+  const open = (d.items || []).filter((i) => i.state !== 'dong').length;
+  $('#oq-summary').innerHTML = `
+    <div class="kpi"><div class="h">Tổng mục §11</div><div class="n">${(d.items || []).length}</div></div>
+    <div class="kpi"><div class="h">Còn mở</div><div class="n">${open}</div></div>
+    <div class="kpi"><div class="h">Chặn cứng</div><div class="n">${(d.blocking || []).length}</div></div>
+    <div class="kpi"><div class="h">Không đọc được</div><div class="n">${(d.canXem || []).length}</div></div>`;
+
+  const badge = $('#oq-count');
+  if (badge) {
+    if ((d.blocking || []).length) { badge.hidden = false; badge.textContent = String(d.blocking.length); }
+    else badge.hidden = true;
+  }
+
+  $('#oq-list').innerHTML = (d.items || []).map((i) => {
+    const qs = i.clarifications || [];
+    return `
+    <div class="gate-card" data-oq="${esc(i.id)}">
+      <div class="gate-card-head" data-toggle>
+        <div class="gate-big">${esc(i.id)}</div>
+        <div style="flex:1;">
+          <div class="row" style="gap:8px;">
+            <h3>${esc(i.text || '')}</h3>
+            <span class="badge ${OQ_BADGE[i.state] || ''}">${esc(OQ_LABEL[i.state] || i.state)}</span>
+          </div>
+          <div class="tiny muted" style="margin-top:3px;">
+            người quyết: ${esc(i.owner || '—')} · ảnh hưởng: ${esc(i.impact || '—')}
+          </div>
+        </div>
+      </div>
+      ${qs.length ? `<div class="gate-body">
+        <div class="tiny muted" style="margin-bottom:6px;">Câu hỏi gợi ý — trả lời ở cột Owner, không phải ở đây:</div>
+        ${qs.map((q) => `
+          <div class="check">
+            <div class="box">?</div>
+            <div>
+              <div class="txt">${esc(q.question)}</div>
+              <div class="ev">${q.options.map((o) => '☐ ' + esc(o)).join(' · ')}</div>
+            </div>
+            <div></div>
+          </div>`).join('')}
+      </div>` : ''}
+    </div>`;
+  }).join('');
+
+  $('#oq-foot').textContent = `${esc(d.disclaimer || '')} Nguồn: ${esc(d.source || '')}`;
+}
+
 /* ------------------------------------------------------------------ nav */
 
 function showView(name) {
@@ -1054,6 +1218,7 @@ function showView(name) {
   if (name === 'dossier') { loadDossier(); wireDossier(); }
   if (name === 'play') { mountPlay(); renderGames(); renderSessions(); loadHandoff(); }
   if (name === 'access') { renderAccess(); loadPending(); }
+  if (name === 'questions') { loadOpenQuestions(); }
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
@@ -1068,6 +1233,7 @@ $('#f-type').onchange = (e) => { state.filters.type = e.target.value; renderBoar
 $('#f-gate').onchange = (e) => { state.filters.gate = e.target.value; renderBoard(); };
 
 $('#btn-new-issue').onclick = () => openNewIssue();
+$('#oq-reload').onclick = () => loadOpenQuestions();
 $('#btn-play').onclick = () => { if (!drift) mountPlay(); drift.game.start(); };
 
 function openNewIssue() {

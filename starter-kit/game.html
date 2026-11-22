@@ -514,7 +514,7 @@ function drawFrame(state, frameIdx) {
   for (let i = 0; i < n; i++) {
     const laneDef = LANES[i];
     const live = byId.get(laneDef.id);
-    const pos = f.pos[i];
+    const pos = f.positions[i];
     const y = laneY(i, n);
     const x = xFor(pos);
     // tên làn bên trái
@@ -524,7 +524,7 @@ function drawFrame(state, frameIdx) {
     ctx2d.fillStyle = "#e6edf3"; ctx2d.font = "600 11px ui-sans-serif,system-ui";
     ctx2d.textAlign = "left"; ctx2d.fillText(laneDef.name, 18, y + 4);
     // thân khủng long: khối chữ nhật bo, khác màu mỗi làn
-    const surge = f.surge[i];
+    const surge = f.surging[i];
     const w = surge ? 26 : 18, h = surge ? 20 : 14;
     ctx2d.fillStyle = laneDef.color;
     if (surge) { ctx2d.shadowColor = laneDef.color; ctx2d.shadowBlur = 16; }

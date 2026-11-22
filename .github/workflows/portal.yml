@@ -84,6 +84,14 @@ jobs:
         # kiểm gì. Khẳng định trước để nhánh bỏ qua không thể xảy ra trong CI.
         run: node -e "console.log('jsdom:', require.resolve('jsdom').slice(0, 40))"
 
+      # ADR-0031: cổng "game.html nạp là chạy". `build-parity.test.mjs` (docs.yml) chỉ
+      # chạy phần LÕI trong sandbox, không chạy phần VẼ — nên lỗi `f.pos` vs `f.positions`
+      # (crash ngay khi nạp, handshake nonce không bao giờ chạy) lọt qua 47 test xanh.
+      # File test nằm ở `starter-kit/test/dom/` để glob của docs.yml không bắt (nơi đó
+      # cố ý không npm install). Chạy ở đây vì bước dưới đã cài jsdom.
+      - name: Game mẫu nạp được và handshake nonce chạy thật (jsdom)
+        run: node --test "starter-kit/test/dom/*.test.mjs"
+
       - name: Kiểm giao diện thật bằng jsdom
         env: { PORTAL_UI_REQUIRE: '1' }
         run: node scripts/check_portal_ui.mjs

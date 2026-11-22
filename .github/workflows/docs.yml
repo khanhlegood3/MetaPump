@@ -106,6 +106,16 @@ jobs:
       - name: Starter Kit — game.html không trôi khỏi src/
         run: python3 starter-kit/build.py --check
 
+      # ADR-0031: portal KHÔNG đọc được docs/ lúc chạy (`.vercelignore` không ship docs/),
+      # nên §11 và game mẫu được SINH ra lúc build rồi commit. Cổng này bắt hai loại trôi:
+      #   (1) sửa PRD §11 mà quên sinh lại module;
+      #   (2) sửa starter-kit/game.html mà quên sinh lại bản portal.
+      # Reverse-test đã chạy: đổi 1 byte trong module sinh ⇒ exit 1.
+      # Q63 vẫn mở ở chỗ khác: `open_questions.mjs --check` (mục §11) CHƯA wire vào CI.
+      # Hai cổng khác nhau, đừng gộp — cái này chỉ so artifact với nguồn.
+      - name: Portal data — artifact sinh tự động không trôi khỏi nguồn
+        run: node scripts/gen_portal_data.mjs --check
+
       # Cầu tới Gemini Decisions API (ADR-0029) — chỉ test phần THUẦN.
       # Không có bước nào ở đây gọi mạng: `decide()` nhận `fetch` tiêm vào, và CLI
       # `decide_gate.mjs` tự thoát 2 khi thấy biến CI. Đây là chủ ý, không phải thiếu sót:

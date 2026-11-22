@@ -441,3 +441,46 @@ describe('tài nguyên tĩnh & header', () => {
     assert.match(r.body.note, /GITHUB_TOKEN/);
   });
 });
+
+describe('Câu hỏi mở (§11) — chỉ đọc', () => {
+  test('trả đủ 11 mục và nói rõ nguồn', async () => {
+    const r = await call('/api/open-questions');
+    assert.equal(r.status, 200);
+    assert.equal(r.body.items.length, 11, 'số mục §11 đã đổi — cập nhật kỳ vọng');
+    assert.match(r.body.source, /PRD-game9k\.md §11/);
+    // Đếm phải KHỚP với danh sách, không phải con số chép tay.
+    const counted = r.body.items.filter((i) => i.state === 'blocking').length;
+    assert.equal(r.body.counts.blocking, counted, 'counts.blocking lệch thực tế');
+    assert.deepEqual(r.body.blocking, r.body.items.filter((i) => i.state === 'blocking').map((i) => i.id));
+  });
+
+  test('mỗi mục mang câu hỏi có lựa chọn, không phải câu trả lời', async () => {
+    const r = await call('/api/open-questions');
+    for (const it of r.body.items) {
+      assert.ok(it.id, 'mục thiếu id');
+      assert.ok(it.owner, `${it.id} thiếu owner`);
+      assert.ok(Array.isArray(it.clarifications), `${it.id} thiếu clarifications`);
+      for (const c of it.clarifications) {
+        assert.equal(typeof c.question, 'string');
+        assert.ok(Array.isArray(c.options) && c.options.length >= 2, `${it.id} có câu hỏi <2 lựa chọn`);
+      }
+    }
+  });
+
+  test('route là CHỈ ĐỌC: không có phương thức ghi nào được nhận', async () => {
+    for (const method of ['POST', 'PUT', 'PATCH', 'DELETE']) {
+      const r = await call('/api/open-questions', { method, body: { id: 'Q-01', answer: 'x' } });
+      assert.ok(r.status >= 400, `${method} lọt qua (${r.status}) — route phải chỉ đọc`);
+    }
+    // Và sau các lần thử ghi, dữ liệu không đổi một byte.
+    const after = await call('/api/open-questions');
+    for (const it of after.body.items) assert.equal(it.answer, undefined, `${it.id} bị ghi đáp án`);
+  });
+
+  test('không rò toàn văn PRD (chỉ §11 đã phân tích)', async () => {
+    const r = await call('/api/open-questions');
+    const blob = JSON.stringify(r.body);
+    assert.ok(blob.length < 20_000, `phản hồi ${blob.length} B — nghi rò tài liệu đầy đủ`);
+    assert.ok(!blob.includes('Q51'), 'lọt nội dung ngoài §11');
+  });
+});
