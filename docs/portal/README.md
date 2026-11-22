@@ -178,7 +178,7 @@ Từ 2026-11-18, mỗi game có engine còn có **trang chơi riêng**: `/play/:
 | | Tab Playground (`/portal`) | Trang chơi (`/play/:id`) |
 |---|---|---|
 | Việc của nó | xem danh mục, tiến độ, bàn giao | dựng khung game + đếm phút chơi |
-| SDK | không | **có** (`/play-sdk.js`) |
+| SDK | không | **có** (`/assets/play-sdk.js`) |
 | CSP cần thêm | origin game ngoài | origin game ngoài **và** `secure.xsolla.com` |
 | Lỗi ở đây ảnh hưởng | cả portal | chỉ trang này |
 
@@ -191,6 +191,11 @@ Từ 2026-11-18, mỗi game có engine còn có **trang chơi riêng**: `/play/:
 - **không có `measure()`**.
 
 `GET /api/play/sdk` trả mảng `not_claimed` và UI in ra. Đừng bỏ câu đó đi cho gọn.
+
+> **Mọi tệp tĩnh phải nằm dưới `/assets/`.** Trên Vercel chỉ `/assets/:path*` được
+> rewrite vào function; một tệp ở `/play.js` trả 404 và trang trắng câm dù local
+> vẫn 200 (local và production phục vụ tệp tĩnh bằng hai cơ chế khác nhau).
+> Có ba test giữ điều này — xem ADR-0033 §5.0.
 
 **Phút chơi do MÁY CHỦ đếm.** Client gửi delta 5 giây; máy chủ cắt `deltaMs` ≤ 600 000,
 bỏ delta âm, và áp trần 240 phút/ngày. Ba hàng rào, mỗi cái chặn một kịch bản khác nhau —

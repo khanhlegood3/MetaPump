@@ -17,6 +17,7 @@ import assert from 'node:assert/strict';
 import { createPortalServer } from '../server.mjs';
 import { newDb } from './_pg.mjs';
 import { sha1Hex } from '../lib/xsolla.mjs';
+import fs from 'node:fs';
 
 const SANDBOX_ENV = {
   XSOLLA_ENV: 'sandbox',
@@ -103,7 +104,7 @@ describe('trang /play/:game', () => {
   });
 
   test('tệp tĩnh của trang chơi được phục vụ đúng MIME', async () => {
-    for (const f of ['/play.js', '/play-sdk.js', '/play.css']) {
+    for (const f of ['/assets/play.js', '/assets/play-sdk.js', '/assets/play.css']) {
       const r = await call(f);
       assert.equal(r.status, 200, f);
       const ct = r.headers.get('content-type');
@@ -118,6 +119,84 @@ describe('trang /play/:game', () => {
     for (const attrs of scripts) {
       assert.match(attrs, /type="application\/json"|src="/, `script không hợp lệ: ${attrs}`);
     }
+  });
+});
+
+/* ======================================= đường dẫn phải khớp production */
+
+describe('mọi tệp trang chơi nạp phải khớp một rewrite của Vercel', () => {
+  /*
+   * VÌ SAO CÓ KHỐI NÀY: bản đầu tôi đặt các tệp ở gốc (`/play.js`, `/play.css`,
+   * `/play-sdk.js`) và tự thêm route `GET /play.js` trong `server.mjs`. Local
+   * chạy HOÀN HẢO — 18/18 phép kiểm DOM xanh, 32 test route xanh. Nhưng
+   * `vercel.json` chỉ rewrite `/assets/:path*` vào function, nên trên production
+   * ba tệp đó **404**: trang vẫn trả 200, chỉ là KHÔNG có JS ⇒ trắng câm.
+   *
+   * Test này đọc HTML + JS thật, lấy mọi đường dẫn nội bộ, và đòi mỗi đường dẫn
+   * khớp một `source` trong `vercel.json`. Local-ok/production-404 không thể lọt
+   * qua được nữa.
+   */
+  const cfg = JSON.parse(fs.readFileSync(new URL('../../vercel.json', import.meta.url), 'utf8'));
+  const sources = cfg.rewrites.map((r) => r.source);
+
+  /**
+   * `:path*` trong vercel.json → regex.
+   *
+   * VIẾT LẠI vì bản đầu sai hai lần, cùng một chỗ: escape regex ăn luôn dấu `*`
+   * của tham số, nên `/assets/:path*` thành `[^/]+\*` và MỌI asset đều bị báo
+   * "không khớp". Nay thay tham số bằng chuỗi tạm TRƯỚC khi escape, rồi thay lại
+   * sau — thứ tự đó không còn khe cho `*` bị escape.
+   */
+  const toRegex = (src) => {
+    const parts = [];
+    const withPlaceholders = src.replace(/:[A-Za-z_]\w*(\*)?/g, (_, star) => {
+      parts.push(star ? '.*' : '[^/]+');
+      return `\u0000${parts.length - 1}\u0000`;
+    });
+    const escaped = withPlaceholders.replace(/[.*+?^${}()|[\]\\]/g, (m) => `\\${m}`);
+    const restored = escaped.replace(/\u0000(\d+)\u0000/g, (_, i) => parts[Number(i)]);
+    return new RegExp(`^${restored}$`);
+  };
+
+  const matches = (pathname) => sources.some((src) => toRegex(src).test(pathname));
+
+  test('bộ khớp rewrite tự nó đúng — kiểm bằng ví dụ biết trước', () => {
+    // Nếu bộ khớp hỏng, hai test dưới sẽ xanh/đỏ vì lý do sai. Kiểm chính nó trước.
+    assert.equal(toRegex('/assets/:path*').test('/assets/play.js'), true);
+    assert.equal(toRegex('/assets/:path*').test('/assets/play-sdk.js'), true);
+    assert.equal(toRegex('/assets/:path*').test('/play.js'), false);
+    assert.equal(toRegex('/play/:path*').test('/play/neon_drift'), true);
+    assert.equal(toRegex('/portal').test('/portal'), true);
+  });
+
+  const html = fs.readFileSync(new URL('../../portal/public/play.html', import.meta.url), 'utf8');
+  const glue = fs.readFileSync(new URL('../../portal/public/play.js', import.meta.url), 'utf8');
+
+  test('mọi src/href nội bộ trong play.html khớp rewrite Vercel', () => {
+    const refs = [...html.matchAll(/(?:src|href)="(\/[^"]*)"/g)].map((m) => m[1]);
+    assert.ok(refs.length >= 3, `phải tìm thấy asset trong HTML, thấy ${refs.length}`);
+    for (const ref of refs) {
+      // `/portal` và `/play/:game` là trang, không phải asset — chúng có rewrite riêng
+      // nhưng kiểm ở đây cũng đúng: nếu không khớp, link trên trang cũng 404.
+      assert.ok(matches(ref), `${ref} không khớp rewrite nào của Vercel ⇒ production 404`);
+    }
+  });
+
+  test('import trong play.js khớp rewrite Vercel', () => {
+    const imports = [...glue.matchAll(/from '(\/[^']*)'/g)].map((m) => m[1]);
+    assert.ok(imports.length >= 1, 'play.js phải import SDK');
+    for (const ref of imports) {
+      assert.ok(matches(ref), `${ref} không khớp rewrite nào ⇒ production không nạp được SDK`);
+    }
+  });
+
+  test('không tệp trang chơi nào được phục vụ ở GỐC — chỉ qua /assets/', () => {
+    // Route gốc chỉ dành cho bốn tệp có từ trước. Thêm tệp mới ở gốc là lặp lại
+    // đúng lỗi vừa sửa.
+    const server = fs.readFileSync(new URL('../../portal/server.mjs', import.meta.url), 'utf8');
+    const rootLoop = server.match(/for \(const f of \[([^\]]*)\]\) \{\s*route\('GET', `\/\$\{f\}`/);
+    assert.ok(rootLoop, 'không tìm thấy danh sách tệp phục vụ ở gốc');
+    assert.doesNotMatch(rootLoop[1], /play/, `tệp trang chơi nằm ở gốc: ${rootLoop[1]}`);
   });
 });
 

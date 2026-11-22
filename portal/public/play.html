@@ -14,9 +14,15 @@
 
   Ràng buộc CSP: `script-src 'self'` ⇒ KHÔNG script inline. Vì vậy state khởi
   động đi qua thẻ JSON `#play-boot` và mọi mã nằm trong `play-sdk.js`/`play.js`.
+
+  Ràng buộc THỨ HAI, và tôi đã suýt làm sai: mọi tệp tĩnh phải nằm dưới
+  `/assets/`. Trên Vercel chỉ có rewrite cho `/assets/:path*`; một tệp ở
+  `/play.js` không khớp rewrite nào nên trả 404 — trang vẫn 200 nhưng KHÔNG có
+  JS, tức là trắng câm. Local chạy tốt vì server có route riêng cho từng tệp,
+  nên lỗi này chỉ lộ sau khi deploy.
 -->
-<link rel="stylesheet" href="/app.css">
-<link rel="stylesheet" href="/play.css">
+<link rel="stylesheet" href="/assets/app.css">
+<link rel="stylesheet" href="/assets/play.css">
 </head>
 <body class="play-body">
 <script type="application/json" id="play-boot">{{BOOT}}</script>
@@ -80,6 +86,6 @@
   </aside>
 </div>
 
-<script type="module" src="/play.js"></script>
+<script type="module" src="/assets/play.js"></script>
 </body>
 </html>

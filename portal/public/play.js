@@ -6,7 +6,7 @@
  * việc đếm.
  */
 
-import * as sdk from '/play-sdk.js';
+import * as sdk from '/assets/play-sdk.js';
 
 const $ = (id) => document.getElementById(id);
 const boot = (() => {

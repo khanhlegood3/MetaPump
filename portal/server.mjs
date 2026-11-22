@@ -507,10 +507,9 @@ export async function createPortalServer({
     return serve(ctx, 'play.html', { BOOT: bootJson });
   });
 
-  // Trang chơi cần ba tệp tĩnh; khai riêng thay vì mở cả thư mục public.
-  for (const f of ['play.js', 'play.css', 'play-sdk.js']) {
-    route('GET', `/${f}`, (ctx) => serve(ctx, f));
-  }
+  // Trang chơi KHÔNG có route tĩnh riêng ở gốc. Ba tệp của nó được phục vụ qua
+  // `/assets/:file` như mọi tệp khác — vì trên Vercel chỉ `/assets/:path*` được
+  // rewrite vào function. Đặt ở `/play.js` thì production 404 dù local 200.
 
   /* ==================== PLAY SDK + XSOLLA SANDBOX (ADR-0033) ====================
    *

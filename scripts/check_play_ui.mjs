@@ -140,7 +140,10 @@ function loadModules(window) {
     .replace(/^export (const|function|async function) /gm, '$1 ')
     .replace(/^export \{.*$/gm, '');
   const glueSrc = fs.readFileSync(path.join(PUBLIC, 'play.js'), 'utf8')
-    .replace(/^import \* as sdk from '\/play-sdk\.js';$/m, '');
+    // Đường dẫn đã đổi sang `/assets/…` (bắt buộc, xem play.html). Bản đầu tôi
+    // hard-code `/play-sdk.js` nên dòng import cũ không bị bỏ và jsdom ném
+    // "Cannot use import statement outside a module". Nay khớp MỌI dòng import.
+    .replace(/^import \* as sdk from '[^']*';$/m, '');
 
   // SDK dùng `export`; ta bọc thành IIFE trả về đối tượng công khai.
   /*
@@ -290,7 +293,9 @@ console.log('▶ kiểm trang chơi bằng DOM thật (jsdom)\n');
     if (/type="application\/json"/.test(attrs)) continue;
     assert(inner.trim() === '', `script không có src nhưng có nội dung: ${attrs.trim()}`);
   }
-  assert(scripts.some(([, a]) => /src="\/play\.js"/.test(a)), 'phải nạp play.js bằng src');
+  // Khớp MỌI đường dẫn có `play.js` — bản đầu hard-code `/play.js` ở gốc và đỏ
+  // oan sau khi chuyển sang `/assets/play.js`.
+  assert(scripts.some(([, a]) => /src="[^"]*play\.js"/.test(a)), 'phải nạp play.js bằng src');
 }
 
 /* 5. Thẻ Xsolla nói LÝ DO khi chưa cấu hình — không ẩn, không nút giả. */

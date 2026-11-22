@@ -155,6 +155,28 @@ làm đỏ nghĩa là assertion đang đo sai thứ.
 | SDK xoá `pendingMs` khi mất mạng | 1 đỏ — **sau khi sửa một assertion đo sai** |
 | Bỏ kiểm `ev.source` | 1 đỏ — **sau khi sửa một assertion đo sai** |
 
+### 5.0 Lỗi CHỈ xảy ra trên production — và đã lọt qua mọi cổng local
+
+Bản đầu đặt ba tệp của trang chơi ở **gốc**: `/play.js`, `/play.css`,
+`/play-sdk.js`, kèm route `GET /play.js` trong `server.mjs`.
+
+- Local: 18/18 phép kiểm DOM xanh, 32 test route xanh, máy chủ trả 200 cho cả ba.
+- Production: `vercel.json` **chỉ** rewrite `/assets/:path*` vào function. Ba tệp
+  ở gốc không khớp rewrite nào ⇒ **404**. Trang vẫn 200, chỉ là **không có JS** —
+  trắng câm, và không log nào nói tại sao.
+
+Đây là loại lỗi tệ nhất trong cả loạt: mọi cổng local đều xanh, vì local và
+production phục vụ tệp tĩnh bằng **hai cơ chế khác nhau**.
+
+Nay: mọi tệp ở `/assets/`, và có ba cổng giữ đúng —
+(1) mọi `src`/`href` trong `play.html` phải khớp một rewrite của `vercel.json`,
+(2) mọi `import` trong `play.js` cũng vậy, (3) không tệp trang chơi nào được
+thêm vào danh sách phục vụ ở gốc.
+
+Viết cổng này cũng sai hai lần, cùng một chỗ: escape regex ăn luôn dấu `*` của
+`:path*`. Vì vậy có thêm một phép kiểm **chính bộ khớp** bằng ví dụ biết trước —
+nếu bộ khớp hỏng, hai phép kiểm kia sẽ xanh/đỏ vì lý do sai.
+
 ### 5.1 Hai assertion đầu tiên của tôi là test rỗng
 
 Ghi lại vì đây là loại lỗi tệ nhất trong bộ test:
