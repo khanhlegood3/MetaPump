@@ -90,11 +90,27 @@ Hai thứ này không cùng loại giấy phép, không cùng cơ quan quản l�
 
 | # | Phương án | Rủi ro pháp lý | Chi phí | Nhận xét |
 |---|---|---|---|---|
-| **A** | **Không tự vận hành.** Tích hợp một giao thức lợi suất **đã có giấy phép** (hoặc đã có ý kiến pháp lý), Game9K chỉ làm giao diện phân phối | Thấp nhất | Thấp | Mất phần lớn biên lợi nhuận, nhưng **không** tạo ra nghĩa vụ quản lý quỹ |
+| **A** | **Không tự vận hành.** Tích hợp một giao thức lợi suất **đã có giấy phép** (hoặc đã có ý kiến pháp lý), Game9K chỉ làm giao diện phân phối | **Chưa xác định** — xem ⚠️ dưới | Thấp | Mất phần lớn biên lợi nhuận, nhưng **không** tạo ra nghĩa vụ quản lý quỹ |
 | **B** | Thực thể riêng, **chỉ nhà đầu tư tinh vi**, không bán cho người chơi | Trung bình | Trung bình | Thu hẹp thị trường gần như về 0 với sản phẩm game |
 | **C** | Tự vận hành, bán cho công chúng | **Cao** | Cao | Cần giấy phép đầy đủ + ý kiến pháp lý ở từng thị trường |
 
-**Đề xuất của AI: phương án A.** Lý do không phải vì nó dễ, mà vì nó **đúng với
+> ### ⚠️ Sửa lại (2026-11-22): "phân phối" **không** tự động là rủi ro thấp
+>
+> Bản đầu của ADR này ghi phương án A là "rủi ro thấp nhất" vì **không giữ tiền**. Đó là
+> kết luận theo trực giác, và nó **có thể sai**.
+>
+> Theo **SIBA** của Cayman, danh sách hoạt động bị điều chỉnh **không chỉ** có "quản lý":
+> *"making arrangements in relation to the securities **with a view to another person dealing
+> in securities**"* = **securities arranging** — cũng nằm trong danh sách phải có giấy phép.
+>
+> Nghĩa là: nếu Game9K đưa giao diện cho người chơi tiếp cận sản phẩm của bên thứ ba **và
+> thu phí**, Game9K có thể đang **arranging securities**.
+>
+> **Không giữ tiền không đồng nghĩa không bị điều chỉnh.** Xem
+> [`docs/12-decisions/2026-11-22-doi-thu-loi-suat-va-hop-tac.md` §4](../12-decisions/2026-11-22-doi-thu-loi-suat-va-hop-tac.md)
+
+**Đề xuất của AI: phương án A** — vẫn là phương án ít rủi ro **vận hành** nhất, nhưng
+**rủi ro pháp lý chưa xác định** cho tới khi có câu trả lời cho câu hỏi thứ 4 dưới đây. Lý do không phải vì nó dễ, mà vì nó **đúng với
 điều PO muốn**: tách hẳn khỏi launchpad (ADR-0024). Phương án A tách biệt **hoàn
 toàn** — Game9K không giữ tiền, không quản lý vị thế, không chịu rủi ro funding.
 Nếu muốn giữ biên lợi nhuận, có thể thu **phí phân phối**, thứ không cần giấy phép
@@ -109,6 +125,9 @@ quản lý quỹ.
    chính mình) không?
 3. Nếu người dùng là người chơi game (không phải nhà đầu tư tinh vi), có yêu cầu
    **công bố rủi ro** hay **giới hạn** nào bắt buộc không?
+4. **Nếu Game9K chỉ hiển thị/phân phối sản phẩm của bên đã có giấy phép và thu phí phân
+   phối, hoạt động đó có phải "securities arranging" theo SIBA không?** Có miễn trừ nào cho
+   phân phối thuần kỹ thuật (không giới thiệu, không thu phí) không?
 
 > Ba câu này **khác** ba câu đang chờ ở [`changelog/README.md` §6](../../changelog/README.md).
 > Không gộp chúng vào cùng một lần hỏi luật sư — chúng thuộc hai lĩnh vực khác nhau.
