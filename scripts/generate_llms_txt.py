@@ -68,6 +68,7 @@ SECTIONS: list[tuple[str, str, str]] = [
 # Trang phải đứng đầu toàn bộ index — "đọc cái này trước".
 START = [
     ("README.md", "../README.md", "Game9K Launchpad — tổng quan dự án"),
+    ("changelog", "changelog/README.md", "Nhật ký thay đổi giao thức (đã xảy ra)"),
 ]
 
 # Một số tệp có tiêu đề không nằm ở dòng 1 (bảng, khối trích dẫn). Đọc 2 KB đầu.

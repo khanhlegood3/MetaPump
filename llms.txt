@@ -6,6 +6,7 @@
 
 ## Bắt đầu đọc
 - [Game9K Launchpad — tổng quan dự án](https://github.com/lexuankhanh1612/MetaPump/blob/main/README.md)
+- [Nhật ký thay đổi giao thức (đã xảy ra)](https://github.com/lexuankhanh1612/MetaPump/blob/main/changelog/README.md)
 
 ## Hiểu sản phẩm
 - [Đặc tả kỹ thuật (yellow paper, white paper)](/docs/11-whitepaper/llms.txt)

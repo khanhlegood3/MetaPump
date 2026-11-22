@@ -68,6 +68,11 @@ jobs:
       - name: llms.txt up to date
         run: python3 scripts/generate_llms_txt.py --check
 
+      # Nhật ký công khai không chặn build nên dễ trôi nhất. Bước này giữ mỗi
+      # mục có 4 trường, ngày giảm dần, và KHÔNG có số tiền khi PO chưa quyết §5.
+      - name: Protocol changelog well-formed
+        run: python3 scripts/check_changelog.py
+
       - name: BDD scenarios have IDs and are referenced by tests
         run: python3 scripts/check_bdd.py
 
