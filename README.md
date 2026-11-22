@@ -42,6 +42,10 @@ Phân phối game như Poki, đánh giá theo *từng phiên bản* như arena.i
 > **Xem được từ sản phẩm:** tab **"Câu hỏi mở"** trên `https://game9k.vercel.app/portal` hiển thị đúng 11 mục đó.
 > Nó **chỉ đọc** — không câu trả lời nào được ghi hộ, đóng một mục vẫn là việc của người chịu trách nhiệm
 > ghi trong PRD: [ADR-0031](docs/08-adr/ADR-0031-portal-hien-thi-cau-hoi-mo.md).
+>
+> **Chơi thử:** Playground có hai game đua khủng long — bản **nội bộ** (tất định theo seed, kiểm lại được)
+> và bản **LIVE demo** nhúng từ project ngoài `Game9K-Starter-Kit` (không chép mã, không nối live thật):
+> [ADR-0032](docs/08-adr/ADR-0032-nhung-game-ngoai-vao-playground.md).
 
 > **Trước khi sửa bất kỳ con số nào, đọc [`AGENTS.md`](AGENTS.md)** — ba luật cứng (số liệu có
 > nguồn, không sửa PDF tay, khai báo khoảng trống) và luật thứ tư *grep trước khi khẳng định*,

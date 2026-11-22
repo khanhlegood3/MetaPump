@@ -65,5 +65,7 @@
   Trạng thái: Proposed — chờ PO ký
 - [ADR-0031 — Portal hiển thị câu hỏi mở: **sinh dữ liệu lúc build, chỉ đọc lúc chạy**](https://github.com/lexuankhanh1612/MetaPump/blob/main/docs/08-adr/ADR-0031-portal-hien-thi-cau-hoi-mo.md)
   Trạng thái: Proposed — chờ PO ký
+- [ADR-0032 — Nhúng game **ngoài** vào Playground: học từ xa, không chép một dòng](https://github.com/lexuankhanh1612/MetaPump/blob/main/docs/08-adr/ADR-0032-nhung-game-ngoai-vao-playground.md)
+  Trạng thái: Proposed — chờ PO ký
 - [Architecture Decision Records](https://github.com/lexuankhanh1612/MetaPump/blob/main/docs/08-adr/README.md)
   1. Copy template ở cuối file bất kỳ.

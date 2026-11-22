@@ -1361,10 +1361,13 @@ export async function createPortalServer({
     //   • app.js/dossier.js đặt vị trí/thanh tiến độ bằng `.style` trực tiếp;
     //     chuyển hết sang class tĩnh là việc lớn mà lợi ích an ninh ~0: script
     //     vẫn bị chặn inline nên không ai chèn được style qua XSS.
-    // `frame-src` phải cho phép 'self' để khung xem PDF tải được.
+    // `frame-src` phải cho phép 'self' để khung xem PDF tải được — VÀ phải khai
+    // origin của game ngoài, nếu không iframe trong Playground bị chặn im lặng.
+    // Giữ khớp với `vercel.json`; `adapter.test.mjs` kiểm cả hai.
+    const EXTERNAL_GAME_ORIGIN = 'https://game9k-starter-kit-black.vercel.app';    // `frame-src` phải cho phép 'self' để khung xem PDF tải được.
     res.setHeader('content-security-policy',
       "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; "
-      + "img-src 'self' data:; frame-src 'self'; connect-src 'self'; "
+      + `img-src 'self' data:; frame-src 'self' ${EXTERNAL_GAME_ORIGIN}; connect-src 'self'; `
       + "base-uri 'none'; form-action 'self'; frame-ancestors 'self'");
     res.setHeader('referrer-policy', 'no-referrer');
     res.setHeader('x-content-type-options', 'nosniff');

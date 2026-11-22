@@ -66,7 +66,46 @@ process.on('exit', cleanup);
 /* --------------------------------------------------------------- jsdom */
 
 const vc = new VirtualConsole();
+/**
+ * Lỗi console đến từ ĐÂU?
+ *
+ * `VirtualConsole` của jsdom nhận cả lỗi của **iframe con** — không chỉ trang cha.
+ * Đo được: dựng một iframe trỏ tới server nhỏ có `notDefined.foo()` thì lỗi đó LỌT
+ * vào đây. Trên runner CI (có internet) iframe game ngoài tải được nên
+ * `game.js` / `bridge.js` chạy thật; sandbox của agent KHÔNG có egress nên chỉ thấy
+ * một dòng "Could not load iframe". **Đó** là lý do bước này xanh ở local mà đỏ ở CI
+ * — không phải do thiếu dấu nháy kép, cũng không phải ngẫu nhiên.
+ *
+ * CÁCH PHÂN BIỆT — đã đo, không đoán:
+ *   `e.detail.window` KHÔNG tồn tại (thử rồi: cả lỗi cha lẫn con đều `detail: []`).
+ *   Thứ duy nhất phân biệt được là **origin trong stack**: lỗi của iframe con mang
+ *   origin của nó (`http://localhost:44333/`), lỗi của portal mang origin portal.
+ *
+ * Nên: lỗi mà stack trỏ ra NGOÀI origin của portal ⇒ của iframe con ⇒ bỏ qua,
+ * nhưng ĐẾM và in ra, để không ai tưởng đã kiểm được nhiều hơn thực tế.
+ */
+const childFrameErrors = [];
+const fromChildFrame = (e) => {
+  const txt = String(e?.detail?.stack || e?.stack || e?.message || '');
+  // BẪY ĐÃ MẮC: lớp ký tự đầu tiên tôi viết là `[^\s):]+` — loại luôn dấu `:`, nên
+  // `http://127.0.0.1:8791/...` bị cắt thành `http://127.0.0.1`, KHÔNG khớp `base`,
+  // và MỌI lỗi của portal bị xếp nhầm là "của iframe con" ⇒ cổng mù hoàn toàn.
+  // Phải loại `)` và khoảng trắng, nhưng GIỮ `:` (cổng nằm sau nó).
+  const urls = txt.match(/https?:\/\/[^\s)]+/g) || [];
+  // Không có URL nào ⇒ không kết luận được ⇒ coi là lỗi CỦA PORTAL (an toàn hơn).
+  if (!urls.length) return false;
+  // Host của portal — so theo host, không theo chuỗi `base`, để `:port` không đánh lừa.
+  const selfHost = new URL(base).host;
+  return urls.every((u) => {
+    try { return new URL(u).host !== selfHost; } catch { return false; }  // không parse được ⇒ của portal
+  });
+};
+
 vc.on('jsdomError', (e) => {
+  if (fromChildFrame(e)) {
+    childFrameErrors.push(String(e.message).slice(0, 160));
+    return;
+  }
   const m = String(e.message);
   // jsdom không thực thi <script type="module"> (module links không được hỗ trợ).
   // Đó là giới hạn của jsdom, không phải lỗi của trang — app.js được nạp thủ công bên dưới.
@@ -338,15 +377,39 @@ $$('#tabs button').find((b) => b.dataset.view === 'play').dispatchEvent(new w.Mo
 await wait(300);
 // 7 = 6 khung + game mẫu của Starter Kit (ADR-0031). Game mẫu KHÔNG `playable`
 // vì nó chạy trong iframe riêng, không dùng canvas `#stage`.
-assert($$('#game-list .game-item').length === 7, 'playground liệt kê 7 game');
+assert($$('#game-list .game-item').length === 8, 'playground liệt kê 8 game (6 khung + nội bộ + ngoài)');
 assert($$('#game-list .game-item.playable').length === 1, 'đúng 1 game chơi được (Neon Drift)');
-assert($$('#game-list .open-frame').length === 1, 'đúng 1 game mở qua iframe');
+assert($$('#game-list .open-frame').length === 2, 'đúng 2 game mở qua iframe (nội bộ + ngoài)');
+assert($$('#game-list .open-frame[data-ext="1"]').length === 1, 'đúng 1 game ngoài');
 // Nhãn đếm phải KHỚP danh sách, không phải số chép tay. Nhãn "1 / 6" từng trôi khi
 // thêm game thứ 7. Nếu ai để lại số cứng, dòng dưới đỏ.
 {
   const runs = $$('#game-list .game-item.playable').length + $$('#game-list .open-frame').length;
   const label = $('#game-count').textContent.trim();
-  assert(label === `${runs} / 7 chạy được`, 'nhãn đếm game không khớp danh sách', label);
+  assert(label === `${runs} / 8 chạy được`, 'nhãn đếm game không khớp danh sách', label);
+}
+
+// Game NGOÀI (ADR-0032): mở drawer, kiểm iframe trỏ đúng origin và phần ghi nguồn
+// có mặt. Ta KHÔNG kiểm iframe tải được — trình duyệt không cho trang cha đọc nội
+// dung khác origin. Kiểm đúng thứ kiểm được: `src`, `sandbox`, và lời công bố.
+{
+  const ext = $('#game-list .open-frame[data-ext="1"]');
+  ext.dispatchEvent(new w.MouseEvent('click', { bubbles: true }));
+  await wait(120);
+  const fr = $('#game-frame');
+  assert(fr, 'game ngoài không tạo được iframe');
+  assert(fr.src.includes('game9k-starter-kit-black.vercel.app'), 'iframe trỏ sai origin', fr.src);
+  assert(fr.src.includes('demo=1'), 'iframe thiếu demo=1 ⇒ treo chờ live thật', fr.src);
+  // Sandbox KHÔNG được có allow-same-origin: có nó là iframe chạm được cookie portal.
+  assert(!(fr.getAttribute('sandbox') || '').includes('allow-same-origin'),
+    'sandbox có allow-same-origin ⇒ iframe ngoài chạm được cookie/localStorage của portal');
+  const body = $('#drawer-body').textContent;
+  assert(/DEMO/.test(body), 'không nói rõ đang chạy demo');
+  assert(/LICENSE|Licence/.test(body), 'không ghi trạng thái licence');
+  assert(body.includes('Game9K-Starter-Kit'), 'không ghi nguồn repo');
+  assert($('#drawer-body a[target="_blank"]'), 'thiếu link mở tab mới để tự kiểm');
+  $('#drawer-close').dispatchEvent(new w.MouseEvent('click', { bubbles: true }));
+  await wait(80);
 }
 $('#btn-play').dispatchEvent(new w.MouseEvent('click', { bubbles: true }));
 await wait(400);
@@ -380,7 +443,23 @@ assert(cells.slice(0, -1).every((c) => !c.textContent.includes('✓')), 'không 
 /* -------------------------------------------------------------- report */
 
 if (errors.length) {
-  const filtered = errors.filter((e) => !/Not implemented: navigation|Could not parse CSS/.test(e));
+  // Ba loại nhiễu của CHÍNH jsdom, không phải lỗi của portal:
+  //   • navigation: jsdom không thực thi điều hướng;
+  //   • CSS: jsdom không parse hết cú pháp CSS hiện đại;
+  //   • "Could not load iframe <url>": jsdom KHÔNG có mạng tới origin ngoài. Game ngoài
+  //     (ADR-0032) trỏ sang project Vercel khác nên jsdom chắc chắn báo dòng này.
+  //     Nếu lọc rộng hơn (bỏ mọi dòng có "iframe") thì lỗi THẬT về iframe sẽ lọt — nên
+  //     chỉ lọc đúng tiền tố này, và chỉ khi URL thuộc origin đã khai.
+  // Nhận diện theo Ý NGHĨA, không theo dấu câu. Bản đầu tôi khớp đúng
+  // `Could not load iframe: "https://…` — kèm dấu nháy kép. jsdom trên runner CI
+  // không có dấu đó, nên cổng ĐỎ ở CI trong khi local XANH: một phụ thuộc vào định
+  // dạng thông điệp của thư viện, đúng loại "test dối" cần tránh. Giờ chỉ cần đúng
+  // chủ thể (không tải được iframe) + đúng origin đã khai.
+  const jsdomIframeNoise = new RegExp(
+    String.raw`Could not load iframe.*game9k-starter-kit-black\.vercel\.app`,
+  );
+  const filtered = errors.filter((e) => !/Not implemented: navigation|Could not parse CSS/.test(e)
+    && !jsdomIframeNoise.test(e));
   if (filtered.length) bad('không có lỗi runtime trong console', filtered.slice(0, 4).join(' | '));
   else ok('không có lỗi runtime trong console');
 } else ok('không có lỗi runtime trong console');
@@ -388,6 +467,11 @@ if (errors.length) {
 const failed = results.filter((r) => !r.ok);
 for (const r of results) console.log(`${r.ok ? '  ✓' : '  ✗'} ${r.name}${r.ok ? '' : `  ← ${r.why}`}`);
 console.log(`\n${results.length - failed.length}/${results.length} kiểm tra UI đạt`);
+if (childFrameErrors.length) {
+  // MINH BẠCH: nói ra thứ đã bỏ qua. Im lặng bỏ qua là kiểu "test dối" tệ nhất.
+  console.log(`ℹ️  bỏ qua ${childFrameErrors.length} lỗi console từ iframe CON (không phải mã portal):`);
+  for (const e of childFrameErrors.slice(0, 3)) console.log(`   · ${e}`);
+}
 if (failed.length) {
   console.log('\nlog server (200 dòng cuối):');
   console.log(srvLog.join('').split('\n').slice(-40).join('\n'));

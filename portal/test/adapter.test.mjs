@@ -235,6 +235,30 @@ describe('adapter Vercel — asset, CSP và khung xem PDF', () => {
     });
   });
 
+  test('CSP phải khai origin game ngoài — nếu không iframe Playground bị chặn im lặng', async () => {
+    // `frame-src 'self'` từ chối MỌI origin khác. Nhúng game ngoài mà quên khai origin
+    // thì iframe trắng, console chỉ có một dòng CSP — không ai thấy khi chỉ đọc code.
+    //
+    // Cổng này kiểm HAI nơi, vì production và local đi hai đường khác nhau:
+    //   • `vercel.json`  → header do Vercel gắn (production)
+    //   • `server.mjs`   → header do server tự set (local + test)
+    // Sửa một nơi mà quên nơi kia là lỗi chỉ lộ sau khi deploy.
+    const ORIGIN = 'https://game9k-starter-kit-black.vercel.app';
+
+    await withAdapter({ PORTAL_DB: ':memory:', DATABASE_URL: undefined }, async (base) => {
+      const csp = (await fetch(`${base}/portal`)).headers.get('content-security-policy');
+      assert.ok(csp.includes(ORIGIN), `CSP runtime thiếu ${ORIGIN}`);
+      // Vẫn phải giữ 'self' cho khung PDF — thêm origin KHÔNG được thay 'self'.
+      assert.match(csp, /frame-src 'self' [^;]*game9k-starter-kit-black/, "đã thay 'self' thay vì thêm");
+    });
+
+    const cfg = JSON.parse(fs.readFileSync(new URL('../../vercel.json', import.meta.url), 'utf8'));
+    const prodCsp = cfg.headers
+      .flatMap((h) => h.headers)
+      .find((h) => h.key === 'Content-Security-Policy')?.value ?? '';
+    assert.ok(prodCsp.includes(ORIGIN), `CSP trong vercel.json thiếu ${ORIGIN} ⇒ production chặn iframe`);
+  });
+
   test('tệp PDF KHÔNG được mang CSP — kể cả CSP "riêng cho PDF"', async () => {
     // Đã sai HAI lần ở đúng chỗ này:
     //   1. CSP của trang (`default-src 'self'`) áp lên PDF ⇒ chặn plugin.

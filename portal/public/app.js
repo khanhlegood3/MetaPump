@@ -605,6 +605,24 @@ function renderGates() {
  *
  * `version` bám theo bản đã duyệt trên portal, không phải bản studio tự khai.
  */
+/**
+ * Game ngoài được nhúng vào Playground.
+ *
+ * Một nguồn duy nhất để đổi URL — và nó phải khớp `frame-src` trong CSP
+ * (`vercel.json` + `portal/server.mjs`). Có test canh cả hai (`adapter.test.mjs`).
+ *
+ * Vì sao là `index.html?demo=1` chứ không phải `/games/dino-race/`:
+ * project đó bật Vercel SSO (`ssoProtection: all_except_custom_domains`). Gốc `/`
+ * và `/index.html` trả trang đăng nhập Vercel, nhưng các tệp tĩnh dưới
+ * `/games/…` thì công khai. Đã đo: cả hai URL dưới đây đều trả nội dung game.
+ */
+const EXTERNAL_DINO = {
+  url: 'https://game9k-starter-kit-black.vercel.app/games/dino-race/index.html?demo=1',
+  origin: 'https://game9k-starter-kit-black.vercel.app',
+  repo: 'lexuankhanh1612/Game9K-Starter-Kit',
+  licence: null, // không có file LICENSE trong repo đó — ghi ra, đừng đoán
+};
+
 const GAMES = [
   { id: 'neon_drift', name: 'Neon Drift', studio: 'Linh Games', version: 'v1.0', stars: '4.06', playable: true, hasSource: true, icon: '◈' },
   { id: 'bubble_tactics', name: 'Bubble Tactics', studio: '—', version: 'v2.1.0', stars: '4.32', icon: '◉' },
@@ -616,6 +634,26 @@ const GAMES = [
   // riêng vì là bản sinh tự động từ starter-kit/, không phải module của portal.
   // `playable: false` để không bấm nhầm vào canvas Neon Drift; nút mở là `frame`.
   { id: 'dino_race', name: 'Đua khủng long', studio: 'Starter Kit', version: 'v1.0', stars: '—', frame: '/assets/games/dino-race.html', icon: '🦕' },
+  // Game ngoài: project Vercel KHÁC (repo `Game9K-Starter-Kit`), nhúng qua iframe.
+  //
+  // Khác bản nội bộ ở trên ba điểm, và cả ba đều có lý do:
+  //   1. KHÁC ORIGIN ⇒ không có handshake nonce. Nonce chỉ có nghĩa khi cùng origin;
+  //      một iframe khác origin đã được trình duyệt cô lập sẵn.
+  //   2. `demo=1` ⇒ chạy bằng người xem GIẢ. Chưa nối TikTok/YouTube thật, và UI phải
+  //      nói đúng như vậy thay vì để người xem tưởng đang xem live thật.
+  //   3. Repo nguồn CÔNG KHAI nhưng KHÔNG có file LICENSE (`license: null`) và nó dùng
+  //      `tiktok-live-connector` — thứ ADR-0027 loại khỏi MetaPump. Ta **chỉ nhúng URL**,
+  //      không chép một dòng nào. Nguồn + trạng thái licence được ghi thẳng trên UI.
+  {
+    id: 'dino_live',
+    name: 'Dino Race LIVE',
+    studio: 'Game9K-Starter-Kit',
+    version: 'demo',
+    stars: '—',
+    icon: '🏁',
+    frame: EXTERNAL_DINO.url,
+    external: true,
+  },
 ];
 
 /** Game hiện có source để bàn giao cho studio. */
@@ -643,9 +681,11 @@ function renderGames() {
     ? '<button class="btn sm dl" data-game="' + esc(g.id) + '" title="Tải gói source để bàn giao cho studio">⤓ Tải</button>'
     : ''}
       ${g.frame
-    ? '<button class="btn sm open-frame" data-frame="' + esc(g.frame) + '" data-nm="' + esc(g.name) + '">▶ Mở</button>'
+    ? '<button class="btn sm open-frame" data-frame="' + esc(g.frame) + '" data-nm="' + esc(g.name)
+      + '"' + (g.external ? ' data-ext="1"' : '') + '>▶ Mở</button>'
     : ''}
-      <span class="badge ${g.playable ? 'ok' : ''}">${g.playable ? 'chơi' : 'khung'}</span>
+      <span class="badge ${g.playable || g.frame ? 'ok' : ''}">${
+    g.external ? 'demo' : g.playable ? 'chơi' : g.frame ? 'chơi' : 'khung'}</span>
     </div>`).join('');
 
   // Nút "Mở": mở game trong iframe, có handshake nonce (REQ-M3-001).
@@ -656,7 +696,8 @@ function renderGames() {
   $$('#game-list .open-frame').forEach((btn) => {
     btn.addEventListener('click', (e) => {
       e.stopPropagation();
-      openGameFrame(btn.dataset.frame, btn.dataset.nm);
+      if (btn.dataset.ext) openExternalGame(btn.dataset.frame, btn.dataset.nm);
+      else openGameFrame(btn.dataset.frame, btn.dataset.nm);
     });
   });
 
@@ -709,6 +750,80 @@ function renderGames() {
     $$('#game-list .game-item').forEach((n) => n.setAttribute('aria-selected', 'false'));
     el.setAttribute('aria-selected', 'true');
   }));
+}
+
+/**
+ * Mở game NGOÀI trong drawer.
+ *
+ * Khác `openGameFrame()` ở ba điểm, và cả ba đều cố ý:
+ *
+ *   1. KHÔNG handshake nonce. Nonce tách *phiên* trong cùng một origin; iframe khác
+ *      origin đã được trình duyệt cô lập (same-origin policy), nên nonce ở đây chỉ
+ *      là nghi thức rỗng. Thêm vào sẽ là bảo mật giả.
+ *   2. `sandbox` KHÔNG có `allow-same-origin` ⇒ tài liệu bị đối xử như origin riêng
+ *      ("opaque"), nên nó không đọc được cookie/localStorage của portal kể cả sau này
+ *      khi project kia đổi cấu hình. `allow-scripts` là đủ để game chạy.
+ *   3. Có `allow="autoplay"` — không có nó, tiếng trong game bị chặn.
+ *
+ * Điều ta KHÔNG thể kiểm: iframe tải được hay không. Trình duyệt không cho trang cha
+ * đọc nội dung khác origin (đó chính là lý do nó an toàn), nên `load` bắn ra kể cả
+ * khi bên trong là trang lỗi 404. Vì vậy trạng thái hiển thị nói đúng sự thật:
+ * "đã nạp iframe", và đưa link mở tab mới để người dùng tự kiểm.
+ */
+function openExternalGame(src, name) {
+  $('#drawer-key').textContent = 'Game ngoài · chỉ đọc';
+  $('#drawer-title').textContent = name || 'Game';
+
+  let origin = '';
+  try { origin = new URL(src).origin; } catch { origin = src; }
+
+  $('#drawer-body').innerHTML = `
+    <div class="check" style="margin:0 0 10px;">
+      <div class="box">!</div>
+      <div>
+        <div class="txt"><b>Chạy DEMO — người xem là giả.</b> Chưa nối TikTok Live hay
+          YouTube Live thật. Đây là bản của một project khác, không phải
+          <i>Neon Drift</i> hay game nội bộ của portal.</div>
+      </div>
+    </div>
+    <div style="position:relative;padding-top:56.25%;border-radius:8px;overflow:hidden;border:1px solid var(--line-2);">
+      <iframe id="game-frame" src="${esc(src)}" title="${esc(name || 'game')}"
+        referrerpolicy="no-referrer"
+        allow="autoplay; fullscreen"
+        sandbox="allow-scripts"
+        style="position:absolute;inset:0;width:100%;height:100%;border:0;"></iframe>
+    </div>
+    <div class="tiny" style="margin-top:8px;" id="frame-status">đang nạp iframe…</div>
+    <div class="tiny muted" style="margin-top:10px;line-height:1.6;">
+      Nguồn: <code>${esc(EXTERNAL_DINO.repo)}</code> · origin <code>${esc(origin)}</code><br>
+      Licence: <b>không có file LICENSE</b> trong repo đó (<code>license: null</code>).
+      Portal <b>chỉ nhúng URL</b>, không chép một dòng mã nào — nên luật
+      "chỉ học ý tưởng, viết lại từ đầu" không bị đụng. Bản quyền của họ vẫn của họ.<br>
+      Nếu phía họ đổi cấu hình (bật SSO, chặn nhúng), khung này sẽ trắng bất cứ lúc nào —
+      dùng link dưới để kiểm.
+    </div>
+    <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;">
+      <a class="btn sm" href="${esc(src)}" target="_blank" rel="noopener noreferrer">↗ Mở tab mới</a>
+      <button class="btn sm" id="frame-reload">↻ Nạp lại</button>
+    </div>`;
+
+  const frame = $('#game-frame');
+  const status = $('#frame-status');
+
+  frame.addEventListener('load', () => {
+    // KHÔNG nói "thành công": load bắn cả khi bên trong là 404 hay trang đăng nhập.
+    // Chỉ khẳng định được đúng thứ ta biết.
+    status.textContent = `đã nạp iframe từ ${origin} — trình duyệt không cho portal đọc bên trong`;
+  });
+
+  const btn = $('#frame-reload');
+  if (btn) {
+    btn.addEventListener('click', () => {
+      status.textContent = 'đang nạp iframe…';
+      // Gắn tham số phá cache: project kia có thể vừa deploy bản mới.
+      frame.src = src + (src.includes('?') ? '&' : '?') + '_r=' + Date.now();
+    });
+  }
 }
 
 /**
