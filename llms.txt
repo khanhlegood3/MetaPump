@@ -2,7 +2,12 @@
 
 > Portal game + launchpad phiên bản trên Solana. Đơn vị khan hiếm không phải "game" mà là **phiên bản game**: mỗi version có curve riêng, escrow mở khoá theo cột mốc, và chỉ lên tier khi có bằng chứng chơi thật.
 
-> Đọc theo thứ tự dưới đây. Phần đầu là thứ cần hiểu trước.
+> **Cách đọc — theo MỤC ĐÍCH, không theo số thư mục.** Bốn nhóm, đọc theo thứ tự:
+> (1) **Bắt đầu đọc** — định nghĩa đơn vị tài sản và nguyên lý; (2) **Hiểu sản phẩm**
+> — yêu cầu, UX, mô hình kinh doanh; (3) **Hiểu kỹ thuật** — API, dữ liệu, hợp đồng,
+> NFR, tokenomics; (4) **Quá trình & quyết định** — ADR, whitepaper, giao hàng.
+> Nếu chỉ đọc một phần: đọc **(1)** trước — nó giải thích vì sao đơn vị tài sản là
+> *phiên bản* chứ không phải *tựa game*.
 
 ## Bắt đầu đọc
 - [Game9K Launchpad — tổng quan dự án](https://github.com/lexuankhanh1612/MetaPump/blob/main/README.md)

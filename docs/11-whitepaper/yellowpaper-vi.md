@@ -389,14 +389,22 @@ C1–C6 (escrow), D1–D4 (rewards). **Không lệnh nào sửa được phí c�
 | B | Có instruction **chưa được đặc tả** (thiếu trong `instructions.md`) | Phải viết đặc tả + test + audit lại; thêm bề mặt tấn công |
 | C | Ý nói "phí của launch **mới**", không phải launch đang chạy | Khớp §2.4.5, nhưng câu chữ hiện tại gây hiểu sai |
 
-> **Khuyến nghị của YP:** chọn **(A)**. Không có lý do kinh tế nào cần đổi phí của một
-> launch đang chạy — launch đó đã cam kết 1% với người mua tại thời điểm `register_launch`.
-> Thêm một instruction sửa phí chỉ tạo thêm bề mặt tấn công và thêm một thứ phải audit.
-> Nếu chọn (A), `security.md §4` phải bỏ dòng đó và ghi rõ "phí là bất biến theo launch".
+> ### ✅ ĐÃ CHỌN: (A) — phí bất biến theo launch
 >
-> **Cho tới khi chọn xong, câu "chỉ được giảm" trong `security.md` là một tuyên bố
-> chưa có cơ sở kỹ thuật** — đúng loại tuyên bố mà phần đầu tài liệu này nói không
-> được tồn tại. Đây là mục **chặn** việc giao YP cho kiểm toán viên.
+> **PO chốt 2026-11-22.** Không có lý do kinh tế nào cần đổi phí của một launch đang
+> chạy — launch đó đã cam kết 100 bps với người mua tại thời điểm `register_launch`.
+> Thêm một instruction sửa phí chỉ tạo thêm bề mặt tấn công và thêm một thứ phải audit.
+>
+> | Hệ quả | Trạng thái |
+> |---|---|
+> | `security.md §4` ghi **"Không ai"** đổi được phí | ✅ đã sửa ở YP-1.1 |
+> | Danh mục instruction vẫn **19 lệnh**, không thêm | ✅ |
+> | Muốn đổi phí cho launch **tương lai** ⇒ upgrade cả program qua Squads 4/7 + 48h | ✅ khớp PRD §R11 |
+> | `terms_hash` không bao giờ thay đổi sau `register_launch` | ✅ |
+>
+> **Mục này KHÔNG còn chặn kiểm toán.** Câu "chỉ được giảm" đã bị bỏ khỏi
+> `security.md`; CI (`check_governance.py`) cưỡng chế: nếu ai thêm instruction đổi
+> phí, `security.md` **và** YP phải được cập nhật đồng thời, nếu không CI đỏ.
 
 ---
 

@@ -135,8 +135,13 @@ def main() -> int:
                 if not m:
                     continue
                 before = s[: m.start()]
-                # Ngữ cảnh phủ định: trong 40 ký tự trước cụm cấm
+                # Ngữ cảnh phủ định: trong 40 ký tự trước cụm cấm, HOẶC
+                # cụm cấm nằm trong ngoặc kép ngay sau một động từ phủ định
+                # ("KHÔNG nói \"chưa ai từng …\""). Trường hợp sau là cách viết
+                # ĐÚNG để bác bỏ một tuyên bố sai — phải chấp nhận.
                 if NEGATION.search(before[-40:]):
+                    continue
+                if re.search(r"(không|KHÔNG|chưa)\s+(nói|viết|tuyên bố|khẳng định)\s*[\"'“]", before[-60:], re.I):
                     continue
                 bad.append(s)
             if bad:
@@ -197,6 +202,26 @@ def main() -> int:
                      "KVU: whitepaper có cả tên EN (hai tên đi cùng nhau)")
     else:
         fail("KVU: tệp docs/00-framework/nguyen-ly-don-vi-khanh.md tồn tại")
+
+    # --- 5. llms.txt: mô tả thứ tự đọc phải khớp nhóm thật ----------------
+    # Tôi từng viết mô tả 5 nhóm trong khi llms.txt chỉ có 4 — mô tả trôi khỏi
+    # thực tế ngay lần commit đầu. Guard này chặn điều đó.
+    llms = ROOT / "llms.txt"
+    if llms.exists():
+        t = llms.read_text(encoding="utf-8")
+        heads = re.findall(r"^## (.+)$", t, re.M)
+        desc = re.search(r"Cách đọc.*?tựa game", t, re.S)
+        if desc and heads:
+            d = desc.group(0)
+            missing = [h for h in heads if h.strip() not in d]
+            need(not missing,
+                 f"llms.txt: mô tả 'Cách đọc' liệt kê đúng {len(heads)} nhóm thật")
+            for m_ in missing:
+                print(f"       ↳ thiếu nhóm: {m_}")
+            # Không được có mô tả về thứ tự thư mục nữa
+            need("thứ tự thư mục" not in d or "không phải thứ tự thư mục" in d
+                 or "không theo số thư mục" in d,
+                 "llms.txt: không mô tả thứ tự theo số thư mục như thể đó là ý định")
 
     total = OKS + FAILS
     if FAILS:
