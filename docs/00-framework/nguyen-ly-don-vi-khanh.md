@@ -111,12 +111,20 @@ minh), không như **thước đo để so**.
 |---|---|---|
 | "Đơn vị tài sản của một giao thức game là phiên bản" | **`NO_COUNTEREXAMPLE`** | Đây là **đề xuất**, không phải tuyên bố về thế giới. Không có phản ví dụ nào bác được một đề xuất — chỉ có phản ví dụ cho câu "chưa ai làm vậy" |
 | "Chúng tôi chưa tìm thấy launchpad nào lấy phiên bản làm đơn vị tài sản" | **`NO_COUNTEREXAMPLE`** | Đã tra: xem ADR-0023 §4. Tương tự gần nhất = season/phase token |
-| "Mỗi phiên bản có curve riêng, escrow riêng" | **`PROVEN`** | Kiểm được trong contract khi `programs/` được hiện thực (S6) — **hiện chưa có**, nên tạm để `NEEDS_DATA` |
+| "Mỗi phiên bản có curve riêng, escrow riêng" | **`NEEDS_DATA`** | Cơ chế đã chứng minh ở tầng mô hình (bốn bổ đề, [`kvu-chung-minh-bon-tang.md`](kvu-chung-minh-bon-tang.md)), nhưng `programs/` chưa hiện thực |
 | "Điểm khớp với giờ chơi thật" | **`NEEDS_DATA`** | Cần `n ≥ 50` launch, ≥ 5 mẫu/ô |
 
-> **Lưu ý quan trọng:** hàng thứ ba hiện là `NEEDS_DATA`, **không phải** `PROVEN`.
-> `programs/` chưa được hiện thực. Không được nâng lên `PROVEN` trước khi có
-> chương trình chạy được và test chứng minh.
+> **Lưu ý quan trọng — ba tầng bằng chứng khác nhau, không gộp:**
+>
+> | Tầng | Trạng thái |
+> |---|---|
+> | **Toán + mật mã + code mẫu** | ✅ `PROVEN` — bốn bổ đề đúng trên toàn miền tham số, 48 kiểm tra tự động |
+> | **Hệ thống chạy thật** | ❌ chưa có — `programs/` trống (S6) |
+> | **Giá trị kinh tế** (người mua có phân biệt được phiên bản?) | ⚠️ `NEEDS_DATA` — vẫn là **giả thuyết** |
+>
+> Chứng minh cơ chế **không thể vi phạm bất biến** không chứng minh bất biến đó
+> **tạo ra giá trị**. Xem [`kvu-chung-minh-bon-tang.md`](kvu-chung-minh-bon-tang.md) §5.
+> Nâng lên `PROVEN` cần: P1–P3 xong **và** có chương trình chạy trên chain thật.
 
 ---
 
@@ -147,6 +155,7 @@ xây ba cơ chế trên đơn vị đó.
 ## 5. Liên quan
 
 - [ADR-0023](../08-adr/ADR-0023-chinh-sach-tuyen-bo-dau-tien.md) — chính sách tuyên bố "đầu tiên"
+- [`kvu-chung-minh-bon-tang.md`](kvu-chung-minh-bon-tang.md) — chứng minh bốn tầng: toán · kinh tế · mật mã · code
 - [`whitepaper-vi.md` §1](../11-whitepaper/whitepaper-vi.md) — chỗ nguyên lý xuất hiện lần đầu
 - [`whitepaper-vi.md` §5.2](../11-whitepaper/whitepaper-vi.md) — Mới #1 và Mới #3 là hệ quả trực tiếp
 - [`scripts/check_claims.py`](../../scripts/check_claims.py) — CI cưỡng chế
