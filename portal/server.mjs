@@ -27,6 +27,10 @@ import {
 import { branchName, commitMessage, prTemplate, ghCommands, validateHandoff } from './lib/handoff.mjs';
 import { makeGithub, githubMode, repoFromEnv } from './lib/github.mjs';
 import { OPEN_QUESTIONS } from './lib/open-questions.generated.mjs';
+import {
+  buildReviewPacket, readReviewFindings, describeReviewPacket, PACKET_QUESTIONS,
+  fetchReviewAnswers, OR_DEFAULT_MODEL,
+} from './lib/review-packet.mjs';
 
 /** Lỗi gọi GitHub được dịch thành thông điệp người đọc hiểu, không lộ stack. */
 function asGithubError(err) {
@@ -897,6 +901,101 @@ export async function createPortalServer({
       note: decision === 'approved'
         ? `Đã duyệt. Phiên bản ${decided.version} trở thành bản hiện tại của Staging 1.`
         : `Đã từ chối. Phiên bản vẫn là bản cũ; studio cần nộp lại.`,
+    });
+  }));
+
+  /**
+   * 6. ĐỌC bản nộp — gợi ý cho người duyệt. **Không ghi gì vào DB.**
+   *
+   * Route này tồn tại vì ADR-0038 §3: `validateSubmission` chỉ kiểm so khớp và
+   * bất biến, không kiểm nội dung có mâu thuẫn không. PO đọc thủ công, và đó là
+   * chỗ trôi.
+   *
+   * BỐN THỨ ĐƯỢC GIỮ, và mỗi thứ có test riêng:
+   *
+   *   1. **Không ghi DB.** Không `decideHandoff`, không `createSubmission`, không
+   *      UPDATE nào. Gọi route này 100 lần thì bản nộp vẫn `in_review`.
+   *   2. **Không tự chạy khi thiếu key.** Trả `configured: false` kèm mô tả phạm
+   *      vi, KHÔNG ném 500 và KHÔNG đoán.
+   *   3. **Chỉ người có quyền duyệt mới gọi được.** Người duyệt là đối tượng duy
+   *      nhất mà gợi ý này phục vụ; studio gọi cũng không được gì.
+   *   4. **Đầu ra không có trường nào mang nghĩa quyết định** — `mayQuyet: false`
+   *      là hằng số trong `review-packet.mjs`, không phải tham số.
+   */
+  route('GET', '/api/submissions/:id/review', requirePerm('release.publish', async (ctx) => {
+    const sub = await portal.getHandoff(ctx.params.id);
+    if (!sub || sub.kind !== 'submission') {
+      throw new HttpError(404, 'not_found', 'Không có bản nộp này.');
+    }
+
+    // Chỉ đọc manifest đã lưu, không đụng trạng thái.
+    let manifest = {};
+    try { manifest = JSON.parse(sub.manifest || '{}'); } catch { manifest = {}; }
+
+    const packet = buildReviewPacket({
+      manifest,
+      // Studio viết gì trong `changelog` của manifest thì gửi đúng thứ đó —
+      // không thêm, không bớt, không diễn giải.
+      changelog: manifest.changelog || '',
+      // KHÔNG có nội dung tệp trong bảng: `game_handoffs` chỉ lưu manifest,
+      // số tệp và số byte. Nghĩa là route này *không thể* gửi mã nguồn dù
+      // muốn — ranh giới của ADR-0038 §3.3 được DB thi hành, không phải lời hứa.
+      changedFiles: Array.isArray(manifest.files) ? manifest.files : [],
+      baseSha256: sub.baseSha256 || null,
+      submittedSha256: sub.sha256 || null,
+    });
+
+    const apiKey = env.OPENROUTER_API_KEY;
+    if (!apiKey) {
+      // Thiếu key KHÔNG phải lỗi hệ thống. Nói rõ phạm vi và để người dùng quyết
+      // có đọc thủ công hay không.
+      return json(ctx.res, 200, {
+        configured: false,
+        packet: { chars: packet.chars, truncated: packet.truncated, sent: packet.sent, not_sent: packet.not_sent },
+        spec: describeReviewPacket(),
+        note: 'Chưa cấu hình OPENROUTER_API_KEY. Bản nộp vẫn đọc được thủ công; '
+          + 'không có gì bị chặn và không có gì được duyệt tự động.',
+      });
+    }
+
+    // Transport nằm TRONG `portal/`. Bản đầu tôi import
+    // `../scripts/lib/decisions-openrouter.mjs` — `bundle.test.mjs` B-01 đỏ ngay:
+    // `vercel.json` chỉ ship `{portal/**,…}`, nên import đó chạy được trên máy
+    // nhưng 500 trên production. Test đó tồn tại đúng vì lần này.
+    const out = await fetchReviewAnswers({
+      state: packet.state,
+      questions: PACKET_QUESTIONS,
+      model: env.OPENROUTER_MODEL || OR_DEFAULT_MODEL,
+      apiKey,
+      fetchImpl,
+    });
+
+    if (!out.ok) {
+      return json(ctx.res, 502, {
+        configured: true,
+        error: 'openrouter_failed',
+        errors: out.errors,
+        // Gợi ý hỏng KHÔNG được chặn việc duyệt — người duyệt đọc thủ công.
+        note: 'Không đọc được gợi ý. Việc duyệt không bị ảnh hưởng: bản nộp vẫn ở trạng thái chờ.',
+        submission_status: sub.status,
+      });
+    }
+
+    json(ctx.res, 200, {
+      configured: true,
+      // HAI trường mang nghĩa, và cả hai chỉ để đọc.
+      ...readReviewFindings(out.answers),
+      usage: out.usage,
+      model: out.model,
+      provider: out.provider,
+      packet: {
+        chars: packet.chars, truncated: packet.truncated,
+        content_bearing_files_not_sent: packet.content_bearing_files_not_sent,
+        sent: packet.sent, not_sent: packet.not_sent,
+      },
+      // Nhắc lại trạng thái THẬT của bản nộp, để không ai đọc gợi ý thành kết quả.
+      submission_status: sub.status,
+      status_vi: HANDOFF_STATUS_VI[sub.status],
     });
   }));
 

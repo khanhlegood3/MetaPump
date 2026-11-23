@@ -24,7 +24,7 @@
 
 ## Hiểu kỹ thuật
 - [Hợp đồng on-chain](/docs/05-contracts/llms.txt) · 5 trang
-- [API](/docs/03-api/llms.txt) · 97 endpoint
+- [API](/docs/03-api/llms.txt) · 98 endpoint
 - [Dữ liệu](/docs/04-data/llms.txt) · 1 trang
 - [Kiến trúc](/docs/10-architecture/llms.txt) · 4 trang
 - [UX](/docs/02-ux/llms.txt) · 3 trang

@@ -1,6 +1,6 @@
 # ADR-0038 — OpenRouter cho **Game9K** (không phải cho gate): đọc bản nộp, không duyệt bản nộp
 
-**Trạng thái:** Proposed — chờ PO ký
+**Trạng thái:** **Accepted** cho §3 (PO quyết 2026-11-23, Q-ADR38-b) — đã hiện thực
 **Ngày:** 2026-11-18
 **Người đề xuất:** AI agent · **Người quyết:** Project Owner (Lê Xuân Khánh)
 **Liên quan:** [`ADR-0035`](ADR-0035-openrouter-cho-decisions-api.md) · [`ADR-0026`](ADR-0026-agent-sdk-preact-quy-trinh-dev.md) · [`game-handoff.mjs`](../../portal/lib/game-handoff.mjs) · [`nguyen-ly-don-vi-khanh-tang-hai.md`](../00-framework/nguyen-ly-don-vi-khanh-tang-hai.md) · **Q62a**
@@ -198,9 +198,13 @@ luật, mức nặng hơn** — không có cách gỡ lại.
 | `validateSubmission` chỉ kiểm so khớp/bất biến | ✅ **đọc mã** |
 | Có lời gọi OpenRouter thật nào chưa | ❌ **CHƯA.** Sandbox không có `OPENROUTER_API_KEY` |
 | Phân loại thể loại có đúng không | ❌ **CHƯA ĐO.** Không có nhãn người để đối chiếu |
-| PO có muốn gửi tài liệu studio sang bên thứ ba | ❓ **Q-ADR38-b**, chưa trả lời |
+| PO có muốn gửi tài liệu studio sang bên thứ ba | ✅ **PO trả lời CÓ**, 2026-11-23 |
+| Route `/api/submissions/:id/review` có ghi trạng thái không | ✅ **KHÔNG** — 8 test HTTP, đã phá thử 3 cách ghi |
+| Gói đọc có mang nội dung tệp đi không | ✅ **KHÔNG** — test truyền `content` cố tình, gói vẫn không mang |
+| Có lời gọi OpenRouter thật nào chưa | ❌ **CHƯA.** Sandbox không có `OPENROUTER_API_KEY` |
 
-**Không có gì trong ADR này đã chạy.** Toàn bộ là đọc tài liệu + đọc mã repo.
+**Đã có mã, chưa có lời gọi thật.** §9 mô tả phần đã hiện thực và kiểm offline. Toàn bộ hiểu biết
+về *hình dạng* API vẫn đến từ tài liệu, không từ một response thật nào.
 
 ---
 
@@ -216,12 +220,86 @@ luật, mức nặng hơn** — không có cách gỡ lại.
 
 ---
 
+## 9. Đã hiện thực (2026-11-23) — sau khi PO trả lời Q-ADR38-b
+
+### 9.1. Hai tệp, ba tầng giữ ranh giới
+
+| Tệp | Vai trò |
+|---|---|
+| `portal/lib/review-packet.mjs` | dựng gói đọc + đọc kết quả. **Hàm thuần** cho phần dựng, transport riêng |
+| `portal/test/review-packet.test.mjs` | 34 test cho hàm thuần + transport |
+| `portal/test/review-route.test.mjs` | 8 test HTTP cho route — **mỗi test đọc lại DB** |
+
+Route: `GET /api/submissions/:id/review`, cần quyền `release.publish`.
+
+**Ba tầng giữ cho "chỉ đọc" là thật, không phải lời hứa:**
+
+1. **Schema.** `game_handoffs` chỉ có `manifest` (chữ), `file_count`, `bytes`. Nó **không có cột nào
+   chứa nội dung tệp**. Nghĩa là route này *không thể* gửi mã nguồn dù muốn — ranh giới của §3.3 do
+   DB thi hành. Có test đọc thẳng bảng và khẳng định điều đó.
+2. **Hàm dựng.** `buildReviewPacket` chỉ đọc `path` và `bytes`; một `content` lọt vào mảng đầu vào bị
+   bỏ ở đúng dòng map. Test truyền cố tình một API key giả trong `content` và khẳng định nó không có
+   mặt trong `state`.
+3. **Đầu ra.** Không có trường `ok`, `status`, `decision`, `verdict`. `mayQuyet` là hằng số, **không
+   phải tham số** — truyền vào cũng không đổi được.
+
+### 9.2. Phạm vi gửi đi — PO đã chấp thuận
+
+| Gửi | KHÔNG gửi |
+|---|---|
+| `manifest.json` (game, version, sha256) | nội dung tệp game |
+| changelog studio tự viết | mã nguồn |
+| đường dẫn tệp + kích thước | ảnh, âm thanh, asset |
+
+Đây đúng là ba loại PO chấp thuận ở Q-ADR38-b, **không hơn**. Việc "chỉ đường dẫn" được thi hành ở
+tầng 1 và 2 phía trên.
+
+### 9.3. Ba câu hỏi `noul` — và điều chúng KHÔNG hỏi
+
+| Câu | Ý nghĩa câu trả lời "có" |
+|---|---|
+| `mo_ta_khop_tep` | Có mâu thuẫn giữa changelog và tệp đã đổi |
+| `version_nhay_bat_thuong` | Số phiên bản nhảy không khớp mức thay đổi |
+| `co_dau_hieu_ne_base` | Có dấu hiệu đổi tên/dời chỗ để né so khớp `base_sha256` |
+
+Câu trả lời "có" nghĩa là **"nên đọc lại chỗ đó"**, không phải "từ chối". Có test khẳng định không
+câu nào hỏi chất lượng game hay "có nên duyệt".
+
+### 9.4. Bốn chỗ dễ hỏng, và cách chúng bị chặn
+
+| Chỗ hỏng | Bị chặn bởi |
+|---|---|
+| Gửi `input` thay vì `state` ⇒ 400 không rõ lý do | test `buildReviewRequest` |
+| Dùng `clef-flash` ⇒ đọc 1/6 đầu gói, trả lời trông chắc chắn | `isForbiddenModel` chặn **trước** khi gọi mạng |
+| Câu trả lời thiếu ⇒ bị coi là "không có vấn đề" | vào `unanswered`, không vào `findings` |
+| Route vô tình ghi trạng thái | 3 test đọc lại DB sau khi gọi; đã phá thử 3 kiểu ghi |
+
+### 9.5. Một lỗi thật do test cũ bắt được
+
+Bản nháp đầu import `../scripts/lib/decisions-openrouter.mjs`. `portal/test/bundle.test.mjs` **B-01
+đỏ ngay**: `vercel.json` chỉ ship `{portal/**,…}`, nên import đó chạy được trên máy nhưng **500 trên
+production**. Đã chuyển transport vào `portal/lib/review-packet.mjs` và thêm một test khoá hằng số
+(endpoint, model mặc định) không trôi khỏi bản CLI.
+
+Đây là lần thứ hai trong loạt việc này một cổng cũ bắt được lỗi tôi vừa tạo. Cổng đó đáng giữ.
+
+### 9.6. Chưa làm — và không giả vờ là đã làm
+
+- **Chưa có lời gọi OpenRouter thật nào.** Không có `OPENROUTER_API_KEY` trong sandbox. Toàn bộ
+  hình dạng request/response vẫn là **đọc tài liệu**, chưa phải **đo**.
+- **Ngưỡng 0.5 chưa hiệu chỉnh.** Đó là "quá nửa", không phải một ngưỡng đã đo. Tinh chỉnh cần nhãn
+  người — chưa có.
+- **Chưa nối vào giao diện.** Route trả JSON; chưa có chỗ hiển thị trong portal. Người duyệt gọi
+  bằng API, hoặc chưa dùng gì cả.
+
+---
+
 ## 8. Câu hỏi mở
 
 | | |
 |---|---|
-| **Q-ADR38-a** | Có làm phần §3 (đọc bản nộp) không, hay PO muốn giữ duyệt hoàn toàn thủ công? |
-| **Q-ADR38-b** | Gửi `manifest` + changelog + danh sách đường dẫn sang bên thứ ba có chấp nhận được về pháp lý/hợp đồng studio không? |
+| **Q-ADR38-a** | ~~Có làm phần §3 (đọc bản nộp) không?~~ **Đã làm** — xem §9 |
+| **Q-ADR38-b** | ~~Gửi `manifest` + changelog + danh sách đường dẫn sang bên thứ ba có chấp nhận được không?~~ **PO trả lời: CÓ** (2026-11-23). Ba loại dữ liệu đó là **toàn bộ** phạm vi được gửi; xem §9.2 |
 | **Q-ADR38-c** | ~~Có thêm test *"chỉ `game-handoff.mjs` được gán `approved`"* (§5.1) không?~~ **Đã làm** — `portal/test/game-handoff-invariant.test.mjs`, 5 test, đã phá thử cả 5 |
 | **Q62a** | Có cho phép gọi mạng từ máy dev không? Đến giờ vẫn chưa trả lời (từ ADR-0029) |
 

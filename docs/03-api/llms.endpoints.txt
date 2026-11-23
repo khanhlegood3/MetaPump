@@ -37,6 +37,7 @@
 - `/games/{slug}/versions/{version}`
 - `/games/{slug}/versions/{version}/diff/{other}`
 - `/games/{slug}/versions/{version}/score`
+- `/submissions/{submissionId}/review`
 - `/play-sessions`
 - `/play-sessions/{sessionId}`
 - `/play-sessions/{sessionId}/summary`

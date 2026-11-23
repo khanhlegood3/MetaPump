@@ -258,6 +258,44 @@ evidence of a trend — and "trend" is not what a protocol should optimise for. 
 Decision: [`ADR-0037`](../docs/08-adr/ADR-0037-awesome-ai-sdks-khong-co-license.md) ·
 [`KVU-2`](../docs/00-framework/nguyen-ly-don-vi-khanh-tang-hai.md).
 
+### 2026-11-18 · `spec` · `q-adr38-a` + `q-adr38-b` — PO approves: OpenRouter reads submissions, route is READ-ONLY
+
+| | |
+|---|---|
+| **Type** | `spec` |
+| **Evidence** | `portal/lib/review-packet.mjs` · `portal/test/review-packet.test.mjs` (34) · `portal/test/review-route.test.mjs` (8) · openapi `reviewSubmission` · ADR-0038 §9 |
+| **Impact** | **No** economic change, nothing on-chain. One **read-only** route added; **no** new approval path |
+
+**Q-ADR38-b, PO answered YES (2026-11-23):** sending `manifest` + changelog + a path list to a third
+party is acceptable. Those three are the **entire** scope; no file contents, no source code.
+
+**§3 of ADR-0038 is implemented.** Route `GET /api/submissions/:id/review`, requires
+`release.publish`. Three layers make "read-only" real:
+
+1. **Schema.** `game_handoffs` has no column holding file contents ⇒ the route *cannot* send source
+   code even if it wanted to. The boundary is enforced by the DB, not by a promise.
+2. **Builder.** A `content` field slipped into the input array is dropped. A test deliberately passes
+   a fake API key and asserts it never reaches the packet.
+3. **Output.** No `ok`/`status`/`decision` field. `mayQuyet` is a constant, not a parameter.
+
+Three `noul` questions: does the changelog match the changed files · is the version jump abnormal ·
+any sign of dodging `base_sha256`. "Yes" means **"look at that part again"**, not "reject". A test
+asserts none of them asks about game quality or "should we approve".
+
+**A real bug caught by an existing gate:** the first draft imported
+`../scripts/lib/decisions-openrouter.mjs`. `bundle.test.mjs` B-01 went red immediately — `vercel.json`
+ships only `portal/**`, so that import works locally but returns **500 in production**. The transport
+moved into `portal/`, plus a test pinning the shared constants (endpoint, default model).
+
+**Second time my own test caught my own bug:** `fetchReviewAnswers` first returned a field named
+`status` (the HTTP code). In a result about a submission, `status` **reads as approval state**. Renamed
+to `httpStatus`.
+
+**Not done:** no real OpenRouter call yet (sandbox has no key); the 0.5 threshold is **uncalibrated**;
+not wired into the UI.
+
+Decision: [ADR-0038 §9](../docs/08-adr/ADR-0038-openrouter-cho-game9k.md).
+
 ### 2026-11-18 · `correction` · `q-adr37-b` — The license column had never been checked against the API: 1/25 wrong
 
 | | |

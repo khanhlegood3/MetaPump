@@ -251,6 +251,45 @@ bằng chứng xu hướng — và "hot trend" không phải thứ một giao th
 Quyết định: [`ADR-0037`](../docs/08-adr/ADR-0037-awesome-ai-sdks-khong-co-license.md) ·
 [`KVU-2`](../docs/00-framework/nguyen-ly-don-vi-khanh-tang-hai.md).
 
+### 2026-11-18 · `spec` · `q-adr38-a` + `q-adr38-b` — PO chấp thuận: OpenRouter đọc bản nộp, route CHỈ ĐỌC
+
+| | |
+|---|---|
+| **Loại** | `spec` |
+| **Bằng chứng** | `portal/lib/review-packet.mjs` · `portal/test/review-packet.test.mjs` (34) · `portal/test/review-route.test.mjs` (8) · openapi `reviewSubmission` · ADR-0038 §9 |
+| **Ảnh hưởng** | **Không** thay đổi kinh tế, không đụng on-chain. Thêm một route **chỉ đọc**; **không** đường duyệt mới nào |
+
+**Q-ADR38-b, PO trả lời CÓ (2026-11-23):** gửi `manifest` + changelog + danh sách đường dẫn sang
+bên thứ ba là chấp nhận được. Ba loại đó là **toàn bộ** phạm vi; không gửi nội dung tệp, không gửi
+mã nguồn.
+
+**Đã hiện thực §3 của ADR-0038.** Route `GET /api/submissions/:id/review`, cần quyền
+`release.publish`. Ba tầng giữ cho "chỉ đọc" là thật:
+
+1. **Schema.** `game_handoffs` không có cột nào chứa nội dung tệp ⇒ route *không thể* gửi mã nguồn
+   dù muốn. Ranh giới do DB thi hành, không bằng lời hứa.
+2. **Hàm dựng.** Một `content` lọt vào mảng đầu vào bị bỏ. Test truyền cố tình một API key giả và
+   khẳng định nó không có mặt trong gói.
+3. **Đầu ra.** Không trường `ok`/`status`/`decision`. `mayQuyet` là hằng số, không phải tham số.
+
+Ba câu `noul`: mô tả có khớp tệp đã đổi · version có nhảy bất thường · có dấu hiệu né `base_sha256`.
+Câu trả lời "có" nghĩa là **"nên đọc lại chỗ đó"**, không phải "từ chối". Có test khẳng định không
+câu nào hỏi chất lượng game hay "có nên duyệt".
+
+**Một lỗi thật do cổng cũ bắt:** bản nháp import `../scripts/lib/decisions-openrouter.mjs`.
+`bundle.test.mjs` B-01 đỏ ngay — `vercel.json` chỉ ship `portal/**`, nên import đó chạy trên máy
+nhưng **500 trên production**. Đã chuyển transport vào `portal/` và thêm test khoá hằng số
+(endpoint, model) không trôi khỏi bản CLI.
+
+**Lần thứ hai một test của tôi bắt được lỗi của tôi:** `fetchReviewAnswers` ban đầu trả trường tên
+`status` (mã HTTP). Trong một kết quả nói về bản nộp, `status` **đọc thành trạng thái duyệt**. Đổi
+thành `httpStatus`.
+
+**Chưa làm:** chưa có lời gọi OpenRouter thật nào (sandbox không có key); ngưỡng 0.5 **chưa hiệu
+chỉnh**; chưa nối vào giao diện.
+
+Quyết định: [ADR-0038 §9](../docs/08-adr/ADR-0038-openrouter-cho-game9k.md).
+
 ### 2026-11-18 · `correction` · `q-adr37-b` — Cột license chưa từng được đối chiếu API: 1/25 lệch
 
 | | |

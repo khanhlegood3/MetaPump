@@ -12,6 +12,11 @@ paths = [
   '''sim/RESULTS\.md''',
   '''prototype/index\.html''',
   '''scripts/.*''',
+  # Fixture GIẢ trong test. `portal/test/` từng làm đỏ secret-scan vì một chuỗi
+  # trông giống khoá thật (`sk-…`) dùng để chứng minh khoá KHÔNG lọt ra ngoài.
+  # Allowlist theo thư mục test, KHÔNG theo cả `portal/` — mã sản phẩm vẫn phải
+  # được quét.
+  '''portal/test/.*''',
   '''\.gitleaks\.toml''',
 ]
 regexes = [

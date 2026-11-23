@@ -897,6 +897,131 @@ paths:
               schema: { $ref: '#/components/schemas/Problem' }
 
   # ============================================================ PLAY
+  /submissions/{submissionId}/review:
+    get:
+      tags: [Submissions]
+      operationId: reviewSubmission
+      summary: Đọc bản nộp và chỉ chỗ mâu thuẫn — **không** duyệt, không đổi trạng thái
+      description: |
+        Trả về **gợi ý để người duyệt đọc**, không phải một quyết định.
+
+        **Endpoint này không ghi gì.** Nó không có tham số nào làm đổi trạng thái bản nộp,
+        và gọi bao nhiêu lần thì bản nộp vẫn `in_review`. Việc duyệt là một lời gọi
+        **riêng** tới `/submissions/{id}/decide`.
+
+        Vì sao có: `validateSubmission` chỉ kiểm so khớp và bất biến (JSON hợp lệ,
+        `base_sha256` khớp, version lớn hơn, gói không giống hệt). Nó **không** kiểm nội
+        dung có mâu thuẫn không — changelog nói "sửa lỗi âm thanh" nhưng danh sách tệp đã
+        đổi không hề chạm tệp âm thanh. Người duyệt đọc việc đó bằng tay.
+
+        **Dữ liệu gửi tới bên thứ ba:** `manifest` (game, version, sha256), changelog studio
+        tự viết, và **đường dẫn tệp + kích thước**. **Không** gửi nội dung tệp, không gửi
+        mã nguồn, không gửi asset. Giới hạn này do schema thi hành: bảng `game_handoffs`
+        không có cột nào chứa nội dung tệp.
+
+        **Khi chưa cấu hình `OPENROUTER_API_KEY`:** trả `200` với `configured: false` kèm
+        phạm vi. Không phải lỗi, không chặn việc duyệt.
+
+        Xem `docs/08-adr/ADR-0038-openrouter-cho-game9k.md` §9.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: submissionId
+          in: path
+          required: true
+          schema: { type: string, example: sub_ab12cd34ef56 }
+      responses:
+        '200':
+          description: |
+            Gợi ý đọc được (hoặc phạm vi, khi chưa cấu hình).
+            **Không** có trường nào mang nghĩa quyết định: không `approved`, không
+            `rejected`, không `decision`. `mayQuyet` luôn `false`.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [configured]
+                properties:
+                  configured:
+                    type: boolean
+                    description: Đã cấu hình `OPENROUTER_API_KEY` chưa
+                  mayQuyet:
+                    type: boolean
+                    enum: [false]
+                    description: Hằng số. Không có giá trị nào khác được trả về.
+                  findings:
+                    type: array
+                    description: 'Chỉ có khi `configured: true`'
+                    items:
+                      type: object
+                      required: [key, label, p, flagged]
+                      properties:
+                        key:
+                          type: string
+                          enum: [mo_ta_khop_tep, version_nhay_bat_thuong, co_dau_hieu_ne_base]
+                        label: { type: string }
+                        p:
+                          type: number
+                          minimum: 0
+                          maximum: 1
+                          description: Xác suất trả lời "có" của câu hỏi `noul`
+                        flagged:
+                          type: boolean
+                          description: '`p >= 0.5`. Ngưỡng CHƯA hiệu chỉnh.'
+                        reading:
+                          type: string
+                          description: Câu đọc được cho người duyệt
+                        confidence:
+                          type: [number, 'null']
+                          description: |
+                            Độ tập trung của phân bố, **không phải độ đúng**. Không dùng
+                            giá trị này để suy ra câu trả lời chắc chắn.
+                  unanswered:
+                    type: array
+                    description: |
+                      Câu hỏi KHÔNG có câu trả lời đọc được. Chúng được xếp ở đây chứ không
+                      được coi là "không có vấn đề".
+                    items:
+                      type: object
+                      required: [key, label, reason]
+                      properties:
+                        key: { type: string }
+                        label: { type: string }
+                        reason:
+                          type: string
+                          enum: [no_answer, answer_shape_unknown]
+                  submission_status:
+                    type: string
+                    description: Trạng thái THẬT của bản nộp, để không ai đọc gợi ý thành kết quả
+                  packet:
+                    type: object
+                    properties:
+                      chars: { type: integer }
+                      truncated: { type: boolean }
+                      content_bearing_files_not_sent: { type: integer }
+                      sent: { type: array, items: { type: string } }
+                      not_sent: { type: array, items: { type: string } }
+        '401':
+          description: Chưa đăng nhập
+        '403':
+          description: Không có quyền `release.publish`. Studio và AI không gọi được.
+        '404':
+          description: Không có bản nộp này
+        '502':
+          description: |
+            Gọi OpenRouter thất bại. **Việc duyệt không bị ảnh hưởng** — bản nộp vẫn ở
+            trạng thái chờ và người duyệt đọc thủ công được.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  configured: { type: boolean, enum: [true] }
+                  error: { type: string, enum: [openrouter_failed] }
+                  errors: { type: array, items: { type: object } }
+                  note: { type: string }
+                  submission_status: { type: string }
+
   /play-sessions:
     post:
       tags: [Play]

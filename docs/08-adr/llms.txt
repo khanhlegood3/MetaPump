@@ -78,6 +78,6 @@
 - [ADR-0037 — `awesome-ai-sdks`: **danh sách đó không có LICENSE**, và đó mới là điều đáng ghi](https://github.com/lexuankhanh1612/MetaPump/blob/main/docs/08-adr/ADR-0037-awesome-ai-sdks-khong-co-license.md)
   Trạng thái: Proposed — chờ PO ký
 - [ADR-0038 — OpenRouter cho **Game9K** (không phải cho gate): đọc bản nộp, không duyệt bản nộp](https://github.com/lexuankhanh1612/MetaPump/blob/main/docs/08-adr/ADR-0038-openrouter-cho-game9k.md)
-  Trạng thái: Proposed — chờ PO ký
+  Trạng thái: Accepted cho §3 (PO quyết 2026-11-23, Q-ADR38-b) — đã hiện thực
 - [Architecture Decision Records](https://github.com/lexuankhanh1612/MetaPump/blob/main/docs/08-adr/README.md)
   1. Copy template ở cuối file bất kỳ.
