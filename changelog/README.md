@@ -251,6 +251,46 @@ bằng chứng xu hướng — và "hot trend" không phải thứ một giao th
 Quyết định: [`ADR-0037`](../docs/08-adr/ADR-0037-awesome-ai-sdks-khong-co-license.md) ·
 [`KVU-2`](../docs/00-framework/nguyen-ly-don-vi-khanh-tang-hai.md).
 
+### 2026-11-18 · `spec` · `adr-0039` — Hermes Agent + e2b: sandbox cho tác nhân, KHÔNG phải quy trình tự động
+
+| | |
+|---|---|
+| **Loại** | `spec` |
+| **Bằng chứng** | `docs/08-adr/ADR-0039-hermes-agent-e2b-cho-quy-trinh-dev.md` · `AGENTS.md` §Tác nhân AI chạy lệnh |
+| **Ảnh hưởng** | **Không** thay đổi kinh tế, không đụng on-chain, **không thêm dòng mã nào**. Thêm một ADR và một mục quy ước |
+
+Câu hỏi tách làm hai, vì hai nửa khác nhau về bản chất:
+
+| Nửa | |
+|---|---|
+| Sandbox cho tác nhân (mọi lệnh shell chạy trong máy ảo dùng một lần) | ✅ **đáng làm** |
+| "Tự động hoá quy trình dev" (agent tự sửa, tự ký gate) | ❌ **đã bị cấm bằng mã** |
+
+`hermes-plugin-e2b` là **backend terminal**, không phải agent: nó đẩy lệnh shell vào sandbox E2B. Nó
+**không** quyết định agent được làm gì, không tạo PR, không ký gate. **MIT**, khác hẳn
+`awesome-ai-sdks` (`license: null`) và `awesome-ai-agents` (CC BY-NC-SA) ở ADR-0037.
+
+**Điểm khớp thật:** `portal/lib/sandbox-profile.mjs` đã có đúng luật này cho game của studio —
+*"không phải chặn cái xấu, mà là không cấp cái chưa xin"*. Plugin e2b làm điều đó ở tầng hạ tầng:
+`allow_internet_access: false` là **deny-all**, và **thế bảo mật nằm trong danh tính sandbox** (siết
+nó ⇒ sandbox mới, không dùng lại sandbox đang chạy dưới chính sách cũ). Đó là cùng bài học với
+KVU-2 §1.4: cấu hình thay đổi được thì phải khoá vào danh tính.
+
+**Khác ADR-0026 ở một chỗ quan trọng:** plugin cần Python **3.11+**, repo chạy 3.11 ⇒ **không** có
+chặn 3.12 như `agent-sdk`. Nhưng vẫn cần `e2b`, `hermes-agent`, `E2B_API_KEY` — ba thứ của **máy
+dev**, không phải CI.
+
+**Chặn thật nhất: Q62a.** *Có cho phép gọi mạng từ máy dev không?* — chưa ai trả lời, từ ADR-0029.
+Hermes gọi mô hình qua mạng. Nếu Q62a = không, §4.1 bước 2 và 3 vô hiệu.
+
+**Không nên làm:** đưa Hermes vào CI (cổng chặn merge phải offline, tất định); cho agent quyền ghi
+`docs/` rồi commit tự động (ADR-0026 §4); `container_persistent: true` trên hai máy cùng tài khoản
+E2B (plugin nói rõ là không hỗ trợ).
+
+**Chưa cài, chưa chạy, chưa gọi mạng.** Toàn bộ hiểu biết đến từ README + metadata GitHub API.
+
+Quyết định: [ADR-0039](../docs/08-adr/ADR-0039-hermes-agent-e2b-cho-quy-trinh-dev.md).
+
 ### 2026-11-18 · `spec` · `q-adr38-a` + `q-adr38-b` — PO chấp thuận: OpenRouter đọc bản nộp, route CHỈ ĐỌC
 
 | | |

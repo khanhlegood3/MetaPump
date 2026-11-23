@@ -133,6 +133,32 @@ Một cổng mới **phải thất bại được**. Nếu nó luôn xanh thì n
 
 ---
 
+## Tác nhân AI chạy lệnh: sandbox và giới hạn
+
+Một agent có quyền chạy shell trong repo này là **công cụ dev**, không phải thành viên có quyền.
+Cùng một luật đã áp cho game của studio trong [`portal/lib/sandbox-profile.mjs`](portal/lib/sandbox-profile.mjs):
+
+> *"Không phải 'chặn cái xấu', mà là 'không cấp cái chưa xin'."*
+
+| Được | Không được |
+|---|---|
+| Chạy lệnh trong một sandbox dùng một lần, egress khai báo trước | Chạy lệnh trên máy chủ mà không có ghi chú vì sao |
+| Đọc repo, đề xuất bản vá dưới dạng PR | Tự chuyển gate sang 🟢, tự merge, tự sửa PDF đã dựng |
+| Ghi vào `docs/` **qua PR có người review** | Ghi thẳng vào nhánh `main` |
+
+**Ba điều cấm, và chúng không phải quy ước — `check_gates.py` và `README` đã thi hành:**
+
+1. Agent **không** ký gate, **không** chuyển trạng thái gate. (`README` dòng 82.)
+2. Agent **không** được đưa vào `.github/workflows/`. Cổng chặn merge phải offline và tất định;
+   một agent gọi mô hình thì không tính được kết quả trước, và tốn tiền mỗi lần chạy.
+3. Agent **không** mang khoá bí mật vào repo, vào log, hay vào môi trường sandbox.
+
+**Chưa có quyết định nào cho phép chạy agent tự chủ trên repo này.** Xem
+[`ADR-0039`](docs/08-adr/ADR-0039-hermes-agent-e2b-cho-quy-trinh-dev.md) — nó đề xuất sandbox cho
+tác nhân và **bị chặn bởi Q62a** (câu hỏi mở: có cho phép gọi mạng từ máy dev không).
+
+---
+
 ## Khi bạn không chắc
 
 Mặc định đúng là **hỏi lại**, không phải tự quyết:

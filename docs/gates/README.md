@@ -103,6 +103,11 @@ Chi tiết: [`ADR-0035`](../08-adr/ADR-0035-openrouter-cho-decisions-api.md).
 > bàn việc dùng nó để **đọc bản nộp của studio** trong portal. Ở đó luật còn chặt hơn: `ai_cannot_approve`
 > chặn AI **trước khi** xét vai trò, và ADR-0038 **không sửa** dòng nào trong `game-handoff.mjs`.
 
+> **Tác nhân AI chạy lệnh trong repo — sandbox, không phải quyền:** [`ADR-0039`](../08-adr/ADR-0039-hermes-agent-e2b-cho-quy-trinh-dev.md).
+> Một agent chạy shell trong sandbox dùng một lần thì **vẫn** không được ký gate, không được vào CI.
+> Sandbox giảm bán kính thiệt hại, **không** nới quyền: `check_gates.py` vẫn từ chối gate tự khai
+> `APPROVED`. ADR-0039 đang **bị chặn bởi Q62a** (có cho phép gọi mạng từ máy dev không).
+
 > `p` không đọc được ⇒ dải `khong_ro`, **không** phải `dat`. Không có số không có nghĩa là đạt.
 
 ### Chữ ký **không** phải số phiếu

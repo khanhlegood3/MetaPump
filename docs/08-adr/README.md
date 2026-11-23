@@ -36,6 +36,7 @@
 | [0036](ADR-0036-hai-nguon-e2b-agent-va-contract.md) | **Hai nguồn e2b:** một chỗ meta SAI (bảng license CC BY-NC-SA không được CI bảo vệ), một chỗ contract THIẾU (3 route production ngoài `openapi.yaml`); không thêm agent | Proposed — chờ PO ký | Kiến trúc, nội dung |
 | [0037](ADR-0037-awesome-ai-sdks-khong-co-license.md) | **`awesome-ai-sdks` KHÔNG CÓ LICENSE** (`license: null`) — ca khó hơn CC BY-NC-SA: không có gì để grep. Cùng lỗ hổng `license.yml` mà ADR-0036 §1 nêu | Proposed — chờ PO ký | Kiến trúc, nội dung |
 | [0038](ADR-0038-openrouter-cho-game9k.md) | **OpenRouter cho Game9K (sản phẩm, không phải gate):** đọc bản nộp studio và gợi ý — **không duyệt, không đo chất lượng, không gửi mã nguồn**; `ai_cannot_approve` đã chặn sẵn và ADR này không sửa nó | Proposed — chờ PO ký | Kiến trúc, pháp lý |
+| [0039](ADR-0039-hermes-agent-e2b-cho-quy-trinh-dev.md) | **Hermes Agent + `hermes-plugin-e2b` cho quy trình dev:** sandbox dùng một lần cho tác nhân sửa repo — **không** tự động hoá việc ký gate, **không** vào CI; plugin MIT nhưng 2 sao và bị chặn bởi **Q62a** | Proposed — chờ PO ký | Quy trình, bảo mật |
 
 ## Cách thêm ADR
 

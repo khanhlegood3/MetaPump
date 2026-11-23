@@ -258,6 +258,46 @@ evidence of a trend — and "trend" is not what a protocol should optimise for. 
 Decision: [`ADR-0037`](../docs/08-adr/ADR-0037-awesome-ai-sdks-khong-co-license.md) ·
 [`KVU-2`](../docs/00-framework/nguyen-ly-don-vi-khanh-tang-hai.md).
 
+### 2026-11-18 · `spec` · `adr-0039` — Hermes Agent + e2b: a sandbox for agents, NOT an automated process
+
+| | |
+|---|---|
+| **Type** | `spec` |
+| **Evidence** | `docs/08-adr/ADR-0039-hermes-agent-e2b-cho-quy-trinh-dev.md` · `AGENTS.md` §Tác nhân AI chạy lệnh |
+| **Impact** | **No** economic change, nothing on-chain, **no line of code added**. One ADR and one convention section |
+
+The question splits in two, because the halves differ in kind:
+
+| Half | |
+|---|---|
+| A sandbox for agents (every shell command runs in a disposable VM) | ✅ **worth doing** |
+| "Automating the dev process" (agent edits, signs gates) | ❌ **already forbidden in code** |
+
+`hermes-plugin-e2b` is a **terminal backend**, not an agent: it dispatches shell commands into an E2B
+sandbox. It does **not** decide what the agent may do, does not open PRs, does not sign gates. **MIT**,
+unlike `awesome-ai-sdks` (`license: null`) and `awesome-ai-agents` (CC BY-NC-SA) in ADR-0037.
+
+**The real match:** `portal/lib/sandbox-profile.mjs` already states this law for studio games —
+*"not blocking the bad, but not granting the unrequested"*. The e2b plugin does that at the
+infrastructure layer: `allow_internet_access: false` is **deny-all**, and **security posture is part of
+sandbox identity** (tightening it ⇒ a new sandbox, never silently re-attaching to one running under the
+old policy). Same lesson as KVU-2 §1.4: a configurable setting must be pinned into identity.
+
+**Where it differs from ADR-0026:** the plugin needs Python **3.11+**, the repo runs 3.11 ⇒ **no** 3.12
+blocker as with `agent-sdk`. It still needs `e2b`, `hermes-agent`, `E2B_API_KEY` — all **dev machine**
+concerns, none of them CI.
+
+**The hardest blocker: Q62a.** *Is network access from the dev machine allowed?* — unanswered since
+ADR-0029. Hermes calls a model over the network. If Q62a is no, §4.1 steps 2 and 3 are void.
+
+**Should not be done:** Hermes in CI (merge gates must be offline and deterministic); granting an agent
+write access to `docs/` with auto-commit (ADR-0026 §4); `container_persistent: true` on two machines
+sharing one E2B account (the plugin states this is unsupported).
+
+**Not installed, not run, no network call.** Everything rests on the README and GitHub API metadata.
+
+Decision: [ADR-0039](../docs/08-adr/ADR-0039-hermes-agent-e2b-cho-quy-trinh-dev.md).
+
 ### 2026-11-18 · `spec` · `q-adr38-a` + `q-adr38-b` — PO approves: OpenRouter reads submissions, route is READ-ONLY
 
 | | |
