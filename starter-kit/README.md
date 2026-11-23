@@ -1,7 +1,24 @@
-# Game9K Starter Kit — game mẫu đầu tiên
+# Game9K Starter Kit — hai game mẫu
 
-Game đua khủng long 4 làn cho **TikTok Live và YouTube Live**, dùng làm mẫu tham chiếu cho
-Starter Kit. Tất định theo seed, không realtime, không phụ thuộc nền tảng live.
+Hai game cho **TikTok Live và YouTube Live**, tất định theo seed, không realtime, không phụ
+thuộc nền tảng live:
+
+| Tệp | Game | Số người | Ghi chú |
+|---|---|---|---|
+| `game.html` | Đua khủng long 4 làn | 4 làn cố định | Bản gốc, **giữ nguyên hành vi** |
+| `marble.html` | **Đua bi** | **2..256 viên** | Mỗi viewer là một viên; xem [`ADR-0041`](../docs/08-adr/ADR-0041-marble-race-va-ba-gioi-han-cua-no.md) |
+
+> **Vì sao đua bi là module RIÊNG, không sửa `race.mjs`:** đua khủng long là *4 làn cố định*
+> khai trong mã; đua bi là *N người, roster do host truyền vào*. Đó là **kiểu dữ liệu khác**,
+> không phải "thêm vài làn". Giữ `race.mjs` nguyên vẹn ⇒ 47 test cũ vẫn là cổng cho bản gốc,
+> và nếu `marble.mjs` sai thì nó sai một mình.
+
+**Ba thứ `marble.html` KHÔNG làm**, ghi ở đây để không ai đọc nhầm:
+1. **Không tải avatar thật** từ TikTok/YouTube — vẽ chữ cái đầu + màu suy từ `id`. Tải từ CDN sẽ
+   phá cam kết *0 request ngoài* và làm kết quả **không tất định**.
+2. **Không có PK thả chướng ngại realtime** — input sau khi bắt đầu ⇒ mất tất định ⇒ G2→G1
+   (NĐ 147/2024). Xem `ADR-0041` §3.
+3. **Chướng ngại chỉ làm chậm**, không đẩy lùi — giữ bất biến vị trí đơn điệu (INV-04).
 
 > **Đây là bản mẫu, không phải sản phẩm.** Chưa có người dùng thật. Chưa nối vào cổng Game9K.
 
@@ -11,7 +28,8 @@ Starter Kit. Tất định theo seed, không realtime, không phụ thuộc nề
 
 ```bash
 python3 -m http.server 4180 -d starter-kit
-# mở http://localhost:4180/game.html
+# mở http://localhost:4180/game.html   (đua khủng long)
+# hoặc http://localhost:4180/marble.html (đua bi, 12 viên giả lập)
 ```
 
 Hoặc mở thẳng `game.html` bằng trình duyệt, hoặc kéo vào OBS làm Browser Source.
@@ -39,7 +57,13 @@ Con số cũ nhỏ hơn vì nó **thiếu code**, không phải vì nó tốt h�
 node --test "starter-kit/test/*.test.mjs"
 ```
 
-Hiện tại: **47 test, 47 pass** — 14 lõi mô phỏng · 13 bridge · 13 nonce · 7 parity.
+Hiện tại: **72 test, 72 pass** — 14 lõi khủng long · **25 lõi đua bi** · 13 bridge · 13 nonce · 7 parity.
+
+`marble.test.mjs` gồm **2 reverse-test** (MB-24, MB-25): tiêm lỗi thật vào bản sao lõi và khẳng
+định cổng tương ứng **đỏ được** — vì "script xanh ≠ bằng chứng" (`ADR-0027` §7).
+
+Test DOM (cần `jsdom`, nên nằm ở thư mục con): `node --test "starter-kit/test/dom/*.test.mjs"`
+— **8 test** cho **cả hai** game (5 của đua bi), chạy trong `portal.yml`.
 
 Hai cổng chống trôi giữa `game.html` và `src/`:
 

@@ -30,14 +30,22 @@ import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-GAME = HERE / "game.html"
 
-# Thứ tự QUAN TRỌNG: rng.mjs trước (race.mjs dùng makeRng/seedFromString).
-SOURCES = [
-    HERE / "src" / "engine" / "rng.mjs",
-    HERE / "src" / "engine" / "race.mjs",
-    HERE / "src" / "bridge" / "nonce.mjs",
-]
+# Thứ tự QUAN TRỌNG: rng.mjs trước (race.mjs và marble.mjs dùng makeRng/seedFromString).
+_RNG = HERE / "src" / "engine" / "rng.mjs"
+
+#: Hai game, hai bộ nguồn. `race.mjs` KHÔNG vào marble.html và ngược lại — nhúng cả hai
+#: làm gói phình gấp đôi cho code không dùng tới. Đo: xem ADR-0041 §6.
+TARGETS = {
+    "game.html": {
+        "file": HERE / "game.html",
+        "sources": [_RNG, HERE / "src" / "engine" / "race.mjs", HERE / "src" / "bridge" / "nonce.mjs"],
+    },
+    "marble.html": {
+        "file": HERE / "marble.html",
+        "sources": [_RNG, HERE / "src" / "engine" / "marble.mjs"],
+    },
+}
 
 START = "/* <<<BUILD:START>>> */"
 END = "/* >>>BUILD:END<<< */"
@@ -56,14 +64,15 @@ def strip_export(src: str) -> str:
     return src.strip()
 
 
-def build() -> str:
-    html = GAME.read_text(encoding="utf-8")
+def build(name: str) -> str:
+    target = TARGETS[name]
+    html = target["file"].read_text(encoding="utf-8")
     i, j = html.find(START), html.find(END)
     if i < 0 or j < 0 or j < i:
-        sys.exit(f"❌ không tìm thấy cặp dấu BUILD:START / BUILD:END trong game.html")
+        sys.exit(f"❌ không tìm thấy cặp dấu BUILD:START / BUILD:END trong {name}")
 
     parts = []
-    for path in SOURCES:
+    for path in target["sources"]:
         rel = str(path.relative_to(HERE / "src"))
         parts.append(HEADER.format(rel=rel) + "\n" + strip_export(path.read_text(encoding="utf-8")))
     # Idempotent: thay TOÀN BỘ vùng giữa hai dấu, không chèn thêm marker.
@@ -72,29 +81,35 @@ def build() -> str:
 
 def main() -> int:
     check = "--check" in sys.argv
-    current = GAME.read_text(encoding="utf-8")
-    new = build()
+    rc = 0
+    for name in TARGETS:
+        path = TARGETS[name]["file"]
+        current = path.read_text(encoding="utf-8")
+        new = build(name)
 
-    if check:
-        if current != new:
-            # Tìm dòng đầu tiên lệch, để thông điệp có ích.
-            for i, (a, b) in enumerate(zip(current.splitlines(), new.splitlines()), 1):
-                if a != b:
-                    print(f"❌ game.html LỆCH khỏi src/ tại dòng {i}:")
-                    print(f"   trong tệp : {a[:100]}")
-                    print(f"   nên là    : {b[:100]}")
-                    break
-            print("\nChạy: python3 starter-kit/build.py")
-            return 1
-        print("✅ game.html khớp src/ — bản nhúng không trôi")
-        return 0
+        if check:
+            if current != new:
+                # Tìm dòng đầu tiên lệch, để thông điệp có ích.
+                for i, (a, b) in enumerate(zip(current.splitlines(), new.splitlines()), 1):
+                    if a != b:
+                        print(f"❌ {name} LỆCH khỏi src/ tại dòng {i}:")
+                        print(f"   trong tệp : {a[:100]}")
+                        print(f"   nên là    : {b[:100]}")
+                        break
+                rc = 1
+            else:
+                print(f"✅ {name} khớp src/ — bản nhúng không trôi")
+            continue
 
-    if current == new:
-        print("✅ game.html đã khớp src/, không cần ghi")
-        return 0
-    GAME.write_text(new, encoding="utf-8")
-    print(f"✅ đã sinh lại game.html ({len(new.encode())} B)")
-    return 0
+        if current == new:
+            print(f"✅ {name} đã khớp src/, không cần ghi")
+            continue
+        path.write_text(new, encoding="utf-8")
+        print(f"✅ đã sinh lại {name} ({len(new.encode())} B)")
+
+    if check and rc:
+        print("\nChạy: python3 starter-kit/build.py")
+    return rc
 
 
 if __name__ == "__main__":

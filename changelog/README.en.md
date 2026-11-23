@@ -258,6 +258,46 @@ evidence of a trend — and "trend" is not what a protocol should optimise for. 
 Decision: [`ADR-0037`](../docs/08-adr/ADR-0037-awesome-ai-sdks-khong-co-license.md) ·
 [`KVU-2`](../docs/00-framework/nguyen-ly-don-vi-khanh-tang-hai.md).
 
+### 2026-11-18 · `program` · `adr-0041` — Marble race for N viewers, and three things that cannot be done
+
+| | |
+|---|---|
+| **Type** | `program` |
+| **Evidence** | `starter-kit/src/engine/marble.mjs` · `starter-kit/marble.html` · `starter-kit/test/marble.test.mjs` (25 tests) · `starter-kit/test/dom/marble-boot.test.mjs` (5 tests) |
+| **Impact** | **Code added**, **no** economic change, nothing on-chain. `game.html` **behaviour unchanged** |
+
+**Done:** a new core `marble.mjs` for **2..256 racers**, one marble per viewer, deterministic in
+`(seed, roster)`. Radius scales by `1/√N`, so 256 marbles **do not overlap** (r ≈ 4 px; r ≈ 15 px at
+4 racers). `marble.html` is **35,293 B raw · 13,439 B gzip**, **0 external requests**.
+
+**Obstacles: implemented, but SLOW-ONLY.** `factor` is hard-clamped to `[0.2, 1]` to preserve
+**INV-04** (positions never decrease) — that invariant is what lets a viewer rewind and verify the
+result. A "knock-back" would break it, so there is none. Trade-off: no last-second comeback from
+last place.
+
+**Realtime PK is REFUSED — for a legal reason, not a technical one.** A gift arriving after the race
+starts is a **new input** ⇒ determinism lost ⇒ two rooms must be synchronised ⇒ **G2 → G1** (Decree
+147/2024). `dua-vit-tiktok` §3 examined exactly this mechanism: *"affecting someone else's result…
+easily read as betting"*. Replacement: gifts **settled before** the race, each room with its own
+`obstacleCount` — determinism preserved.
+
+**Two claims in the request do not match the repo, recorded rather than followed:**
+① *"2 dinosaur games"* — `grep Jurassic` ⇒ **0 hits**; the repo has **one** (`game.html`), and
+`Jurassic Sanctuary Sprint` was a file the PO attached — `ADR-0027` §5 measured it as having **no**
+`Game9KBridge` and **0** mentions of YouTube. ② *"already has Gateway Multi-Tenant +
+TikTok-Live-Connector v2 + youtube-chat"* — `grep` ⇒ **0 hits**; the TikTok connector is **AGPL-3.0**
+and is therefore **deliberately** not bundled (`ADR-0027` §2).
+
+**Four Marble Race reference repos, measured via the GitHub API:** `non4me/marble-race` **license
+null** · `non4me/marbles2d` **null** · `livecade/marble-race-tiktok-live-game` **null** ·
+`mwood77/YouTubePlays-vs-TwitchPlays` **GPL-3.0** and **not updated in 2.5 years**. All four ≤ 2 stars.
+
+**A real bug a test caught:** MB-02 went red on the first run — the RNG is consumed in roster order,
+so the same `seed` over the same **set** of racers but a different **array order** produced different
+results, while `raceId` stayed identical. Fix: sort the roster by `id` **before** consuming the RNG.
+
+Decision: [`ADR-0041`](../docs/08-adr/ADR-0041-marble-race-va-ba-gioi-han-cua-no.md).
+
 ### 2026-11-18 · `spec` · `q70`–`q74` — The growth unit is play, not measurement
 
 | | |

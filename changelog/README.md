@@ -251,6 +251,44 @@ bằng chứng xu hướng — và "hot trend" không phải thứ một giao th
 Quyết định: [`ADR-0037`](../docs/08-adr/ADR-0037-awesome-ai-sdks-khong-co-license.md) ·
 [`KVU-2`](../docs/00-framework/nguyen-ly-don-vi-khanh-tang-hai.md).
 
+### 2026-11-18 · `program` · `adr-0041` — Đua bi N người cho live, và ba thứ **không** làm được
+
+| | |
+|---|---|
+| **Loại** | `program` |
+| **Bằng chứng** | `starter-kit/src/engine/marble.mjs` · `starter-kit/marble.html` · `starter-kit/test/marble.test.mjs` (25 test) · `starter-kit/test/dom/marble-boot.test.mjs` (5 test) |
+| **Ảnh hưởng** | **Có thêm mã**, **không** đổi kinh tế, **không** đụng on-chain. `game.html` **không đổi hành vi** |
+
+**Làm được, đã làm:** lõi mới `marble.mjs` cho **2..256 viên**, mỗi viewer là một viên, tất định
+theo `(seed, roster)`. Bán kính co theo `1/√N` nên 256 viên **không đè hình** (r ≈ 4 px; ở 4 viên
+r ≈ 15 px). `marble.html` **35.293 B thô · 13.439 B gzip**, **0 request ngoài**.
+
+**Chướng ngại: đã cài, nhưng CHỈ LÀM CHẬM.** `factor` bị kẹp cứng vào `[0.2, 1]` để giữ
+**INV-04** (vị trí đơn điệu không giảm) — bất biến đó là thứ cho phép người xem tua lại và kiểm
+kết quả. "Đẩy lùi" phá nó, nên **không** có. Đánh đổi: mất "lội ngược dòng từ cuối lên đầu".
+
+**PK realtime bị TỪ CHỐI — và lý do là pháp lý, không phải kỹ thuật.** Quà đến sau khi cuộc đua
+bắt đầu là **input mới** ⇒ mất tất định ⇒ phải đồng bộ hai phòng ⇒ **G2 → G1** (NĐ 147/2024).
+`dua-vit-tiktok` §3 đã xét đúng cơ chế này: *"tác động lên kết quả của người khác… dễ bị nhìn như
+cá cược"*. Thay thế: quà **chốt trước** giờ đua, hai phòng hai `obstacleCount` — giữ tất định.
+
+**Hai điều trong yêu cầu KHÔNG đúng với repo, ghi lại thay vì làm theo:**
+① *"2 game khủng long"* — `grep Jurassic` ⇒ **0 kết quả**; repo có **một** (`game.html`), còn
+`Jurassic Sanctuary Sprint` là tệp PO gửi kèm, `ADR-0027` §5 đã đo nó **không có** `Game9KBridge`,
+**0 chỗ nhắc YouTube**. ② *"đã có Gateway Multi-Tenant + TikTok-Live-Connector v2 + youtube-chat"*
+— `grep` ⇒ **0 kết quả**; connector TikTok là **AGPL-3.0** nên **cố ý** không nhúng
+(`ADR-0027` §2).
+
+**Bốn repo Marble Race tham khảo, đo bằng GitHub API:** `non4me/marble-race` **license null** ·
+`non4me/marbles2d` **null** · `livecade/marble-race-tiktok-live-game` **null** ·
+`mwood77/YouTubePlays-vs-TwitchPlays` **GPL-3.0** và **2,5 năm không cập nhật**. Cả bốn ≤ 2 sao.
+
+**Một lỗi thật test bắt được:** MB-02 đỏ lần đầu — RNG tiêu theo **thứ tự roster**, nên cùng
+`seed` + cùng **tập** người nhưng khác **thứ tự mảng** ra kết quả khác, trong khi `raceId` lại
+giống. Sửa: sắp roster theo `id` **trước khi** tiêu RNG.
+
+Quyết định: [`ADR-0041`](../docs/08-adr/ADR-0041-marble-race-va-ba-gioi-han-cua-no.md).
+
 ### 2026-11-18 · `spec` · `q70`–`q74` — Đơn vị tăng trưởng là lượt chơi, không phải lượt đo
 
 | | |

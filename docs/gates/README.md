@@ -114,6 +114,12 @@ Chi tiết: [`ADR-0035`](../08-adr/ADR-0035-openrouter-cho-decisions-api.md).
 > trước legal opinion của ADR-0011. Bốn mệnh đề "an toàn hơn trái phiếu quốc gia" phải hạ xuống
 > `NO_COUNTEREXAMPLE`/`NEEDS_DATA` (ADR-0023).
 
+> **Đua bi cho live và ba giới hạn của nó:** [`ADR-0041`](../08-adr/ADR-0041-marble-race-va-ba-gioi-han-cua-no.md).
+> Lõi `starter-kit/src/engine/marble.mjs` **đã cài** (2..256 viên, tất định, 25 test). Nhưng:
+> chướng ngại **chỉ làm chậm** — "đẩy lùi" phá INV-04 (vị trí đơn điệu) và mất khả năng người
+> xem tự kiểm; **PK realtime bị từ chối** vì input sau khi bắt đầu ⇒ mất tất định ⇒ G2→G1 theo
+> NĐ 147/2024. Bốn repo Marble Race tham khảo: **3 không có license, 1 là GPL-3.0** ⇒ không dùng được.
+
 > `p` không đọc được ⇒ dải `khong_ro`, **không** phải `dat`. Không có số không có nghĩa là đạt.
 
 ### Chữ ký **không** phải số phiếu

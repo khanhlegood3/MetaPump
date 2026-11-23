@@ -38,6 +38,7 @@
 | [0038](ADR-0038-openrouter-cho-game9k.md) | **OpenRouter cho Game9K (sản phẩm, không phải gate):** đọc bản nộp studio và gợi ý — **không duyệt, không đo chất lượng, không gửi mã nguồn**; `ai_cannot_approve` đã chặn sẵn và ADR này không sửa nó | Proposed — chờ PO ký | Kiến trúc, pháp lý |
 | [0039](ADR-0039-hermes-agent-e2b-cho-quy-trinh-dev.md) | **Hermes Agent + `hermes-plugin-e2b` cho quy trình dev:** sandbox dùng một lần cho tác nhân sửa repo — **không** tự động hoá việc ký gate, **không** vào CI; plugin MIT nhưng 2 sao và bị chặn bởi **Q62a** | Proposed — chờ PO ký | Quy trình, bảo mật |
 | [0040](ADR-0040-ban-truoc-theo-bac-va-tang-seniority.md) | **Bán trước theo bậc giá giảm dần** (đúng cơ chế, hở cách hoàn chênh lệch) + **tầng seniority** (chưa tồn tại — "4 Tranches" hiện là tranche escrow, không phải tranche quyền kinh tế); **hạ bốn mệnh đề "an toàn hơn trái phiếu quốc gia"** xuống `NO_COUNTEREXAMPLE`/`NEEDS_DATA` | Proposed — chờ PO ký | Kinh tế, pháp lý |
+| [0041](ADR-0041-marble-race-va-ba-gioi-han-cua-no.md) | **Đua bi N người cho live** — đã cài lõi `marble.mjs` (2..256 viên, tất định, 25 test + 2 reverse-test); chướng ngại **chỉ làm chậm** (giữ INV-04); **từ chối** PK realtime (mất tất định ⇒ G1) | Proposed — phần lớn đã cài | Starter Kit, pháp lý |
 
 ## Cách thêm ADR
 
