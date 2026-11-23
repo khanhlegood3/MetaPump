@@ -258,6 +258,40 @@ evidence of a trend — and "trend" is not what a protocol should optimise for. 
 Decision: [`ADR-0037`](../docs/08-adr/ADR-0037-awesome-ai-sdks-khong-co-license.md) ·
 [`KVU-2`](../docs/00-framework/nguyen-ly-don-vi-khanh-tang-hai.md).
 
+### 2026-11-18 · `spec` · `adr-0040` — Descending price tiers: mechanism right, refund path open
+
+| | |
+|---|---|
+| **Type** | `spec` |
+| **Evidence** | `docs/08-adr/ADR-0040-ban-truoc-theo-bac-va-tang-seniority.md` |
+| **Impact** | **No** economic change, nothing on-chain, **no code added**. One ADR plus one entry in `docs/gates/README.md` |
+
+Four proposals, assessed separately because they do not carry the same weight. **Selling in
+descending price tiers** is correct as a mechanism and has a measurable advantage over the bonding
+curve: each later buyer **lowers the price for everyone already in**, instead of raising it for
+them. But it does not *complement* the curve — it **conflicts** with it: buy at a low tier and sell
+on the curve is free arbitrage, so one of the two must be chosen.
+
+**An early revenue channel for studios** meets a real need (`M2` requires `N_sess ≥ 500` and
+`N_duel ≥ 50`, which can take months) but collides with the **play gate** (`FUND-04`) and has **no
+refund path for pre-orders**.
+
+**Main finding:** `VGBC-4T` means *4 Tranches*, and the escrow is already split into four
+milestones — so "splitting into a chain of assets" **already exists in the repo**. But grepping
+`senior`/`subordinat` across `docs/11-whitepaper/` returns **nothing**: those are **escrow**
+tranches (studio side), not **economic-claim** tranches (investor side). No rule says who is paid
+first when the money runs short. That tier does not exist, and adding it makes the GA-blocking
+question in `ADR-0011` heavier, not lighter.
+
+**"Safer than a national bond" must be downgraded.** `kvu-chung-minh-bon-tang.md` §7 states that
+H1–H3 are `PROVEN` only **at the model layer**, *"not yet runnable at the system layer — `programs/`
+is still empty"*. The mechanism includes `HITL_curator`/`HITL_release` — there **are** humans on
+the path. Grepping `zero-knowledge` in `docs/01-requirements/` and `docs/02-nfr/` returns
+**nothing**. A national bond is backed by the power to tax; this is a conditional economic claim —
+a **different kind of thing**, not a lesser one.
+
+Decision: [`ADR-0040`](../docs/08-adr/ADR-0040-ban-truoc-theo-bac-va-tang-seniority.md).
+
 ### 2026-11-18 · `spec` · `adr-0039` — Hermes Agent + e2b: a sandbox for agents, NOT an automated process
 
 | | |

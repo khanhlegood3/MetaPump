@@ -251,6 +251,36 @@ bằng chứng xu hướng — và "hot trend" không phải thứ một giao th
 Quyết định: [`ADR-0037`](../docs/08-adr/ADR-0037-awesome-ai-sdks-khong-co-license.md) ·
 [`KVU-2`](../docs/00-framework/nguyen-ly-don-vi-khanh-tang-hai.md).
 
+### 2026-11-18 · `spec` · `adr-0040` — Bán trước theo bậc giá: đúng cơ chế, hở cách hoàn chênh lệch
+
+| | |
+|---|---|
+| **Loại** | `spec` |
+| **Bằng chứng** | `docs/08-adr/ADR-0040-ban-truoc-theo-bac-va-tang-seniority.md` |
+| **Ảnh hưởng** | **Không** thay đổi kinh tế, không đụng on-chain, **không thêm dòng mã nào**. Thêm một ADR và một mục ở `docs/gates/README.md` |
+
+Bốn đề nghị được đánh giá riêng vì chúng không cùng mức độ đúng. **Bán trước theo bậc giá giảm
+dần** đúng về cơ chế và có lợi thế đo được so với bonding curve: mỗi người vào sau **hạ giá cho
+người đã ở trong**, thay vì làm giá người cũ tăng. Nhưng nó **không bổ sung** cho curve — nó
+**mâu thuẫn**: mua ở bậc thấp rồi bán trên curve là arbitrage miễn phí, nên phải chọn một.
+
+**Kênh thu sớm cho studio** đúng nhu cầu (mốc `M2` cần `N_sess ≥ 500` và `N_duel ≥ 50`, có thể mất
+hàng tháng) nhưng đụng **play-gate** (`FUND-04`) và **chưa có cơ chế hoàn tiền cho pre-order**.
+
+**Phát hiện chính:** `VGBC-4T` nghĩa là *4 Tranches*, và escrow đã chia bốn mốc — nên "tách thành
+chuỗi tài sản" **đã có trong repo**. Nhưng grep cho `senior`/`subordinat` trong
+`docs/11-whitepaper/` **không có kết quả**: đó là tranche **escrow** (phía studio), **không** phải
+tranche **quyền kinh tế** (phía nhà đầu tư). Chưa có luật nào nói ai được trả trước khi tiền không
+đủ. Tầng đó chưa tồn tại, và thêm nó **làm nặng** câu hỏi đang chặn GA ở `ADR-0011`.
+
+**"An toàn hơn trái phiếu quốc gia" phải hạ xuống.** `kvu-chung-minh-bon-tang.md` §7 nói H1–H3
+chỉ `PROVEN` ở **tầng mô hình**, *"chưa chạy được ở tầng hệ thống — `programs/` vẫn trống"*. Cơ chế
+có `HITL_curator`/`HITL_release` — **có** người trong đường đi. Grep `zero-knowledge` trong
+`docs/01-requirements/` và `docs/02-nfr/`: **không có**. Trái phiếu quốc gia được bảo đảm bằng
+quyền đánh thuế; đây là quyền kinh tế có điều kiện — **khác loại**, không phải kém hơn.
+
+Quyết định: [`ADR-0040`](../docs/08-adr/ADR-0040-ban-truoc-theo-bac-va-tang-seniority.md).
+
 ### 2026-11-18 · `spec` · `adr-0039` — Hermes Agent + e2b: sandbox cho tác nhân, KHÔNG phải quy trình tự động
 
 | | |

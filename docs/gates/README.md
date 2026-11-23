@@ -108,6 +108,12 @@ Chi tiết: [`ADR-0035`](../08-adr/ADR-0035-openrouter-cho-decisions-api.md).
 > Sandbox giảm bán kính thiệt hại, **không** nới quyền: `check_gates.py` vẫn từ chối gate tự khai
 > `APPROVED`. ADR-0039 đang **bị chặn bởi Q62a** (có cho phép gọi mạng từ máy dev không).
 
+> **Bán trước theo bậc giá và tầng ưu tiên thanh toán:** [`ADR-0040`](../08-adr/ADR-0040-ban-truoc-theo-bac-va-tang-seniority.md).
+> Ghi nhận: `4 Tranches` trong `VGBC-4T` là tranche **escrow** (phía studio), **không** phải tranche
+> quyền kinh tế (phía nhà đầu tư) — chưa có cơ chế ưu tiên thanh toán. Tầng đó **không** được cài
+> trước legal opinion của ADR-0011. Bốn mệnh đề "an toàn hơn trái phiếu quốc gia" phải hạ xuống
+> `NO_COUNTEREXAMPLE`/`NEEDS_DATA` (ADR-0023).
+
 > `p` không đọc được ⇒ dải `khong_ro`, **không** phải `dat`. Không có số không có nghĩa là đạt.
 
 ### Chữ ký **không** phải số phiếu

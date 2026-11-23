@@ -37,6 +37,7 @@
 | [0037](ADR-0037-awesome-ai-sdks-khong-co-license.md) | **`awesome-ai-sdks` KHÔNG CÓ LICENSE** (`license: null`) — ca khó hơn CC BY-NC-SA: không có gì để grep. Cùng lỗ hổng `license.yml` mà ADR-0036 §1 nêu | Proposed — chờ PO ký | Kiến trúc, nội dung |
 | [0038](ADR-0038-openrouter-cho-game9k.md) | **OpenRouter cho Game9K (sản phẩm, không phải gate):** đọc bản nộp studio và gợi ý — **không duyệt, không đo chất lượng, không gửi mã nguồn**; `ai_cannot_approve` đã chặn sẵn và ADR này không sửa nó | Proposed — chờ PO ký | Kiến trúc, pháp lý |
 | [0039](ADR-0039-hermes-agent-e2b-cho-quy-trinh-dev.md) | **Hermes Agent + `hermes-plugin-e2b` cho quy trình dev:** sandbox dùng một lần cho tác nhân sửa repo — **không** tự động hoá việc ký gate, **không** vào CI; plugin MIT nhưng 2 sao và bị chặn bởi **Q62a** | Proposed — chờ PO ký | Quy trình, bảo mật |
+| [0040](ADR-0040-ban-truoc-theo-bac-va-tang-seniority.md) | **Bán trước theo bậc giá giảm dần** (đúng cơ chế, hở cách hoàn chênh lệch) + **tầng seniority** (chưa tồn tại — "4 Tranches" hiện là tranche escrow, không phải tranche quyền kinh tế); **hạ bốn mệnh đề "an toàn hơn trái phiếu quốc gia"** xuống `NO_COUNTEREXAMPLE`/`NEEDS_DATA` | Proposed — chờ PO ký | Kinh tế, pháp lý |
 
 ## Cách thêm ADR
 

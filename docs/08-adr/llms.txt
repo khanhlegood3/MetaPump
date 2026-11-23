@@ -81,5 +81,7 @@
   Trạng thái: Accepted cho §3 (PO quyết 2026-11-23, Q-ADR38-b) — đã hiện thực
 - [ADR-0039 — Hermes Agent + `hermes-plugin-e2b` cho quy trình dev: **sandbox cho tác nhân**, không phải quy trình tự động](https://github.com/lexuankhanh1612/MetaPump/blob/main/docs/08-adr/ADR-0039-hermes-agent-e2b-cho-quy-trinh-dev.md)
   Trạng thái: Proposed — chờ PO ký
+- [ADR-0040 — Bán trước theo bậc (thang giá giảm dần) và tên cho tầng thanh toán: **KMU**](https://github.com/lexuankhanh1612/MetaPump/blob/main/docs/08-adr/ADR-0040-ban-truoc-theo-bac-va-tang-seniority.md)
+  Trạng thái: Proposed — chờ PO ký
 - [Architecture Decision Records](https://github.com/lexuankhanh1612/MetaPump/blob/main/docs/08-adr/README.md)
   1. Copy template ở cuối file bất kỳ.
