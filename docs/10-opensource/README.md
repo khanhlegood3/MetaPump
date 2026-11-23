@@ -41,6 +41,7 @@
 | `dragonflydb/dragonfly` | 31,882 | NOASSERTION | ❌ **Không** | License không rõ ràng |
 | `e2b-dev/awesome-ai-agents` (fork `lexuankhanh1612`) | — | **CC BY-NC-SA 4.0** | 👀 **Chỉ đọc** | Danh sách sản phẩm agent. **NC** ⇒ không dùng cho mục đích thương mại; **SA** ⇒ phái sinh phải cùng license. Đọc để hiểu, không chép bảng/câu chữ. ADR-0036 §1 |
 | `e2b.dev/resources/the-state-of-ai-agents…` (bài viết) | — | © e2b (bài viết) | 👀 **Chỉ đọc + dẫn nguồn** | Ý tưởng không bị copyright, **câu chữ thì có**. Không dùng số liệu phỏng vấn làm số liệu của Game9K. ADR-0036 §4 |
+| `e2b-dev/awesome-ai-sdks` (fork `lexuankhanh1612`) | — | ⚠️ **KHÔNG CÓ LICENSE** | ❌ **Không (nội dung)** | `license: null` — mặc định all-rights-reserved. **Khác** `awesome-ai-agents` (có LICENSE CC BY-NC-SA). Danh mục sản phẩm do e2b lập, có UTM referral. ADR-0037 |
 
 ---
 

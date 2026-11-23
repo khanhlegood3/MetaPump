@@ -208,6 +208,33 @@ reliability for enterprise, i.e. the opposite of putting one on the critical pat
 
 Decision: [`ADR-0036`](../docs/08-adr/ADR-0036-hai-nguon-e2b-agent-va-contract.md).
 
+### 2026-11-18 · `spec` · `adr-0037` + `kvu-2` — A list with no LICENSE, and the attestation unit
+
+| | |
+|---|---|
+| **Type** | `spec` |
+| **Evidence** | `docs/08-adr/ADR-0037-awesome-ai-sdks-khong-co-license.md` · `docs/00-framework/nguyen-ly-don-vi-khanh-tang-hai.md` · `docs/10-opensource/README.md` |
+| **Impact** | **No** economic change, no new dependency, nothing on-chain. **No** agent added, **no** trend claim made |
+
+**`awesome-ai-sdks` HAS NO LICENSE** — GitHub API returns `license: null`, the file tree has no
+`LICENSE`. This is a harder case than CC BY-NC-SA: there is no file to grep, so `license.yml`
+cannot detect it. The legal default is all-rights-reserved. Added to the license table as
+`❌ Not usable (content)`, with an explicit note that it **differs** from `awesome-ai-agents`
+(which does have a CC BY-NC-SA `LICENSE`), so the two are not merged again.
+
+**Second tier of Khanh's Version Unit (KVU-2):** the audit unit of an AI measurement is
+`(model, version)`, not "model". This is a **consequence** of the same premise as the original
+KVU — you cannot price something that drifts — applied to a different kind of drifting thing.
+
+**The "hot trend" half is NOT done, for a specific reason:** all three sources read (two e2b
+catalogues, one survey) carry no install counts, no revenue, no growth figures. The survey has
+only founder statements from interviews. A list made by the vendor, without numbers, is not
+evidence of a trend — and "trend" is not what a protocol should optimise for. Instead: an
+**observation** mechanism (a keyed attestation), not a **trend** claim.
+
+Decision: [`ADR-0037`](../docs/08-adr/ADR-0037-awesome-ai-sdks-khong-co-license.md) ·
+[`KVU-2`](../docs/00-framework/nguyen-ly-don-vi-khanh-tang-hai.md).
+
 ### 2026-11-18 · `spec` · `adr-0033` — Play SDK + Xsolla sandbox
 
 | | |

@@ -38,6 +38,10 @@ CLAIM_FILES = [
     "changelog/README.md",
     "changelog/README.en.md",
     "docs/00-framework/nguyen-ly-don-vi-khanh.md",
+    # Tầng hai của cùng nguyên lý. Nó cũng là tệp CÔNG BỐ (nói về "xu hướng",
+    # về "đi đầu") nên phải chịu cùng luật. Đã phá thử: chèn "đầu tiên trên
+    # thế giới" vào tệp này khi nó CHƯA có trong danh sách ⇒ check vẫn xanh.
+    "docs/00-framework/nguyen-ly-don-vi-khanh-tang-hai.md",
 ]
 
 # Cho phép chứa từ cấm: tài liệu BÀN VỀ chúng, không phải dùng chúng.

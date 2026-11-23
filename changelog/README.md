@@ -204,6 +204,32 @@ vào doanh nghiệp, tức là ngược lại với việc đặt nó lên đư�
 
 Quyết định: [`ADR-0036`](../docs/08-adr/ADR-0036-hai-nguon-e2b-agent-va-contract.md).
 
+### 2026-11-18 · `spec` · `adr-0037` + `kvu-2` — Danh sách không có LICENSE, và đơn vị biên bản
+
+| | |
+|---|---|
+| **Loại** | `spec` |
+| **Bằng chứng** | `docs/08-adr/ADR-0037-awesome-ai-sdks-khong-co-license.md` · `docs/00-framework/nguyen-ly-don-vi-khanh-tang-hai.md` · `docs/10-opensource/README.md` |
+| **Ảnh hưởng** | **Không** thay đổi kinh tế, không thêm dependency, không đụng on-chain. **Không** thêm agent, **không** tuyên bố xu hướng |
+
+**`awesome-ai-sdks` KHÔNG CÓ LICENSE** — GitHub API trả `license: null`, cây tệp không có `LICENSE`.
+Đây là ca **khó hơn** CC BY-NC-SA: không có tệp nào để grep, nên `license.yml` không thể phát hiện.
+Mặc định pháp lý là all-rights-reserved. Đã thêm vào bảng license với nhãn `❌ Không (nội dung)`,
+và ghi rõ nó **khác** `awesome-ai-agents` (có `LICENSE` CC BY-NC-SA) để lần sau không ai gộp hai repo.
+
+**Tầng hai của Nguyên lý đơn vị Khánh (KVU-2):** đơn vị kiểm toán của một lần đo bằng AI là
+`(model, phiên bản)`, không phải "model". Đây là **hệ quả** của cùng tiền đề với KVU gốc — không
+định giá được thứ đang trôi — áp sang một loại thứ trôi khác.
+
+**Phần "hot trend" thì KHÔNG làm, và có lý do cụ thể:** cả ba nguồn đã đọc (hai danh mục của e2b,
+một bài khảo sát) đều không có số cài đặt, không có doanh thu, không có mốc tăng trưởng. Bài khảo
+sát chỉ có phát biểu founder trong phỏng vấn. Một danh sách do bên bán lập, không số, không phải
+bằng chứng xu hướng — và "hot trend" không phải thứ một giao thức nên tối ưu. Thay vào đó: cơ chế
+**quan sát** (biên bản có khoá), không phải tuyên bố **xu hướng**.
+
+Quyết định: [`ADR-0037`](../docs/08-adr/ADR-0037-awesome-ai-sdks-khong-co-license.md) ·
+[`KVU-2`](../docs/00-framework/nguyen-ly-don-vi-khanh-tang-hai.md).
+
 ### 2026-11-18 · `spec` · `adr-0033` — Play SDK + Xsolla sandbox
 
 | | |

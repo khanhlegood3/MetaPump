@@ -75,5 +75,7 @@
   Trạng thái: Proposed — chờ PO ký
 - [ADR-0036 — Hai nguồn e2b: **một chỗ meta bị sai, một chỗ contract thiếu** — không phải chỗ để thêm agent](https://github.com/lexuankhanh1612/MetaPump/blob/main/docs/08-adr/ADR-0036-hai-nguon-e2b-agent-va-contract.md)
   Trạng thái: Proposed — chờ PO ký
+- [ADR-0037 — `awesome-ai-sdks`: **danh sách đó không có LICENSE**, và đó mới là điều đáng ghi](https://github.com/lexuankhanh1612/MetaPump/blob/main/docs/08-adr/ADR-0037-awesome-ai-sdks-khong-co-license.md)
+  Trạng thái: Proposed — chờ PO ký
 - [Architecture Decision Records](https://github.com/lexuankhanh1612/MetaPump/blob/main/docs/08-adr/README.md)
   1. Copy template ở cuối file bất kỳ.
