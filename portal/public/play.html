@@ -38,7 +38,13 @@
 
 <div class="play-grid">
   <main class="play-stage">
-    <iframe id="play-frame" title="Khu vực chơi" sandbox="allow-scripts" allow="autoplay"></iframe>
+    <!--
+      `sandbox` và `allow` KHÔNG viết cứng ở đây. Máy chủ bơm từ hồ sơ của từng
+      game (`portal/lib/sandbox-profile.mjs`) qua hai chỗ giữ chỗ dưới. Lý do:
+      một thuộc tính cứng nghĩa là mọi game — kể cả game của studio chưa ai đọc
+      mã — nhận cùng một bộ quyền, và không có chỗ nào trong mã nguồn nói ra.
+    -->
+    <iframe id="play-frame" title="Khu vực chơi" sandbox="{{SANDBOX}}" allow="{{ALLOW}}"></iframe>
     <div class="play-frame-status" id="play-status">đang nạp game…</div>
   </main>
 

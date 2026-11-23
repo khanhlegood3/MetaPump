@@ -632,3 +632,54 @@ describe('cấu hình Vercel không được phá đường dẫn tệp tĩnh', 
       'includeFiles phải bao portal/** — mọi tệp www của portal nằm trong đó');
   });
 });
+
+/* ============ hồ sơ sandbox: kiểm qua HTTP THẬT, không chỉ hàm thuần ============
+ *
+ * Hàm thuần đúng mà call site nối sai thì vẫn hỏng. Nhóm này kiểm cái trình
+ * duyệt thực sự nhận được: thuộc tính trên thẻ iframe và header của response.
+ */
+describe('hồ sơ sandbox áp vào trang chơi thật', () => {
+  test('iframe nhận sandbox từ hồ sơ, KHÔNG phải chuỗi viết cứng', async () => {
+    const r = await call('/play/neon_drift');
+    assert.equal(r.status, 200);
+    const html = r.text;
+    const m = html.match(/<iframe[^>]*>/);
+    assert.ok(m, 'phải có iframe');
+    assert.match(m[0], /sandbox="allow-scripts"/);
+    // `autoplay` đã khai báo cho neon_drift ⇒ phải có trong allow=
+    assert.match(m[0], /allow="autoplay"/);
+    // Và không bao giờ có same-origin.
+    assert.doesNotMatch(m[0], /allow-same-origin/);
+  });
+
+  test('không còn chỗ giữ chỗ nào trong HTML trả ra', async () => {
+    const r = await call('/play/neon_drift');
+    const html = r.text;
+    // `{{SANDBOX}}` sót lại nghĩa là thuộc tính rác ⇒ trình duyệt chặn tất cả.
+    assert.doesNotMatch(html, /\{\{[A-Z0-9_]+\}\}/);
+  });
+
+  test('response có Permissions-Policy khoá camera/micro/vị trí', async () => {
+    const r = await call('/play/neon_drift');
+    const pol = r.headers.get('permissions-policy');
+    assert.ok(pol, 'thiếu header permissions-policy — game nhận mặc định trình duyệt');
+    for (const f of ['camera=()', 'microphone=()', 'geolocation=()', 'payment=()']) {
+      assert.ok(pol.includes(f), `${f} phải bị khoá tường minh, nhận: ${pol}`);
+    }
+  });
+
+  test('trang portal thường cũng có header đó — không chỉ trang chơi', async () => {
+    const r = await call('/');
+    const pol = r.headers.get('permissions-policy');
+    assert.ok(pol && pol.includes('camera=()'));
+  });
+
+  test('/api/play/sdk công bố hồ sơ, và không lộ gì nội bộ', async () => {
+    const r = await call('/api/play/sdk');
+    const j = r.body;
+    assert.equal(j.sandbox.same_origin, false);
+    assert.ok(j.sandbox.never_granted.includes('camera'));
+    assert.match(j.sandbox.inspired_by, /KHÔNG dùng mã hay API của e2b/);
+    assert.ok(!JSON.stringify(j).includes('XSOLLA_PROJECT_SECRET'));
+  });
+});

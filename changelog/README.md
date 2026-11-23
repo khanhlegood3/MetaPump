@@ -86,6 +86,31 @@ thấy được cả cái sai — nếu chỉ thấy bản đã sửa, đó là 
 
 ## 5. Nhật ký
 
+### 2026-11-23 · `spec` · `adr-0034` — Hồ sơ sandbox cho game bên thứ ba
+
+| | |
+|---|---|
+| **Loại** | `spec` |
+| **Bằng chứng** | `portal/lib/sandbox-profile.mjs` · `portal/test/sandbox-profile.test.mjs` · [#159](https://github.com/lexuankhanh1612/MetaPump/pull/159) |
+| **Ảnh hưởng** | **Không** thay đổi kinh tế, không thêm dependency, không đụng on-chain. Ăn theo: **cấp ít quyền hơn** cho iframe game |
+
+Mỗi game nay có một **hồ sơ sandbox khai báo trước** trong `GAME_CATALOG`. Trước bản này,
+iframe dùng một thuộc tính **viết cứng** cho mọi game, và máy chủ **không gửi**
+`Permissions-Policy` — nghĩa là game bên thứ ba được ngầm cấp camera/micro/vị trí/toàn màn
+hình theo **mặc định của trình duyệt**, và không có dòng nào trong mã nguồn nói ra.
+
+Nay danh sách là **đóng** (`scripts`, `autoplay`, `fullscreen`, `pointer_lock`, `storage`),
+không khai báo ⇒ chỉ `scripts`, gõ sai ⇒ 500 kèm lý do. Header khoá **tường minh** 14 quyền
+gồm `camera`, `microphone`, `geolocation`, `payment`. **Không bao giờ** cấp `allow-same-origin`.
+
+Lấy **nguyên tắc** của e2b (sandbox = hồ sơ khai báo trước, không khai báo thì không có),
+**không** lấy mã và không thêm dependency. e2b chạy code trong microVM trên máy chủ; ở đây
+code chạy trong trình duyệt người chơi — thay iframe bằng VM là đổi toàn bộ kiến trúc.
+
+Quyết định: [`ADR-0034`](../docs/08-adr/ADR-0034-ho-so-sandbox-cho-game-ben-thu-ba.md).
+
+---
+
 ### 2026-11-21 · `spec` · `yp-1.8` — Chốt Q4–Q6
 
 | | |

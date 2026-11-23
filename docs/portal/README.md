@@ -170,6 +170,29 @@ export function mount({ canvas, game, onEvent, onFrame }) {
 
 Sự kiện chuẩn: `run.start`, `steer`, `crash`, `shard`, `pass`, `combo.reset`, `run.end`. `run.end` mang `{score, shards, distance}` — đó là thứ portal ghi vào tiến độ.
 
+### 6.2b Ranh giới giữa portal và game (ADR-0034)
+
+Mỗi game có một **hồ sơ sandbox** trong `GAME_CATALOG`:
+
+```js
+{ id: 'neon_drift', …, sandbox: ['scripts', 'autoplay'] }
+```
+
+- Danh sách **đóng**: `scripts`, `autoplay`, `fullscreen`, `pointer_lock`, `storage`.
+  Không khai báo ⇒ chỉ `scripts`. Gõ sai tên ⇒ 500 kèm lý do, **không** lặng lẽ
+  hạ xuống "không có quyền".
+- `sandbox=` và `allow=` của iframe, cùng header `Permissions-Policy`, đều sinh từ
+  **cùng một** hồ sơ ⇒ không thể lệch nhau.
+- **Không bao giờ** cấp `allow-same-origin`: cấp nó cùng `allow-scripts` là game
+  đọc được cookie của portal. Khung game vì thế là origin mờ.
+- Header khoá **tường minh** camera, micro, vị trí, clipboard, `payment`, usb,
+  serial, bluetooth, midi, hid, display-capture, screen-wake-lock, idle-detection
+  — trước bản này máy chủ **không gửi header nào**, tức là game nhận mặc định của
+  trình duyệt.
+
+Thêm quyền cho một game = **một dòng** trong `GAME_CATALOG`, và đó là dòng phải
+đọc kỹ khi review. Trước đây không có dòng nào để đọc.
+
 ### 6.3 Trang chơi riêng + Play SDK (ADR-0033)
 
 Từ 2026-11-18, mỗi game có engine còn có **trang chơi riêng**: `/play/:id`.

@@ -86,6 +86,30 @@ only see the corrected version, that is deliberate misstatement.
 
 ## 5. Log
 
+### 2026-11-23 · `spec` · `adr-0034` — Sandbox profiles for third-party games
+
+| | |
+|---|---|
+| **Type** | `spec` |
+| **Evidence** | `portal/lib/sandbox-profile.mjs` · `portal/test/sandbox-profile.test.mjs` |
+| **Impact** | **No** economic change, no new dependency, nothing on-chain. Effect: iframes get **fewer** permissions |
+
+Every game now has a **declared sandbox profile** in `GAME_CATALOG`. Before this, the iframe
+used one **hard-coded** attribute for every game, and the server sent **no**
+`Permissions-Policy` — so third-party games silently got camera/microphone/location/fullscreen
+under **browser defaults**, with nothing in the source saying so.
+
+The list is now **closed** (`scripts`, `autoplay`, `fullscreen`, `pointer_lock`, `storage`);
+undeclared means `scripts` only; a typo returns 500 with a reason. The header explicitly locks
+14 features including `camera`, `microphone`, `geolocation`, `payment`. `allow-same-origin` is
+**never** granted.
+
+Takes the **principle** from e2b (a sandbox is a declared profile; undeclared means absent),
+not its code and no new dependency. e2b runs code in server-side microVMs; here code runs in
+the player's browser — replacing the iframe with a VM would change the whole architecture.
+
+Decision: [`ADR-0034`](../docs/08-adr/ADR-0034-ho-so-sandbox-cho-game-ben-thu-ba.md).
+
 ### 2026-11-21 · `spec` · `yp-1.8` — Q4–Q6 resolved
 
 | | |

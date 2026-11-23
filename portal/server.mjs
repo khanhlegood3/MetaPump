@@ -65,6 +65,7 @@ import {
   fetchIdentity, validateIdToken, decideNewMember, normalizeEmail, codeChallenge,
 } from './lib/google.mjs';
 const DEFAULT_PASSCODE_HINT = DEFAULT_PASSCODE;
+import { profileFor, describeSandbox, permissionsPolicy, ProfileError } from './lib/sandbox-profile.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 /**
@@ -82,6 +83,11 @@ export const GAME_CATALOG = [
     id: 'neon_drift', name: 'Neon Drift', version: '1.0', playable: true,
     bundleFiles: ['neon-drift.mjs', 'neon-drift.render.mjs'],
     mountName: 'mountNeonDrift', factoryName: 'createGame',
+    // Hồ sơ sandbox — xem lib/sandbox-profile.mjs. Neon Drift có nhạc nền nên
+    // xin `autoplay`; nó KHÔNG xin toàn màn hình vì game không có nút đó.
+    // Thêm một dòng ở đây là thêm quyền cho một game của studio bên ngoài, nên
+    // đây là chỗ phải đọc kỹ trong review.
+    sandbox: ['scripts', 'autoplay'],
   },
   { id: 'bubble_tactics', name: 'Bubble Tactics', version: '2.1.0', playable: false, bundleFiles: [] },
   { id: 'paper_kingdom', name: 'Paper Kingdom', version: '0.9.4', playable: false, bundleFiles: [] },
@@ -505,14 +511,36 @@ export async function createPortalServer({
     }
     // JSON phải được escape khi nhét vào HTML: một `</script>` trong chuỗi là
     // cách thoát thẻ kinh điển. `JSON.stringify` KHÔNG escape `<`.
+    // Hồ sơ sandbox của RIÊNG game này. Không khai báo ⇒ mức tối thiểu.
+    // Hồ sơ hỏng phải nổ thành 500 kèm lý do — không được lặng lẽ hạ xuống
+    // "không có quyền": game sẽ chạy thiếu thứ nó cần và người ta đi tìm lỗi ở
+    // chỗ khác.
+    let profile;
+    try {
+      profile = profileFor(g);
+    } catch (err) {
+      if (err instanceof ProfileError) {
+        console.error(`[play] hồ sơ sandbox của "${g.id}" hỏng:`, err.message);
+        throw new HttpError(500, 'bad_sandbox_profile',
+          `Hồ sơ sandbox của game "${g.id}" không hợp lệ: ${err.message}`);
+      }
+      throw err;
+    }
     const bootJson = JSON.stringify({
       gameId: g.id,
       name: g.name,
       src: '/assets/games/dino-race.html',
       thresholds: frameThresholds(),
       sdkVersion: PLAY_SDK_VERSION,
+      // Cho chính trang chơi biết nó KHÔNG có gì — để in ra, không phải đoán.
+      sandboxDenied: profile.denied,
     }).replace(/</g, '\u003c').replace(/>/g, '\u003e');
-    return serve(ctx, 'play.html', { BOOT: bootJson });
+    return serve(ctx, 'play.html', {
+      BOOT: bootJson,
+      // Chỉ token cố định do `profileFor` sinh, không phải chuỗi người dùng.
+      SANDBOX: escapeAttr(profile.sandbox),
+      ALLOW: escapeAttr(profile.allow),
+    });
   });
 
   // Trang chơi KHÔNG có route tĩnh riêng ở gốc. Ba tệp của nó được phục vụ qua
@@ -547,6 +575,9 @@ export async function createPortalServer({
       what: 'nhịp tim 5 giây để đếm phút chơi; KHÔNG có batch 30 s có chữ ký session key',
       requirement: 'REQ-M3-003',
     },
+    // Ranh giới giữa portal và game, nói bằng máy đọc được. Game nào nhận gì thì
+    // `sandbox` trong GAME_CATALOG quyết định; ở đây chỉ công bố luật chung.
+    sandbox: describeSandbox(),
   }));
 
   /**
@@ -1694,6 +1725,14 @@ export async function createPortalServer({
       + `img-src 'self' data:; frame-src 'self' ${EXTERNAL_GAME_ORIGIN} ${XSOLLA_ORIGIN}; `
       + "connect-src 'self'; "
       + "base-uri 'none'; form-action 'self'; frame-ancestors 'self'");
+    // Cấp cho TRANG (không phải cho game): chỉ những gì portal tự cần. Game nằm
+    // trong iframe nên phải xin qua hồ sơ riêng — header này không cấp hộ.
+    const SANDBOX_POLICY_BASE = permissionsPolicy([]);
+    // PERMISSIONS-POLICY: trước bản này máy chủ KHÔNG gửi header này, nghĩa là
+    // mọi iframe game nhận mặc định của trình duyệt — kể cả camera/micro/vị trí.
+    // Nay khoá tường minh những gì portal không bao giờ cấp (xem NEVER_GRANTED),
+    // và chỉ cho chính origin này dùng những gì có trong danh sách trắng.
+    res.setHeader('permissions-policy', SANDBOX_POLICY_BASE);
     res.setHeader('referrer-policy', 'no-referrer');
     res.setHeader('x-content-type-options', 'nosniff');
 
@@ -1766,11 +1805,30 @@ function cookie(req, name) {
  * `$1`… trong chuỗi thay thế, nên một tên game chứa `$&` sẽ chèn cả khớp vào.
  * Đây là loại lỗi im lặng chỉ lộ ra khi dữ liệu có ký tự đặc biệt.
  */
+function escapeAttr(v) {
+  return String(v)
+    .replace(/&/g, '&amp;')
+    .replace(/"/g, '&quot;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+}
+
+/**
+ * Thay `{{KEY}}`. CỐ Ý không escape giá trị: call site phải tự escape theo ngữ
+ * cảnh (`escapeAttr` cho thuộc tính, escape `<` cho JSON trong `<script>`).
+ *
+ * Nhưng nếu một chỗ giữ chỗ còn sót lại, ta KHÔNG render ra `{{SANDBOX}}` trong
+ * HTML — một thuộc tính `sandbox="{{SANDBOX}}"` sẽ bị trình duyệt hiểu thành
+ * một token rác, tức là chặn tất cả, và game trắng mà không ai biết vì sao.
+ * Thà nổ ở máy chủ với tên chỗ giữ chỗ còn thiếu.
+ */
 function renderTemplate(html, vars) {
   let out = html;
   for (const [k, v] of Object.entries(vars)) {
     out = out.split(`{{${k}}}`).join(v);
   }
+  const left = out.match(/\{\{[A-Z0-9_]+\}\}/);
+  if (left) throw new Error(`renderTemplate: chỗ giữ chỗ chưa được bơm: ${left[0]}`);
   return out;
 }
 
