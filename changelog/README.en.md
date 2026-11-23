@@ -258,6 +258,49 @@ evidence of a trend — and "trend" is not what a protocol should optimise for. 
 Decision: [`ADR-0037`](../docs/08-adr/ADR-0037-awesome-ai-sdks-khong-co-license.md) ·
 [`KVU-2`](../docs/00-framework/nguyen-ly-don-vi-khanh-tang-hai.md).
 
+### 2026-11-18 · `spec` · `q70`–`q74` — The growth unit is play, not measurement
+
+| | |
+|---|---|
+| **Type** | `spec` |
+| **Evidence** | `docs/12-decisions/2026-11-18-don-vi-tang-truong-va-mo-hinh-hoc.md` · `ADR-0040` §2.5 |
+| **Impact** | **No** economic change, nothing on-chain, **no code added**. One decision note plus one correction in ADR-0040 §2.5 |
+
+**Correction to ADR-0040:** §2 said selling play-packs early "collides with two rules" — it is
+**three**. `tokenomics.md` §8 already forbids **presale before a curve exists** because it *"is
+exactly where bots and VCs dump on retail"*. The distinction that decides it: pre-selling
+**consumable items** (no secondary market ⇒ nothing to dump) differs from **preselling an economic
+claim** (forbidden, and the reason still holds).
+
+**"Stronger at testing than at play" — half right.** Right at the data layer: four of the seven
+`M2` conditions are **quality measurements**, not growth. Wrong at the product layer: if testing is
+**what gets sold**, then `N_sess`/`d̄_act`/`D_7` become **purchasable** — exactly what the mechanism
+exists to prevent. The correct phrasing is *"turns play into verifiable data"*, which **requires**
+real players.
+
+**The blind duel is not the centre.** YP §4 already records its limit: it compares **two specific
+builds**, and *"if both builds are bad, the duel still picks a winner"*. It cannot say whether a game
+belongs in the catalogue — that is `Web Fit` (`M3`) and `percentile_C`.
+
+**Learn from three models, not one:** Steam (behavioural data is the product) · Kickstarter (payer ≠
+user, legitimate when selling **rewards** not **profit**) · Apple review (measure what people **do**,
+not what they **say**). All three have solved *"non-players still pay without being deceived"*;
+Game9K has not.
+
+**Main finding — the revenue flow runs against the gate:** revenue comes from **token buyers**
+(`tokenomics` §5: ~$285 per launch), yet the quality gate is designed to **reduce** the number of
+buyers. That is a deliberate trade-off, but **nobody has computed**: *if the play gate filters out X%
+of buyers, how many launches are needed to survive?* (`Q71`).
+
+**"Which G group?" — unanswerable, and it should stay unanswerable.** `G1`–`G4` are **licensing**
+classes (Decree 147/2024, Article 37), not **customer** classes. The right table for target customers
+already exists under another name: `genre_id` (6 groups, §4.4a). The correct answer is a
+**two-dimensional table**: `genre_id` decides whether `M2` is passable; `G` decides whether the game
+may legally open in Vietnam. And the repo **does not define `G3`** — it is not written out here
+because the source text has not been read (`Q73`).
+
+Decision: [`2026-11-18-don-vi-tang-truong-va-mo-hinh-hoc.md`](../docs/12-decisions/2026-11-18-don-vi-tang-truong-va-mo-hinh-hoc.md).
+
 ### 2026-11-18 · `spec` · `adr-0040` — Descending price tiers: mechanism right, refund path open
 
 | | |

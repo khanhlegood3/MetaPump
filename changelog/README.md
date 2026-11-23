@@ -251,6 +251,46 @@ bằng chứng xu hướng — và "hot trend" không phải thứ một giao th
 Quyết định: [`ADR-0037`](../docs/08-adr/ADR-0037-awesome-ai-sdks-khong-co-license.md) ·
 [`KVU-2`](../docs/00-framework/nguyen-ly-don-vi-khanh-tang-hai.md).
 
+### 2026-11-18 · `spec` · `q70`–`q74` — Đơn vị tăng trưởng là lượt chơi, không phải lượt đo
+
+| | |
+|---|---|
+| **Loại** | `spec` |
+| **Bằng chứng** | `docs/12-decisions/2026-11-18-don-vi-tang-truong-va-mo-hinh-hoc.md` · `ADR-0040` §2.5 |
+| **Ảnh hưởng** | **Không** thay đổi kinh tế, không đụng on-chain, **không thêm dòng mã nào**. Thêm một nhật ký quyết định và một mục đính chính ở ADR-0040 §2.5 |
+
+**Đính chính ADR-0040:** mục §2 nói bán trước gói chơi "đụng hai luật" — thực ra **ba**.
+`tokenomics.md` §8 đã cấm **presale trước khi có curve** vì *"chính là chỗ bot & VC xả lên retail"*.
+Phân biệt quyết định: bán trước **vật phẩm tiêu dùng** (không có thị trường thứ cấp ⇒ không xả được)
+khác **presale quyền kinh tế** (bị cấm, và lý do cấm vẫn đúng).
+
+**"Mạnh ở testing hơn chơi game" — đúng một nửa.** Đúng ở tầng dữ liệu: `M2` có bốn trong bảy điều
+kiện là **đo chất lượng**, không phải tăng trưởng. Sai ở tầng sản phẩm: nếu testing là **thứ bán
+được** thì `N_sess`/`d̄_act`/`D_7` thành thứ **mua được** — đúng thứ cơ chế tồn tại để chặn. Câu đúng
+là *"biến việc chơi thành dữ liệu kiểm chứng được"*, bắt buộc có người chơi thật.
+
+**Đấu mù không phải trung tâm.** §4 của YP đã ghi giới hạn: nó so **hai bản cụ thể**, và *"nếu cả
+hai bản đều tệ, đấu mù vẫn chọn ra một bản thắng"*. Nó không nói được game nào đáng vào catalog — đó
+là việc của `Web Fit` (`M3`) và `percentile_C`.
+
+**Học ba mô hình, không một:** Steam (dữ liệu hành vi là sản phẩm) · Kickstarter (người trả tiền ≠
+người dùng, hợp pháp khi bán **phần thưởng** không phải **lợi nhuận**) · Apple review (đo cái người
+ta **làm**, không đo cái người ta **nói**). Cả ba đã giải bài toán *"người không chơi vẫn trả tiền
+mà không bị lừa"*; Game9K **chưa**.
+
+**Phát hiện chính — dòng tiền ngược với cổng:** doanh thu đến từ **người mua token** (`tokenomics`
+§5: ~$285/launch), nhưng cổng chất lượng được thiết kế để **giảm** số người mua. Đây là đánh đổi có
+chủ ý, nhưng **chưa ai tính**: *nếu play-gate lọc bỏ X% người mua thì cần bao nhiêu launch mới đủ
+sống?* (`Q71`).
+
+**"Game G mấy" — không trả lời được, và không nên trả lời.** `G1`–`G4` là phân loại **cấp phép**
+(NĐ 147/2024, Điều 37), không phải phân loại **khách hàng**. Bảng đúng cho khách hàng mục tiêu đã có
+tên khác: `genre_id` (6 nhóm, §4.4a). Trả lời đúng là **bảng hai chiều**: `genre_id` quyết định qua
+được `M2` không; `G` quyết định được phép mở ở VN không. Và repo **không định nghĩa `G3`** — tôi
+không viết ra khi chưa đọc nguyên văn (`Q73`).
+
+Quyết định: [`2026-11-18-don-vi-tang-truong-va-mo-hinh-hoc.md`](../docs/12-decisions/2026-11-18-don-vi-tang-truong-va-mo-hinh-hoc.md).
+
 ### 2026-11-18 · `spec` · `adr-0040` — Bán trước theo bậc giá: đúng cơ chế, hở cách hoàn chênh lệch
 
 | | |

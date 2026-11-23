@@ -121,6 +121,25 @@ không phải cho **pre-order vật phẩm**.
 
 ⇒ Pre-order cần **cùng một cơ chế hoàn tiền**, và nó **chưa có**. Ghi vào Q-ADR40-d.
 
+### 2.5. Đính chính — có luật thứ ba, và tôi đã bỏ sót khi viết mục này
+
+`docs/05-contracts/tokenomics.md` §8 **"Những gì KHÔNG làm"** ghi:
+
+> | **Presale trước khi có curve** | Chính là chỗ bot & VC xả lên retail; xoá bỏ ưu thế của
+> người chơi thật |
+
+Đây là **luật đã ban hành**, không phải chỗ trống. Nên mục 2 ở trên **không** được đọc là "presale
+được phép". Phân biệt quyết định:
+
+| | Presale **bị cấm** (§8) | Bán trước **có thể** được |
+|---|---|---|
+| Bán gì | **Token / quyền kinh tế** của launch | **Vật phẩm tiêu dùng** trong game (skin, gói chơi, mùa) |
+| Người mua nhận | Quyền trên dòng tiền / thặng dư của version | Thứ **tiêu thụ được**, không sinh lời |
+| Thị trường thứ cấp | Có ⇒ bot xả được | Không ⇒ không xả được |
+
+⇒ Mục 2 chỉ nói về **cột phải**. Cột trái đã bị cấm và **vẫn bị cấm**. Xem
+[`2026-11-18-don-vi-tang-truong-va-mo-hinh-hoc.md`](../12-decisions/2026-11-18-don-vi-tang-truong-va-mo-hinh-hoc.md) §1.
+
 ### 2.4. "Lợi nhuận kép / quyền lợi kép"
 
 Cụm này **không được vào tài liệu cho nhà đầu tư** ở dạng hiện tại. Lý do: nó mô tả một kết quả
@@ -290,6 +309,7 @@ Cơ chế này **không** phải một đơn vị tài sản mới, nên nó **k
 | **Q-ADR40-f** | Nếu có seniority: tên là **KSU** (seniority), **KPU** (priority), hay tên khác? |
 | **Q-ADR40-g** | Có làm **bước 1** (hạ bốn mệnh đề §4) ngay không? |
 | **Q-ADR40-h** | Có gộp cơ chế bán trước theo bậc thành hồ sơ thứ ba trong `yellowpaper-vi.md` (cạnh `VGBC-4T`/`VBOND-LV`) không? |
+| **Q70** | *(chuyển sang quyết định 2026-11-18)* Tách "bán trước vật phẩm tiêu dùng" khỏi "presale quyền kinh tế" — xem [`2026-11-18-don-vi-tang-truong-va-mo-hinh-hoc.md`](../12-decisions/2026-11-18-don-vi-tang-truong-va-mo-hinh-hoc.md) §1 |
 
 ---
 
