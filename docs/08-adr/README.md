@@ -32,6 +32,7 @@
 | [0025](ADR-0025-game9k-foundation-san-pham-loi-suat.md) | **Không dùng tên "Foundation" cho thực thể thương mại**; đề xuất phương án A (phân phối, không tự vận hành) | Proposed — chờ PO ký | Pháp lý, cấu trúc công ty |
 | [0033](ADR-0033-play-sdk-va-xsolla-sandbox.md) | **Play SDK giống TÊN Poki nhưng không giả vờ tương thích**; Xsolla Pay Station chỉ ở sandbox, cấm live theo REQ-M5-009 | Proposed — chờ PO ký | Kiến trúc, pháp lý |
 | [0034](ADR-0034-ho-so-sandbox-cho-game-ben-thu-ba.md) | **Hồ sơ sandbox khai báo trước** cho game bên thứ ba: danh sách đóng, mặc định từ chối, `Permissions-Policy` tường minh (lấy nguyên tắc của e2b, không lấy mã) | Proposed — chờ PO ký | Kiến trúc, bảo mật |
+| [0035](ADR-0035-openrouter-cho-decisions-api.md) | **OpenRouter là seam thứ hai, không phải quan toà:** cùng bộ primitive `noul`/`choice`/`score`, không chọn ngầm nhà cung cấp, không tự tick; `bandForScore` đọc phân bố (lệch 41,4% so cách vị trí trộn — **chưa biết cách nào đúng**) | Proposed — chờ PO ký | Kiến trúc |
 
 ## Cách thêm ADR
 

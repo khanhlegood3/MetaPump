@@ -137,6 +137,33 @@ jobs:
             echo "✅ CLI từ chối chạy trong CI đúng như thiết kế"
           fi
 
+      # ADR-0035 — nhà cung cấp thứ hai (OpenRouter). Ba thứ được khoá ở đây:
+      #   (1) dry-run chạy được TRONG CI (nghĩa là nó đứng trước khối chặn CI);
+      #   (2) gọi thật bị từ chối (exit 2);
+      #   (3) HAI KHOÁ mà không `--provider` ⇒ `ambiguous_provider`, không chọn ngầm.
+      # Bước (3) là lý do tồn tại của cả cổng này: chọn ngầm nghĩa là hoá đơn đi một
+      # đường mà người dùng không biết. Reverse-test đã chạy cho cả ba.
+      # Lưu ý: `decisions-openrouter.test.mjs` có test TỰ VÔ HIỆU — nó đỏ nếu môi
+      # trường có OPENROUTER_API_KEY. Runner không có khoá, nên ở đây xanh; nếu ai
+      # thêm khoá vào CI, bước này đỏ và buộc cập nhật ADR-0035 §6.5.
+      - name: OpenRouter bridge — dry-run qua CI, gọi thật bị chặn, hai khoá là lỗi
+        run: |
+          set -euo pipefail
+          node scripts/gate_decide.mjs --dry-run docs/gates/P05-signoff.md >/dev/null
+          if node scripts/gate_decide.mjs --provider openrouter docs/gates/P05-signoff.md; then
+            echo "❌ gate_decide đã gọi mạng trong CI — lẽ ra phải từ chối"; exit 1
+          else
+            echo "✅ từ chối gọi mạng trong CI"
+          fi
+          # Hai khoá + không --provider ⇒ phải là ambiguous_provider (exit 2).
+          rc=0
+          GEMINI_API_KEY=x OPENROUTER_API_KEY=y \
+            node scripts/gate_decide.mjs docs/gates/P05-signoff.md >/dev/null 2>&1 || rc=$?
+          if [ "$rc" -ne 2 ]; then
+            echo "❌ hai khoá mà không --provider phải thoát 2 (ambiguous_provider), nhận $rc"; exit 1
+          fi
+          echo "✅ hai khoá ⇒ từ chối chọn ngầm"
+
       # ADR-0030: đọc PRD §11. Cố ý KHÔNG dùng --check ở đây:
       # --check hiện exit 1 vì Q-01 (ai là PO) và Q-06 (giấy phép game VN) đang BLOCKING,
       # và hai mục đó phụ thuộc PHÁP LÝ + NHÂN SỰ, không phụ thuộc mã. Wire cứng sẽ làm

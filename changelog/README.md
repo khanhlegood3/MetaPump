@@ -154,6 +154,29 @@ không đổi, nhưng `terms_hash` đổi. Nếu đã có launch, phải có k�
 
 ---
 
+### 2026-11-18 · `spec` · `adr-0035` — OpenRouter là đường đọc thứ hai, không phải quan toà
+
+| | |
+|---|---|
+| **Loại** | `spec` |
+| **Bằng chứng** | `scripts/lib/decisions-openrouter.mjs` · `scripts/lib/decisions-openrouter.test.mjs` · `scripts/gate_decide.mjs` · `scripts/lib/gate-decide-cli.test.mjs` |
+| **Ảnh hưởng** | **Không** thay đổi kinh tế, không thêm dependency, không đụng on-chain, không chạy trong CI. **Chưa có lời gọi mạng thật nào** |
+
+Lớp đọc `P0x-signoff.md` nay có **nhà cung cấp thứ hai**. OpenRouter phục vụ đúng bộ primitive
+`noul`/`choice`/`score` mà `decisions.mjs` đã dùng, nên phần đọc kết quả dùng lại được. Ba bất
+biến: có hai khoá mà không truyền `--provider` ⇒ **lỗi**, không chọn ngầm; thiếu khoá ⇒ **lỗi**,
+không fallback im lặng; **không** nhánh nào tự tick (`mayQuyet: false` kể cả ở `0.999`).
+
+Hai lỗi thật phát hiện trong lúc làm, cả hai đã sửa và có test khoá: (1) một kết luận của tôi
+được đo trên **tệp đã bị đột biến** — số đúng là **41,4%** ca lệch, không phải 0 như bản sai báo;
+(2) `0.7 + 0.1` trong IEEE-754 là `0.7999999999999999`, nên **80% khối lượng ở nửa dưới** bị đọc
+thành dưới ngưỡng 0.8 và rơi nhầm vào `hoi`.
+
+**Chưa chạy thật:** sandbox không có `OPENROUTER_API_KEY`. Hình dạng phản hồi lấy từ tài liệu, và
+có một test **tự vô hiệu** sẽ đỏ nếu ai đó có khoá — buộc cập nhật ADR trước khi tin.
+
+Quyết định: [`ADR-0035`](../docs/08-adr/ADR-0035-openrouter-cho-decisions-api.md).
+
 ### 2026-11-18 · `spec` · `adr-0033` — Play SDK + Xsolla sandbox
 
 | | |

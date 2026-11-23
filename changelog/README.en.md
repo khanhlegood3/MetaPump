@@ -153,6 +153,32 @@ unchanged, but `terms_hash` changes. If launches had existed, a migration plan w
 
 ---
 
+### 2026-11-18 · `spec` · `adr-0035` — OpenRouter is a second reader, not an arbiter
+
+| | |
+|---|---|
+| **Type** | `spec` |
+| **Evidence** | `scripts/lib/decisions-openrouter.mjs` · `scripts/lib/decisions-openrouter.test.mjs` · `scripts/gate_decide.mjs` · `scripts/lib/gate-decide-cli.test.mjs` |
+| **Impact** | **No** economic change, no new dependency, nothing on-chain, never runs in CI. **No real network call has been made** |
+
+The `P0x-signoff.md` reader now has a **second provider**. OpenRouter serves the same
+`noul`/`choice`/`score` primitive set that `decisions.mjs` already used, so answer parsing is
+reusable. Three invariants: both keys present without `--provider` ⇒ **error**, never a silent
+pick; missing key ⇒ **error**, never a silent fallback; **no** branch self-ticks
+(`mayQuyet: false` even at `0.999`).
+
+Two real bugs found while building this, both fixed and locked by tests: (1) one of my
+conclusions was measured on a **mutated file** — the correct figure is **41.4%** of cases
+diverging, not the 0 the wrong build reported; (2) `0.7 + 0.1` is `0.7999999999999999` in
+IEEE-754, so **80% of the mass in the lower half** read as below the 0.8 threshold and landed
+in `hoi` by mistake.
+
+**Not run for real:** the sandbox has no `OPENROUTER_API_KEY`. The response shape comes from
+documentation, and one test is **self-invalidating** — it goes red the moment anyone has a key,
+forcing the ADR to be updated before it is trusted.
+
+Decision: [`ADR-0035`](../docs/08-adr/ADR-0035-openrouter-cho-decisions-api.md).
+
 ### 2026-11-18 · `spec` · `adr-0033` — Play SDK + Xsolla sandbox
 
 | | |

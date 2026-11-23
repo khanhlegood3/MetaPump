@@ -79,6 +79,26 @@ Chi tiết: [`ADR-0029`](../08-adr/ADR-0029-gemini-decisions-api-cho-gate.md).
 | Chạy trong CI? | ❌ Gọi API thì tự thoát 2. `--dry-run` **vẫn chạy** (không gọi mạng) |
 | Đã thử với API thật? | ❌ **Chưa** — sandbox không tới được endpoint. Xem ADR-0029 §6.1 |
 
+#### Nhà cung cấp thứ hai: OpenRouter (tuỳ chọn, mặc định tắt)
+
+```bash
+node scripts/gate_decide.mjs --dry-run docs/gates/P05-signoff.md   # không cần khoá, không gọi mạng
+export OPENROUTER_API_KEY=...                                       # nếu muốn gọi thật
+node scripts/gate_decide.mjs --provider openrouter docs/gates/P05-signoff.md
+```
+
+Cùng bốn câu hỏi, cùng ba dải. **Có hai khoá mà không truyền `--provider` ⇒ lỗi** (`exit 2`),
+không chọn ngầm — vì chọn ngầm nghĩa là hoá đơn đi một đường mà người dùng không biết.
+Thiếu khoá của nhà cung cấp đã chọn cũng là lỗi, không fallback.
+Chi tiết: [`ADR-0035`](../08-adr/ADR-0035-openrouter-cho-decisions-api.md).
+
+| | |
+|---|---|
+| Nó **không làm** | Ký hộ. `mayQuyet: false` ở **mọi** nhánh, kể cả `0.999` |
+| Chạy trong CI? | ❌ Gọi thật thì thoát 2. `--dry-run` chạy **trước** khối `CI` nên vẫn qua |
+| Đã thử với API thật? | ❌ **Chưa** — sandbox không có `OPENROUTER_API_KEY`. Có test tự vô hiệu sẽ đỏ nếu có |
+| Hai nhà cung cấp có cho cùng dải? | ❓ **Chưa biết.** Lệch nhau là **thông tin**, không phải lỗi cần che |
+
 > `p` không đọc được ⇒ dải `khong_ro`, **không** phải `dat`. Không có số không có nghĩa là đạt.
 
 ### Chữ ký **không** phải số phiếu
