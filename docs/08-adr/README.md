@@ -33,6 +33,7 @@
 | [0033](ADR-0033-play-sdk-va-xsolla-sandbox.md) | **Play SDK giống TÊN Poki nhưng không giả vờ tương thích**; Xsolla Pay Station chỉ ở sandbox, cấm live theo REQ-M5-009 | Proposed — chờ PO ký | Kiến trúc, pháp lý |
 | [0034](ADR-0034-ho-so-sandbox-cho-game-ben-thu-ba.md) | **Hồ sơ sandbox khai báo trước** cho game bên thứ ba: danh sách đóng, mặc định từ chối, `Permissions-Policy` tường minh (lấy nguyên tắc của e2b, không lấy mã) | Proposed — chờ PO ký | Kiến trúc, bảo mật |
 | [0035](ADR-0035-openrouter-cho-decisions-api.md) | **OpenRouter là seam thứ hai, không phải quan toà:** cùng bộ primitive `noul`/`choice`/`score`, không chọn ngầm nhà cung cấp, không tự tick; `bandForScore` đọc phân bố (lệch 41,4% so cách vị trí trộn — **chưa biết cách nào đúng**) | Proposed — chờ PO ký | Kiến trúc |
+| [0036](ADR-0036-hai-nguon-e2b-agent-va-contract.md) | **Hai nguồn e2b:** một chỗ meta SAI (bảng license CC BY-NC-SA không được CI bảo vệ), một chỗ contract THIẾU (3 route production ngoài `openapi.yaml`); không thêm agent | Proposed — chờ PO ký | Kiến trúc, nội dung |
 
 ## Cách thêm ADR
 

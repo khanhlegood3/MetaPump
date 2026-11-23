@@ -73,5 +73,7 @@
   - Trạng thái: Proposed
 - [ADR-0035 — OpenRouter cho lớp ra quyết định: **nhà cung cấp thứ hai, không phải quan toà**](https://github.com/lexuankhanh1612/MetaPump/blob/main/docs/08-adr/ADR-0035-openrouter-cho-decisions-api.md)
   Trạng thái: Proposed — chờ PO ký
+- [ADR-0036 — Hai nguồn e2b: **một chỗ meta bị sai, một chỗ contract thiếu** — không phải chỗ để thêm agent](https://github.com/lexuankhanh1612/MetaPump/blob/main/docs/08-adr/ADR-0036-hai-nguon-e2b-agent-va-contract.md)
+  Trạng thái: Proposed — chờ PO ký
 - [Architecture Decision Records](https://github.com/lexuankhanh1612/MetaPump/blob/main/docs/08-adr/README.md)
   1. Copy template ở cuối file bất kỳ.

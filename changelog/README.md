@@ -177,6 +177,33 @@ có một test **tự vô hiệu** sẽ đỏ nếu ai đó có khoá — buộc
 
 Quyết định: [`ADR-0035`](../docs/08-adr/ADR-0035-openrouter-cho-decisions-api.md).
 
+### 2026-11-18 · `spec` · `adr-0036` — Hai nguồn e2b: một chỗ meta sai, một chỗ contract thiếu
+
+| | |
+|---|---|
+| **Loại** | `spec` |
+| **Bằng chứng** | `docs/08-adr/ADR-0036-hai-nguon-e2b-agent-va-contract.md` · `docs/10-opensource/README.md` |
+| **Ảnh hưởng** | **Không** thay đổi kinh tế, không thêm dependency, không đụng on-chain. **Không** thêm agent nào |
+
+Hai nguồn được nêu không dạy cách làm agent — chúng chỉ ra hai chỗ trong repo này đang sai/thiếu.
+
+**Một chỗ SAI:** bảng license xếp `awesome-ai-agents` (CC BY-NC-SA 4.0) là không dùng được, nhưng
+`license.yml` chỉ kiểm bảy cái tên viết cứng, **không** kiểm họ license NC/SA. Đã thử gỡ toàn bộ
+dòng cảnh báo CC BY-NC-SA khỏi bảng: **`license-audit` vẫn xanh**.
+
+**Một chỗ THIẾU:** ba route đang phục vụ production — `/play/:game`, `/api/play/sdk`,
+`/assets/:file` — **không có** trong `docs/03-api/openapi.yaml`. Contract thiếu đúng bề mặt công
+khai của sản phẩm.
+
+Ghi nhận thêm: các gate P01–P06 **không có ràng buộc thứ tự**. Hôm nay chưa gây hại (cả 6 chưa
+ký), nhưng sẽ thành lỗi khi bắt đầu ký.
+
+Không lấy: nội dung CC BY-NC-SA (NC + SA), số liệu phỏng vấn của e2b làm số liệu của Game9K, và
+**không** thêm agent tự chủ — ADR-0026 đã trả lời, và bài e2b còn nói agent cần ~99,9% tin cậy để
+vào doanh nghiệp, tức là ngược lại với việc đặt nó lên đường găng.
+
+Quyết định: [`ADR-0036`](../docs/08-adr/ADR-0036-hai-nguon-e2b-agent-va-contract.md).
+
 ### 2026-11-18 · `spec` · `adr-0033` — Play SDK + Xsolla sandbox
 
 | | |

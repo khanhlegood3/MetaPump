@@ -179,6 +179,35 @@ forcing the ADR to be updated before it is trusted.
 
 Decision: [`ADR-0035`](../docs/08-adr/ADR-0035-openrouter-cho-decisions-api.md).
 
+### 2026-11-18 · `spec` · `adr-0036` — Two e2b sources: one piece of metadata wrong, one contract missing
+
+| | |
+|---|---|
+| **Type** | `spec` |
+| **Evidence** | `docs/08-adr/ADR-0036-hai-nguon-e2b-agent-va-contract.md` · `docs/10-opensource/README.md` |
+| **Impact** | **No** economic change, no new dependency, nothing on-chain. **No** agent added |
+
+The two sources do not teach us how to build agents — they expose two places where this repo is
+wrong or incomplete.
+
+**One wrong:** the license table lists `awesome-ai-agents` (CC BY-NC-SA 4.0) as unusable, but
+`license.yml` only checks seven hard-coded repo names and does **not** check the NC/SA license
+family. Removing the entire CC BY-NC-SA warning row from the table leaves **`license-audit`
+green**.
+
+**One missing:** three routes serving production — `/play/:game`, `/api/play/sdk`,
+`/assets/:file` — are **absent** from `docs/03-api/openapi.yaml`. The contract is missing the
+product's public surface.
+
+Also noted: gates P01–P06 have **no ordering constraint**. Harmless today (all six unsigned), but
+it becomes a real bug once signing starts.
+
+Not taken: the CC BY-NC-SA content (NC + SA), e2b's interview figures as Game9K figures, and **no**
+autonomous agent — ADR-0026 already answered that, and the e2b piece says agents need ~99.9%
+reliability for enterprise, i.e. the opposite of putting one on the critical path.
+
+Decision: [`ADR-0036`](../docs/08-adr/ADR-0036-hai-nguon-e2b-agent-va-contract.md).
+
 ### 2026-11-18 · `spec` · `adr-0033` — Play SDK + Xsolla sandbox
 
 | | |
