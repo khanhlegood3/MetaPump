@@ -258,6 +258,56 @@ evidence of a trend — and "trend" is not what a protocol should optimise for. 
 Decision: [`ADR-0037`](../docs/08-adr/ADR-0037-awesome-ai-sdks-khong-co-license.md) ·
 [`KVU-2`](../docs/00-framework/nguyen-ly-don-vi-khanh-tang-hai.md).
 
+### 2026-11-18 · `correction` · `q-adr36-a` + `q-adr37-a` + `q-adr38-c` — Three holes closed: CI checks licenses, and a test locks the approval path
+
+| | |
+|---|---|
+| **Type** | `correction` |
+| **Evidence** | `scripts/check_license_table.py` · `portal/test/game-handoff-invariant.test.mjs` · ADR-0036 §7.1 · ADR-0037 §5.1 · ADR-0038 §5.1 |
+| **Impact** | **No** economic change, nothing on-chain, **no behaviour changed in `portal/`**. One new test file and one new CI script |
+
+Three open questions answered in code, not in prose.
+
+**Q-ADR36-a / Q-ADR37-a — license CI.** `license.yml` checked a list of **seven hard-coded repo
+names**: it checked *"is name X in both the README and the ADR"*, not *"is X's license decided
+correctly"*. Measured consequence: removing **all three** `CC BY-NC-SA 4.0 — ❌ Không` rows still
+printed "✅ license risk register in sync". A **non-commercial-only** license vanished from the
+document and nothing said so.
+
+Replaced by `scripts/check_license_table.py`, which checks the **pair (license, usage, label)**:
+a non-commercial / copyleft / unknown license may not carry a ✅ label; every row must have a
+decision label; and a list of **license families that have been read and decided** must still be
+present — a missing family is red.
+
+Worth recording: **the first version of the new check still passed when all three CC BY-NC-SA rows
+were removed** — exactly the hole it existed to catch. The first three rules only inspect rows that
+**exist**, so deleting a row silences them. Rule four came out of that mutation test.
+
+One rule was deliberately loosened: `Squads-Protocol/v4` is AGPL but is used as an **already-deployed
+on-chain program** — ADR-0016 §"Problem 4" concluded no derivative work is created. A wrong rule gets
+**switched off**, not fixed, so the exemption is written as: ✅ only when the label **states** the
+usage that removes the obligation ("already deployed" / "no fork" / "no copy").
+
+**Q-ADR38-c — a test that locks the approval path.** `canApproveSubmission` already had tests, but
+testing a function cannot catch a **bypass**: a new route calling `decideHandoff` directly, an
+`approveNow()` writing `'approved'` straight to the table, or giving `createSubmission` a `status`
+parameter — the third is precisely what the comment in `store.mjs` warns about.
+
+`portal/test/game-handoff-invariant.test.mjs` checks **at source level**: `UPDATE game_handoffs`
+appears exactly once and inside `decideHandoff`; `createSubmission` has no `status` parameter; the
+decide route checks permission **before** writing; `game-handoff.mjs` contains no SQL; the
+`kind === 'ai'` branch precedes `can(...)`. All five were mutation-tested — all five fail, each for
+its own reason.
+
+**Not finished.** Q-ADR37-b remains open (the table still allows a row whose license nobody verified).
+The new test does not catch SQL built by string concatenation, and does not prove the system is safe —
+it is a fence around five known bypasses.
+
+**Q-ADR38-b is still a legal question, not a technical one.** Whether `manifest` + changelog + a path
+list may go to a third party under the studio contract is the PO's call.
+
+Decision: [ADR-0036 §7.1](../docs/08-adr/ADR-0036-hai-nguon-e2b-agent-va-contract.md) · [ADR-0037 §5.1](../docs/08-adr/ADR-0037-awesome-ai-sdks-khong-co-license.md) · [ADR-0038 §5.1](../docs/08-adr/ADR-0038-openrouter-cho-game9k.md).
+
 ### 2026-11-18 · `spec` · `adr-0038` — OpenRouter for Game9K: read a submission, never approve it
 
 | | |

@@ -151,8 +151,24 @@ hình dạng cần. Nhưng:
 *"Nếu hàm này nhận `status`, sẽ có ngày ai đó truyền 'approved' từ route và toàn bộ cơ chế duyệt
 thành hình thức."* Bất biến **đang giữ đúng** — nên ADR này không đụng vào nó.
 
-**Đề xuất kèm theo (chưa làm, Q-ADR38-c):** một test khoá điều trên — *chỉ `decideHandoff` được
-`UPDATE ... SET status` với giá trị quyết định*. Hôm nay nó đúng; test chỉ để giữ nó đúng.
+**Đã làm (Q-ADR38-c):** `portal/test/game-handoff-invariant.test.mjs` khoá điều trên.
+
+Test này kiểm **ở mức nguồn**, có chủ ý: đường vòng không phải một hành vi để gọi
+vào, nó là một **cấu trúc** để không được xuất hiện. Năm điều được khoá:
+
+1. `UPDATE game_handoffs` xuất hiện **đúng một lần** trong `store.mjs`, và nằm trong `decideHandoff`.
+2. `createSubmission` **không có** tham số `status` và viết cứng `'in_review'`.
+3. Route `/api/submissions/:id/decide` gọi `canApproveSubmission` **trước** `decideHandoff`, và dùng kết quả để chặn.
+4. `game-handoff.mjs` không chứa `UPDATE`/`INSERT` — nó là hàm thuần.
+5. Nhánh `actor.kind === 'ai'` đứng **trước** `can(...)`.
+
+Đã phá thử từng điều: thêm `approveNow()` ghi `'approved'` trực tiếp · cho
+`createSubmission` nhận `status` · đảo thứ tự trong route · cho `game-handoff.mjs`
+tự ghi DB · đảo thứ tự AI-vs-vai trò. **Cả năm đều đỏ**, mỗi lần đỏ đúng lý do của nó.
+
+Giới hạn, ghi trong chính tệp test: nó **không** bắt SQL dựng bằng chuỗi nối, không
+bắt một route **mới** gọi `decideHandoff`, và không chứng minh hệ thống an toàn. Nó
+là hàng rào cho năm đường vòng đã biết — không phải một chứng minh.
 
 ### 5.2. Không đo chất lượng game
 
@@ -206,9 +222,10 @@ luật, mức nặng hơn** — không có cách gỡ lại.
 |---|---|
 | **Q-ADR38-a** | Có làm phần §3 (đọc bản nộp) không, hay PO muốn giữ duyệt hoàn toàn thủ công? |
 | **Q-ADR38-b** | Gửi `manifest` + changelog + danh sách đường dẫn sang bên thứ ba có chấp nhận được về pháp lý/hợp đồng studio không? |
-| **Q-ADR38-c** | Có thêm test *"chỉ `game-handoff.mjs` được gán `approved`"* (§5.1) không? — cái này **không cần** OpenRouter, làm được ngay |
+| **Q-ADR38-c** | ~~Có thêm test *"chỉ `game-handoff.mjs` được gán `approved`"* (§5.1) không?~~ **Đã làm** — `portal/test/game-handoff-invariant.test.mjs`, 5 test, đã phá thử cả 5 |
 | **Q62a** | Có cho phép gọi mạng từ máy dev không? Đến giờ vẫn chưa trả lời (từ ADR-0029) |
 
 ---
 
-**Trạng thái:** Proposed. Không sửa dòng nào trong `portal/`. Chưa có lời gọi thật nào.
+**Trạng thái:** Proposed. Không sửa **hành vi** nào trong `portal/` — chỉ **thêm** một tệp
+test (Q-ADR38-c đã trả lời). Chưa có lời gọi OpenRouter thật nào.

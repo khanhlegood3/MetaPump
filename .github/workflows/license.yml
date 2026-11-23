@@ -31,8 +31,14 @@ jobs:
           cargo install --quiet cargo-deny 2>/dev/null || true
           if [ -f deny.toml ]; then cargo deny check licenses; else echo "chưa có deny.toml"; fi
 
+      - name: Bảng license phải khớp luật (license + cách dùng + nhãn)
+        run: python3 scripts/check_license_table.py
+
       - name: Tài liệu license phải có ADR
         run: |
+          # Chỉ kiểm MỘT việc: repo license rủi ro được nhắc trong docs thì phải
+          # được phân tích trong ADR-0016. Nó KHÔNG kiểm license được quyết đúng —
+          # đó là việc của bước trên. Đã từng nhầm hai việc này là một (ADR-0037).
           # Mọi repo AGPL/GPL được nhắc trong docs phải nằm trong ADR-0016
           python3 - <<'PY'
           import re, sys, glob

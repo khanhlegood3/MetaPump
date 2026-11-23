@@ -175,11 +175,28 @@ nguồn **bên ngoài** nói cùng điều repo đã tự quyết.
 
 | | |
 |---|---|
-| **Q-ADR36-a** | Có làm phép kiểm license theo **mẫu NC/SA** thay vì tên repo viết cứng (§1.3) không? |
+| **Q-ADR36-a** | ~~Có làm phép kiểm license theo **mẫu NC/SA** thay vì tên repo viết cứng (§1.3) không?~~ **Đã làm** — xem §7.1 |
 | **Q-ADR36-b** | Có thêm ràng buộc thứ tự gate P01→P06 (§2) không, hay để người ký tự chịu trách nhiệm? |
 | **Q-ADR36-c** | 3 route production (§3) vào `openapi.yaml` ngay, hay chờ chốt hình dạng Play SDK? |
 
 ---
 
-**Trạng thái:** Proposed. Chưa sửa `license.yml`, `check_gates.py`, hay `openapi.yaml`. Ba phát
-hiện ở §1–§3 đều **đã kiểm**, không phải suy đoán.
+### 7.1. Q-ADR36-a — đã trả lời: làm, và đã làm
+
+`license.yml` **đã** được sửa. Phép kiểm danh sách bảy tên repo bị thay bằng
+`scripts/check_license_table.py`, kiểm **cặp (license, cách dùng, nhãn)**.
+
+Điều phải nói rõ, vì nó là bài học của chính ADR này: bản đầu của phép kiểm mới
+**vẫn xanh khi gỡ cả ba dòng CC BY-NC-SA** — đúng lỗi §1.1 mà nó sinh ra để bắt.
+Lý do: ba luật đầu chỉ kiểm những dòng **đang có**, nên xoá dòng thì chúng im lặng.
+Đã thêm luật thứ tư: một danh sách **nhóm license đã từng được đọc và đã quyết**;
+thiếu cả nhóm ⇒ đỏ. Đo lại: gỡ dòng CC BY-NC-SA ⇒ đỏ đúng thông điệp.
+
+Giới hạn còn lại, ghi để không ai tin nhầm: luật 4 vẫn là kiểm **có mặt**, không
+phải kiểm **đúng**. Một license **mới** chưa từng ai đọc vẫn lọt. Không có phép
+kiểm tĩnh nào bắt được "tài liệu thiếu một điều chưa ai nghĩ tới".
+
+---
+
+**Trạng thái:** Proposed. `license.yml` **đã sửa** (Q-ADR36-a đã trả lời). Chưa sửa
+`check_gates.py` hay `openapi.yaml`. Ba phát hiện ở §1–§3 đều **đã kiểm**, không phải suy đoán.

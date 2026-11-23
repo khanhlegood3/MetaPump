@@ -124,10 +124,29 @@ dẫn thẳng tới phát hiện ba route production ngoài `openapi.yaml` ở A
 
 | | |
 |---|---|
-| **Q-ADR37-a** | Có thay `risky` bằng phép kiểm **đọc cột license** (bắt NC/SA **và** "không có LICENSE") không? Đây là cùng câu Q-ADR36-a, nay có thêm một ca khó |
+| **Q-ADR37-a** | ~~Có thay `risky` bằng phép kiểm **đọc cột license** (bắt NC/SA **và** "không có LICENSE") không?~~ **Đã làm** — xem §5.1 |
 | **Q-ADR37-b** | Repo có nên có luật: *mọi repo trong bảng license phải có `LICENSE` xác định được, hoặc ghi rõ "không có"*? |
 
 ---
 
-**Trạng thái:** Proposed. Chưa sửa `license.yml`. Phát hiện §1 đã kiểm bằng GitHub API
-(`license: null`) và bằng cách đọc cây tệp, không phải suy đoán.
+### 5.1. Q-ADR37-a — đã trả lời: làm, và đã làm
+
+`risky` (bảy tên repo) **đã bị thay** bằng `scripts/check_license_table.py`. Phép
+kiểm mới đọc **cột license**, nên ca của ADR này — `NOASSERTION` và "không có
+LICENSE" — bị bắt theo **mẫu**, không theo tên. Thêm một repo không có LICENSE với
+nhãn ✅ Dùng trong tương lai sẽ đỏ mà không ai phải nhớ thêm tên vào danh sách.
+
+Đo lại bằng đột biến: đổi dòng `⚠️ KHÔNG CÓ LICENSE` thành `✅ Dùng` ⇒ đỏ. Gỡ cả
+dòng đó khỏi bảng ⇒ đỏ hai lần (luật 4 và luật "phải còn một dòng nói rõ không có
+LICENSE"). Ca §1 của ADR này giờ không tái diễn được trong im lặng.
+
+**Q-ADR37-b** — *"mọi repo trong bảng phải có LICENSE xác định được, hoặc ghi rõ
+"không có""*: **một nửa**. Luật 3 bắt mọi dòng phải có nhãn quyết định, và luật 2
+khiến một license rỗng/không rõ không thể mang nhãn ✅. Nhưng bảng vẫn cho phép một
+dòng ghi license mà không ai xác minh. Câu này **vẫn mở**.
+
+---
+
+**Trạng thái:** Proposed. `license.yml` **đã sửa** (Q-ADR37-a đã trả lời; Q-ADR37-b còn
+mở). Phát hiện §1 đã kiểm bằng GitHub API (`license: null`) và bằng cách đọc cây tệp,
+không phải suy đoán.

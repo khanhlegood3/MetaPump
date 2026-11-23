@@ -251,6 +251,54 @@ bằng chứng xu hướng — và "hot trend" không phải thứ một giao th
 Quyết định: [`ADR-0037`](../docs/08-adr/ADR-0037-awesome-ai-sdks-khong-co-license.md) ·
 [`KVU-2`](../docs/00-framework/nguyen-ly-don-vi-khanh-tang-hai.md).
 
+### 2026-11-18 · `correction` · `q-adr36-a` + `q-adr37-a` + `q-adr38-c` — Ba lỗ hổng đã vá: CI kiểm license, và test khoá đường duyệt
+
+| | |
+|---|---|
+| **Loại** | `correction` |
+| **Bằng chứng** | `scripts/check_license_table.py` · `portal/test/game-handoff-invariant.test.mjs` · ADR-0036 §7.1 · ADR-0037 §5.1 · ADR-0038 §5.1 |
+| **Ảnh hưởng** | **Không** thay đổi kinh tế, không đụng on-chain, **không sửa hành vi nào trong `portal/`**. Chỉ thêm một tệp test và một script CI |
+
+Ba câu hỏi mở được trả lời bằng mã, không bằng lời.
+
+**Q-ADR36-a / Q-ADR37-a — CI license.** `license.yml` kiểm một danh sách **bảy tên repo viết
+cứng**: nó kiểm *"tên X có trong README và ADR không"*, không kiểm *"license của X có được quyết
+đúng không"*. Hệ quả đã đo: gỡ **toàn bộ** dòng `CC BY-NC-SA 4.0 — ❌ Không` thì CI vẫn in
+"✅ license risk register đồng bộ". Một license **cấm dùng thương mại** biến mất khỏi tài liệu
+mà không ai biết.
+
+Thay bằng `scripts/check_license_table.py`, kiểm **cặp (license, cách dùng, nhãn)**: license
+cấm thương mại / lây nhiễm / không xác định không được mang nhãn ✅; mọi dòng phải có nhãn quyết
+định; và một danh sách **nhóm license đã từng được đọc** phải còn mặt — thiếu cả nhóm là đỏ.
+
+Chi tiết đáng ghi: **bản đầu của phép kiểm mới vẫn xanh khi gỡ cả ba dòng CC BY-NC-SA** — đúng
+lỗi nó sinh ra để bắt. Ba luật đầu chỉ kiểm dòng **đang có**, nên xoá dòng thì chúng im lặng.
+Luật thứ tư ra đời từ chính lần phá thử đó.
+
+Một luật phải nới, có ý thức: `Squads-Protocol/v4` là AGPL nhưng dùng **program đã deploy
+on-chain** — ADR-0016 §"Vấn đề 4" đã kết luận không tạo tác phẩm dẫn xuất. Luật sai sẽ bị **tắt**
+chứ không bị sửa, nên miễn trừ được viết thành: ✅ chỉ khi nhãn **nói rõ** cách dùng loại trừ
+nghĩa vụ ("đã deploy" / "không fork" / "không copy").
+
+**Q-ADR38-c — test khoá đường duyệt.** `canApproveSubmission` đã có test, nhưng test hàm không bắt
+được **đường vòng**: thêm một route gọi thẳng `decideHandoff`, thêm `approveNow()` ghi `'approved'`
+trực tiếp, hoặc cho `createSubmission` nhận tham số `status` — chính chú thích trong `store.mjs`
+cảnh báo điều thứ ba.
+
+`portal/test/game-handoff-invariant.test.mjs` kiểm **ở mức nguồn**: `UPDATE game_handoffs` xuất
+hiện đúng một lần và nằm trong `decideHandoff`; `createSubmission` không có tham số `status`; route
+duyệt kiểm quyền **trước** khi ghi; `game-handoff.mjs` không chứa SQL; nhánh `kind === 'ai'` đứng
+trước `can(...)`. Đã phá thử **cả năm** — cả năm đều đỏ, mỗi lần đỏ đúng lý do.
+
+**Chưa xong.** Q-ADR37-b còn mở (bảng vẫn cho phép một dòng ghi license mà không ai xác minh).
+Test mới không bắt SQL dựng bằng chuỗi nối, và không chứng minh hệ thống an toàn — nó là hàng rào
+cho năm đường vòng đã biết.
+
+**Q-ADR38-b vẫn là câu pháp lý, không phải câu kỹ thuật.** Gửi `manifest` + changelog + danh sách
+đường dẫn sang bên thứ ba có chấp nhận được theo hợp đồng studio không — phải PO trả lời.
+
+Quyết định: [ADR-0036 §7.1](../docs/08-adr/ADR-0036-hai-nguon-e2b-agent-va-contract.md) · [ADR-0037 §5.1](../docs/08-adr/ADR-0037-awesome-ai-sdks-khong-co-license.md) · [ADR-0038 §5.1](../docs/08-adr/ADR-0038-openrouter-cho-game9k.md).
+
 ### 2026-11-18 · `spec` · `adr-0038` — OpenRouter cho Game9K: đọc bản nộp, KHÔNG duyệt bản nộp
 
 | | |
