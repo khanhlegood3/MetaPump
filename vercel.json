@@ -3,7 +3,6 @@
   "framework": null,
   "buildCommand": null,
   "outputDirectory": "prototype",
-  "cleanUrls": true,
   "trailingSlash": false,
   "functions": {
     "api/portal.mjs": {

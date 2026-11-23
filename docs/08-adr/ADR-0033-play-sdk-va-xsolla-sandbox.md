@@ -177,6 +177,27 @@ Viết cổng này cũng sai hai lần, cùng một chỗ: escape regex ăn luô
 `:path*`. Vì vậy có thêm một phép kiểm **chính bộ khớp** bằng ví dụ biết trước —
 nếu bộ khớp hỏng, hai phép kiểm kia sẽ xanh/đỏ vì lý do sai.
 
+### 5.0b Lỗi THỨ HAI, cùng một nguyên nhân gốc: `cleanUrls`
+
+Sửa xong `/assets/` thì production vẫn hỏng — lần này khung game hiện
+**"Không tìm thấy"** ở giữa, còn khung ngoài vẫn chạy.
+
+`vercel.json` bật `cleanUrls: true`, nghĩa là Vercel **308-redirect mọi đường
+`.html`** sang bản không đuôi. Iframe trỏ `/assets/games/dino-race.html` ⇒
+Vercel đổi thành `/assets/games/dino-race` ⇒ rơi vào bộ định tuyến ⇒ 404.
+
+Vì sao tìm ra: `play.js`, `play.css`, `play-sdk.js`, `dossier.css` — tất cả
+200. Chỉ **hai tệp `.html`** hỏng. Đúng mẫu đó chỉ có một lời giải thích.
+
+**Bài học chung của §5.0 và §5.0b:** cả hai đều là *local và production phục vụ
+tệp tĩnh bằng hai cơ chế khác nhau*, nên cổng local **không thể** nhìn thấy.
+Cách duy nhất kiểm được là **kiểm cấu hình** (`vercel.json`) thay vì kiểm hành
+vi, và **kiểm trên production thật** thay vì chỉ CI.
+
+Đã sửa: bỏ `cleanUrls`; route `/assets/games/:file` phục vụ cả tên có đuôi lẫn
+không đuôi (để đường dẫn cũ không chết nếu ai bật lại); thêm 3 phép kiểm đọc
+`vercel.json` và đỏ khi `cleanUrls`/`trailingSlash` bị bật lại.
+
 ### 5.1 Hai assertion đầu tiên của tôi là test rỗng
 
 Ghi lại vì đây là loại lỗi tệ nhất trong bộ test:

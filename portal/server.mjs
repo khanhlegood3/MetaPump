@@ -351,7 +351,15 @@ export async function createPortalServer({
   // thư mục con (games/*.mjs) — vẫn chỉ nhận tên file an toàn, không nhận `..`
   route('GET', '/assets/games/:file', (ctx) => {
     if (!/^[a-z0-9._-]+$/i.test(ctx.params.file)) throw new HttpError(404, 'not_found', 'Không tìm thấy');
-    return serve(ctx, path.join('games', ctx.params.file));
+    // LỖI ĐÃ MẮC, chỉ hiện trên production: `vercel.json` từng bật
+    // `cleanUrls: true`, tức Vercel 308-redirect MỌI đường `.html` sang bản
+    // không đuôi. Iframe trỏ `/assets/games/dino-race.html` ⇒ Vercel đổi thành
+    // `/assets/games/dino-race` ⇒ rơi vào chính route này ⇒ 404 ⇒ khung game
+    // hiện "Không tìm thấy". Local không redirect nên mọi cổng local xanh.
+    // Đã bỏ `cleanUrls`. Dòng dưới chỉ để đường không đuôi vẫn phục vụ được nếu
+    // ai đó bật lại hoặc gõ tay — không phải đường chính.
+    const name = ctx.params.file.includes('.') ? ctx.params.file : `${ctx.params.file}.html`;
+    return serve(ctx, path.join('games', name));
   });
 
   /* --------------------------- bàn giao studio --------------------------- */

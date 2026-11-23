@@ -600,3 +600,35 @@ describe('xsolla — webhook (đường có secret, chữ ký thật)', () => {
     assert.equal(r.status, 401);
   });
 });
+
+/* ================= lỗi CHỈ hiện trên production: cleanUrls =================
+ *
+ * Đây là lỗi thứ hai cùng loại với `/assets/` (xem ADR-0033 §5.0b), và cả hai
+ * đều lọt qua vì local KHÔNG chạy cùng cơ chế phục vụ tệp với Vercel.
+ *
+ * `vercel.json` bật `cleanUrls: true` ⇒ Vercel 308-redirect MỌI đường `.html`
+ * sang bản không đuôi. Iframe trỏ `/assets/games/dino-race.html` ⇒ Vercel đổi
+ * thành `/assets/games/dino-race` ⇒ 404 ⇒ trang chơi hiện "Không tìm thấy" ở
+ * giữa khung, còn mọi test local vẫn xanh.
+ *
+ * Cổng này kiểm CẤU HÌNH, không kiểm hành vi — vì hành vi đó chỉ có trên Vercel
+ * và CI không chạy được Vercel.
+ */
+describe('cấu hình Vercel không được phá đường dẫn tệp tĩnh', () => {
+  const cfg = JSON.parse(fs.readFileSync(new URL('../../vercel.json', import.meta.url), 'utf8'));
+
+  test('cleanUrls phải TẮT: nó redirect `.html` và làm iframe game 404', () => {
+    assert.notEqual(cfg.cleanUrls, true,
+      'cleanUrls:true biến /assets/games/x.html thành /assets/games/x ⇒ 404 trên production');
+  });
+
+  test('trailingSlash không được ép, để đường có đuôi không bị viết lại', () => {
+    assert.notEqual(cfg.trailingSlash, true);
+  });
+
+  test('gói function phải chứa thư mục portal — nếu không thì tệp không tồn tại khi chạy', () => {
+    const inc = cfg.functions?.['api/portal.mjs']?.includeFiles;
+    assert.ok(typeof inc === 'string' && inc.includes('portal/'),
+      'includeFiles phải bao portal/** — mọi tệp www của portal nằm trong đó');
+  });
+});
