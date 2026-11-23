@@ -31,7 +31,7 @@
 | `devoidinity/GamePulse` | 7 | MIT | 👀 **Chỉ đọc** | 7 star, commit cuối 2026-06-04 (5 tháng), 10 open issue |
 | `afonsoft/gamehub` | **1** | ⚠️ **MIT / GPL-3.0 mâu thuẫn** | ❌ **Không fork** | Xem §2 |
 | `codeplay-code/CloudArcade` | 21 | **GPL-3.0** | ❌ **Không** | GPL lây nhiễm |
-| `theshaneobrien/tickle` | — | CC BY-NC-SA 4.0 | ❌ **Không** | **Cấm dùng thương mại** |
+| `theshaneobrien/tickle` | — | CC BY-NC-SA 4.0 ⚠️ *API: `null`* | ❌ **Không** | **Cấm dùng thương mại** — xem §2.1 |
 | `arathianevasion/watson-games` | — | **Không có LICENSE** | ❌ **Không** | Mặc định "all rights reserved" |
 | `redis/redis` | 77,532 | RSALv2/SSPL/AGPL | ❌ **Không (bản 8+)** | [ADR-0016](../08-adr/ADR-0016-license-compliance.md) |
 | `minio/minio` | 61,244 | **AGPL-3.0** | ❌ **Không** | **ARCHIVED** (2026-04-24) + AGPL. Dùng R2 hoặc SeaweedFS |
@@ -73,6 +73,42 @@ không cẩn thận** — và với một dự án ta định đặt code giữ 
 
 **Bài học:** một repo tự mâu thuẫn về license thì **không thể** là nền móng pháp lý. Phải hỏi tác giả
 bằng văn bản trước khi dùng bất kỳ dòng nào.
+
+### 2.1. Cột license CHƯA được xác minh máy — và đã tìm ra một chỗ lệch
+
+Cột `License (API)` là **người đọc rồi ghi**. Cho đến 2026-11-23 **chưa ai đối chiếu nó với API**
+một cách hệ thống. Đã đối chiếu 25 repo (Q-ADR37-b):
+
+| Kết quả | Số repo |
+|---|---|
+| Khớp với `license.spdx_id` của GitHub API | **21** |
+| Ghi "không có LICENSE" / `NOASSERTION` — API cũng trả `null` | 3 (`watson-games`, `dragonfly`, `redis`) |
+| **Lệch** | **1** (`tickle`) |
+| Đã kiểm tay từ trước | 1 (`gamehub`, §2) |
+
+**Chỗ lệch — `theshaneobrien/tickle`.** Bảng ghi `CC BY-NC-SA 4.0`. GitHub API trả `license: null`,
+`/license` trả 404, và **không có file `LICENSE`** trong cây tệp. Nhưng `README.md` dòng 185–187 ghi:
+
+```
+## License
+
+[CC BY-NC-SA](https://creativecommons.org/licenses/by-nc-sa/4.0/)
+```
+
+⇒ License **có**, nhưng ở README chứ không ở file `LICENSE`. Nhãn ❌ **Không** vì NC vẫn **đúng** —
+nhưng lý do *tại sao API không thấy nó* thì trước đây bảng không ghi.
+
+**Điểm đáng lo hơn cả con số 1/25:** chỗ lệch duy nhất rơi vào **đúng một dòng mà nhãn vẫn tình cờ
+đúng**. Nếu nhãn đã sai thay vì tình cờ đúng, **không có phép kiểm nào trong repo bắt được** —
+`check_license_table.py` kiểm *nhãn có hợp với license đã ghi*, không kiểm *license đã ghi có đúng*.
+
+**Bài học thứ hai:** "không có LICENSE" không đồng nghĩa "không có license". README, badge, và một
+dòng trong `package.json` đều có thể là nơi tác giả khai báo. Với repo dùng thương mại, phải đọc
+**cả ba** trước khi kết luận.
+
+**Chưa làm, và không nên làm bằng script trong repo:** gọi GitHub API từ CI cần token, dễ bị rate
+limit, và license của một repo **thay đổi được** — một lần kiểm không khoá được tương lai. Đây là
+việc **rà soát định kỳ có người ký**, không phải cổng CI.
 
 ### Vấn đề 2: không có ai dùng
 

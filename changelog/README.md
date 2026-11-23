@@ -251,6 +251,47 @@ bằng chứng xu hướng — và "hot trend" không phải thứ một giao th
 Quyết định: [`ADR-0037`](../docs/08-adr/ADR-0037-awesome-ai-sdks-khong-co-license.md) ·
 [`KVU-2`](../docs/00-framework/nguyen-ly-don-vi-khanh-tang-hai.md).
 
+### 2026-11-18 · `correction` · `q-adr37-b` — Cột license chưa từng được đối chiếu API: 1/25 lệch
+
+| | |
+|---|---|
+| **Loại** | `correction` |
+| **Bằng chứng** | `docs/10-opensource/README.md` §2.1 · `scripts/check_license_table.py` luật 5 · ADR-0037 §5.2 |
+| **Ảnh hưởng** | **Không** thay đổi kinh tế, không đụng on-chain, không đụng `portal/`. Sửa một dòng bảng và thêm một luật CI |
+
+Cột `License (API)` là người đọc rồi ghi. Chưa ai đối chiếu nó với API một cách hệ thống. Đã đối
+chiếu **25 repo** bằng `GET /repos/{owner}/{repo}` → `license.spdx_id`:
+
+| Kết quả | Số |
+|---|---|
+| Khớp | 21 |
+| Không có LICENSE / `NOASSERTION` — API cũng `null` | 3 |
+| **Lệch** | **1** |
+| Đã kiểm tay từ trước (`gamehub`) | 1 |
+
+**Chỗ lệch: `theshaneobrien/tickle`.** Bảng ghi `CC BY-NC-SA 4.0`; API trả `null`, `/license`
+404, **không có file `LICENSE`** — nhưng `README.md` dòng 185–187 ghi
+`[CC BY-NC-SA](https://creativecommons.org/licenses/by-nc-sa/4.0/)`.
+
+⇒ **"không có LICENSE" ≠ "không có license"**. README, badge, `package.json` đều có thể là nơi tác
+giả khai báo. Điều này làm yếu chứ không phá kết luận ADR-0037 §1: `e2b-dev/awesome-ai-sdks` không
+có LICENSE **và** README cũng không nói gì — đã kiểm.
+
+**Điểm đáng lo hơn con số 1/25:** chỗ lệch duy nhất rơi vào đúng một dòng mà **nhãn vẫn tình cờ
+đúng** (❌ Không, vì NC). Nếu nhãn đã sai thay vì tình cờ đúng, không phép kiểm nào trong repo bắt
+được — `check_license_table.py` kiểm *nhãn có hợp với license đã ghi*, không kiểm *license đã ghi có
+đúng*.
+
+Thêm luật 5: bắt buộc dấu `⚠️ *API: null*` trên những dòng đã đo được là license không nằm trong file
+`LICENSE`. Danh sách tường minh, vì bản đầu của luật 5 chỉ kiểm dòng đang có — gỡ dấu là nó im lặng.
+Đây là lần **thứ ba** trong cùng tệp mắc đúng lỗi đó.
+
+**Còn mở:** luật 5 chỉ phủ repo đã đo. Một repo mới với license chép tay vẫn lọt. Việc này cần **rà
+soát định kỳ có người ký**, không phải cổng CI — gọi API từ CI cần token, dễ rate limit, và license
+thay đổi được.
+
+Quyết định: [ADR-0037 §5.2](../docs/08-adr/ADR-0037-awesome-ai-sdks-khong-co-license.md).
+
 ### 2026-11-18 · `correction` · `q-adr36-a` + `q-adr37-a` + `q-adr38-c` — Ba lỗ hổng đã vá: CI kiểm license, và test khoá đường duyệt
 
 | | |

@@ -125,7 +125,7 @@ dẫn thẳng tới phát hiện ba route production ngoài `openapi.yaml` ở A
 | | |
 |---|---|
 | **Q-ADR37-a** | ~~Có thay `risky` bằng phép kiểm **đọc cột license** (bắt NC/SA **và** "không có LICENSE") không?~~ **Đã làm** — xem §5.1 |
-| **Q-ADR37-b** | Repo có nên có luật: *mọi repo trong bảng license phải có `LICENSE` xác định được, hoặc ghi rõ "không có"*? |
+| **Q-ADR37-b** | ~~Repo có nên có luật: *mọi repo trong bảng license phải có `LICENSE` xác định được, hoặc ghi rõ "không có"*?~~ **Đã trả lời một phần** — đo 25 repo, thêm luật 5; phần còn mở xem §5.2 |
 
 ---
 
@@ -140,13 +140,45 @@ nhãn ✅ Dùng trong tương lai sẽ đỏ mà không ai phải nhớ thêm t�
 dòng đó khỏi bảng ⇒ đỏ hai lần (luật 4 và luật "phải còn một dòng nói rõ không có
 LICENSE"). Ca §1 của ADR này giờ không tái diễn được trong im lặng.
 
-**Q-ADR37-b** — *"mọi repo trong bảng phải có LICENSE xác định được, hoặc ghi rõ
-"không có""*: **một nửa**. Luật 3 bắt mọi dòng phải có nhãn quyết định, và luật 2
-khiến một license rỗng/không rõ không thể mang nhãn ✅. Nhưng bảng vẫn cho phép một
-dòng ghi license mà không ai xác minh. Câu này **vẫn mở**.
+### 5.2. Q-ADR37-b — đã trả lời một phần, bằng cách ĐO
+
+Câu hỏi: *"mọi repo trong bảng phải có `LICENSE` xác định được, hoặc ghi rõ 'không có'"*.
+
+Đã đối chiếu **25 repo** với `GET /repos/{owner}/{repo}` → `license.spdx_id` (2026-11-23):
+
+| Kết quả | Số |
+|---|---|
+| Khớp | 21 |
+| Không có LICENSE / `NOASSERTION` — API cũng `null` | 3 |
+| **Lệch** | **1** |
+| Đã kiểm tay từ trước | 1 |
+
+**Chỗ lệch: `theshaneobrien/tickle`.** Bảng ghi `CC BY-NC-SA 4.0`; API trả `null`,
+`/license` 404, **không có file `LICENSE`** — nhưng `README.md` dòng 185–187 ghi
+`[CC BY-NC-SA](https://creativecommons.org/licenses/by-nc-sa/4.0/)`.
+
+⇒ **"không có LICENSE" ≠ "không có license"**. README, badge, `package.json` đều có
+thể là nơi tác giả khai báo. Điều này làm **yếu** chứ không phá kết luận §1: repo
+`e2b-dev/awesome-ai-sdks` không có LICENSE **và** README cũng không nói gì — đã kiểm.
+
+**Điểm đáng lo hơn con số 1/25:** chỗ lệch duy nhất rơi vào đúng một dòng mà **nhãn
+vẫn tình cờ đúng** (❌ Không, vì NC). Nếu nhãn đã sai thay vì tình cờ đúng, **không
+phép kiểm nào trong repo bắt được** — `check_license_table.py` kiểm *nhãn có hợp với
+license đã ghi*, không kiểm *license đã ghi có đúng*.
+
+Đã thêm vào `check_license_table.py`: luật 5, bắt buộc dấu `⚠️ *API: null*` trên
+những dòng đã **đo** được là license không nằm trong file `LICENSE`. Danh sách là
+tường minh, cùng lý do `REQUIRED_FAMILIES` ở luật 4 — bản đầu của luật 5 chỉ kiểm
+dòng đang có, nên gỡ dấu là nó im lặng. Đây là lần **thứ ba** trong cùng tệp mắc
+đúng lỗi đó.
+
+**Phần CÒN MỞ:** luật 5 chỉ phủ những repo đã đo. Bảng vẫn cho phép thêm một repo
+mới với license chép tay mà không ai đối chiếu API. Không có phép kiểm tĩnh nào bắt
+được điều đó — nó cần **rà soát định kỳ có người ký**, không phải cổng CI (gọi API
+từ CI cần token, dễ rate limit, và license **thay đổi được**).
 
 ---
 
-**Trạng thái:** Proposed. `license.yml` **đã sửa** (Q-ADR37-a đã trả lời; Q-ADR37-b còn
-mở). Phát hiện §1 đã kiểm bằng GitHub API (`license: null`) và bằng cách đọc cây tệp,
-không phải suy đoán.
+**Trạng thái:** Proposed. `license.yml` **đã sửa** (Q-ADR37-a đã trả lời). Q-ADR37-b trả
+lời được một phần bằng phép đo 25 repo (§5.2); phần còn mở là **rà soát định kỳ**, không
+phải mã. Phát hiện §1 đã kiểm bằng GitHub API (`license: null`) và bằng cách đọc cây tệp.

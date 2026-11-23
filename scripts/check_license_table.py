@@ -211,6 +211,43 @@ def main() -> int:
                 "Nếu đây là xoá có chủ ý, sửa luật này VÀ ghi lý do vào ADR — "
                 "đừng để nó im lặng.")
 
+    # ---- luật 5: khi API KHÔNG xác nhận license, bảng phải NÓI RA.
+    #
+    # `theshaneobrien/tickle` ghi `CC BY-NC-SA 4.0` nhưng GitHub API trả
+    # `license: null` và không có file `LICENSE` — license nằm trong README
+    # (`docs/10-opensource/README.md` §2.1). Nhãn ❌ vẫn đúng, nhưng người đọc
+    # không thể biết API không thấy gì. Một dòng trông chắc chắn mà thực ra
+    # chưa được máy xác nhận là đúng kiểu sai nguy hiểm nhất.
+    #
+    # Đánh dấu: thêm `⚠️ *API: null*` vào cột license. Luật này bắt buộc dấu
+    # đó có mặt khi — và chỉ khi — license KHÔNG đến từ file `LICENSE`.
+    API_NULL_MARK = "API: `null`"
+
+    # DANH SÁCH BẮT BUỘC — cùng lý do với REQUIRED_FAMILIES ở luật 4.
+    #
+    # Bản đầu của luật 5 chỉ kiểm "dòng nào ĐANG có dấu thì đúng", nên gỡ dấu đi
+    # là nó im lặng. Đây là lần thứ BA trong cùng một tệp mắc đúng lỗi này
+    # (luật 1–3 với việc xoá dòng, luật 4 với việc xoá nhóm, luật 5 với việc xoá
+    # dấu). Mỗi mục dưới đây là một repo đã ĐO được: license không nằm trong file
+    # `LICENSE`. Muốn bỏ một mục thì phải chứng minh lại bằng API, rồi sửa tệp này.
+    REQUIRED_API_NULL_MARKS = {
+        "theshaneobrien/tickle": "CC BY-NC-SA chỉ nằm trong README (dòng 185–187); "
+                                 "API trả null, /license 404, không có file LICENSE — §2.1",
+    }
+
+    marked = {r: lic for _n, r, lic, _d in rows}
+    for repo, why in REQUIRED_API_NULL_MARKS.items():
+        lic = marked.get(repo)
+        if lic is None:
+            bad(f"`{repo}` không còn trong bảng — nó phải ở đó (luật 4 không phủ repo này)")
+        elif API_NULL_MARK in lic:
+            ok(f"`{repo}` ghi rõ API trả `null` — {why}")
+        else:
+            bad(f"`{repo}` MẤT dấu `{API_NULL_MARK}`. License của nó không đến từ file "
+                f"`LICENSE` ({why}), nên dòng đó đang trông chắc chắn hơn thực tế. "
+                "Thêm lại dấu, đừng xoá dấu.")
+
+
     # ---- luật bổ sung: license đã biết phải được ghi đúng trạng thái "không có"
     # Nếu bảng nói "Không có LICENSE" thì phải có ít nhất một dòng như vậy — nếu
     # không, có thể ai đó đã xoá nó. Đây là chống đúng lỗi ADR-0037 ghi lại.

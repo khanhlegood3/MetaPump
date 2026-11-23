@@ -258,6 +258,48 @@ evidence of a trend — and "trend" is not what a protocol should optimise for. 
 Decision: [`ADR-0037`](../docs/08-adr/ADR-0037-awesome-ai-sdks-khong-co-license.md) ·
 [`KVU-2`](../docs/00-framework/nguyen-ly-don-vi-khanh-tang-hai.md).
 
+### 2026-11-18 · `correction` · `q-adr37-b` — The license column had never been checked against the API: 1/25 wrong
+
+| | |
+|---|---|
+| **Type** | `correction` |
+| **Evidence** | `docs/10-opensource/README.md` §2.1 · `scripts/check_license_table.py` rule 5 · ADR-0037 §5.2 |
+| **Impact** | **No** economic change, nothing on-chain, nothing in `portal/`. One table row fixed and one CI rule added |
+
+The `License (API)` column was typed by hand. Nobody had ever compared it to the API systematically.
+Compared **25 repos** via `GET /repos/{owner}/{repo}` → `license.spdx_id`:
+
+| Result | Count |
+|---|---|
+| Match | 21 |
+| No LICENSE / `NOASSERTION` — API also `null` | 3 |
+| **Mismatch** | **1** |
+| Already checked by hand (`gamehub`) | 1 |
+
+**The mismatch: `theshaneobrien/tickle`.** The table said `CC BY-NC-SA 4.0`; the API returns `null`,
+`/license` is 404, and there is **no `LICENSE` file** — but `README.md` lines 185–187 say
+`[CC BY-NC-SA](https://creativecommons.org/licenses/by-nc-sa/4.0/)`.
+
+⇒ **"no LICENSE file" ≠ "no license"**. README, badges, and `package.json` can all be where the
+author declares it. This weakens but does not break ADR-0037 §1: `e2b-dev/awesome-ai-sdks` has neither
+a LICENSE nor any README mention — verified.
+
+**More worrying than the 1/25:** the single mismatch happens to be a row whose **label was still
+accidentally right** (❌, because NC). Had the label been wrong instead, no check in the repo would
+have caught it — `check_license_table.py` checks *whether the label matches the recorded license*, not
+*whether the recorded license is true*.
+
+Added rule 5: the `⚠️ *API: null*` marker is mandatory on rows measured to have their license outside a
+`LICENSE` file. The list is explicit because the first version of rule 5 only inspected rows that
+existed — remove the marker and it goes quiet. That is the **third** time in the same file that mistake
+was made.
+
+**Still open:** rule 5 only covers repos already measured. A new row typed by hand still slips through.
+That needs a **periodic review with a human signature**, not a CI gate — calling the API from CI needs a
+token, hits rate limits, and licenses change.
+
+Decision: [ADR-0037 §5.2](../docs/08-adr/ADR-0037-awesome-ai-sdks-khong-co-license.md).
+
 ### 2026-11-18 · `correction` · `q-adr36-a` + `q-adr37-a` + `q-adr38-c` — Three holes closed: CI checks licenses, and a test locks the approval path
 
 | | |
