@@ -258,6 +258,35 @@ evidence of a trend — and "trend" is not what a protocol should optimise for. 
 Decision: [`ADR-0037`](../docs/08-adr/ADR-0037-awesome-ai-sdks-khong-co-license.md) ·
 [`KVU-2`](../docs/00-framework/nguyen-ly-don-vi-khanh-tang-hai.md).
 
+### 2026-11-18 · `spec` · `adr-0038` — OpenRouter for Game9K: read a submission, never approve it
+
+| | |
+|---|---|
+| **Type** | `spec` |
+| **Evidence** | `docs/08-adr/ADR-0038-openrouter-cho-game9k.md` · `portal/lib/game-handoff.mjs` |
+| **Impact** | **No** economic change, nothing on-chain, **no line changed in `portal/`** |
+
+Question: does OpenRouter apply to **Game9K** (the product, not the gate workflow)? Answer: **yes,
+but narrower** — where it **reads and describes**, not where it **decides and measures**.
+
+The real gap it fills: `validateSubmission` only checks **matching and invariants** (valid JSON,
+`base_sha256` match, higher version, bundle not identical). It does **not** check whether the
+**content contradicts itself** — a changelog saying "fixed audio bug" while the diff touches no
+audio file. The PO reads that by hand, and that is where it drifts.
+
+Three things it must **not** do: never approve (`ai_cannot_approve` already blocks it, and this
+ADR **does not touch** that), never measure game quality (measured by **real player hours**,
+`play_sessions`), never send studio source code to a third party (changelog + manifest + path list
+suffice; sending code is a **legal decision** needing its own ADR).
+
+Why Clef is ruled out **again**: it reads ~2,000 tokens of `state` and silently drops the rest — a
+game bundle crosses that threshold quickly.
+
+**Not run for real.** The sandbox has no `OPENROUTER_API_KEY`; category classification accuracy is
+unmeasured, and there are no human labels to compare against.
+
+Decision: [`ADR-0038`](../docs/08-adr/ADR-0038-openrouter-cho-game9k.md).
+
 ### 2026-11-18 · `spec` · `adr-0033` — Play SDK + Xsolla sandbox
 
 | | |

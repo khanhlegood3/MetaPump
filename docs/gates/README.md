@@ -99,6 +99,10 @@ Chi tiết: [`ADR-0035`](../08-adr/ADR-0035-openrouter-cho-decisions-api.md).
 | Đã thử với API thật? | ❌ **Chưa** — sandbox không có `OPENROUTER_API_KEY`. Có test tự vô hiệu sẽ đỏ nếu có |
 | Hai nhà cung cấp có cho cùng dải? | ❓ **Chưa biết.** Lệch nhau là **thông tin**, không phải lỗi cần che |
 
+> **OpenRouter cho GAME (không phải cho gate) là chuyện khác:** [`ADR-0038`](../08-adr/ADR-0038-openrouter-cho-game9k.md)
+> bàn việc dùng nó để **đọc bản nộp của studio** trong portal. Ở đó luật còn chặt hơn: `ai_cannot_approve`
+> chặn AI **trước khi** xét vai trò, và ADR-0038 **không sửa** dòng nào trong `game-handoff.mjs`.
+
 > `p` không đọc được ⇒ dải `khong_ro`, **không** phải `dat`. Không có số không có nghĩa là đạt.
 
 ### Chữ ký **không** phải số phiếu

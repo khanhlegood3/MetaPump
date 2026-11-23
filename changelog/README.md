@@ -251,6 +251,35 @@ bằng chứng xu hướng — và "hot trend" không phải thứ một giao th
 Quyết định: [`ADR-0037`](../docs/08-adr/ADR-0037-awesome-ai-sdks-khong-co-license.md) ·
 [`KVU-2`](../docs/00-framework/nguyen-ly-don-vi-khanh-tang-hai.md).
 
+### 2026-11-18 · `spec` · `adr-0038` — OpenRouter cho Game9K: đọc bản nộp, KHÔNG duyệt bản nộp
+
+| | |
+|---|---|
+| **Loại** | `spec` |
+| **Bằng chứng** | `docs/08-adr/ADR-0038-openrouter-cho-game9k.md` · `portal/lib/game-handoff.mjs` |
+| **Ảnh hưởng** | **Không** thay đổi kinh tế, không đụng on-chain, **không sửa dòng nào trong `portal/`** |
+
+Câu hỏi: OpenRouter có giúp áp dụng cho **Game9K** (sản phẩm, không phải quy trình gate)? Trả lời:
+**được, nhưng hẹp hơn** — ở chỗ **đọc và mô tả**, không ở chỗ **quyết định và đo**.
+
+Chỗ trống thật mà nó lấp: `validateSubmission` chỉ kiểm **so khớp và bất biến** (JSON hợp lệ,
+`base_sha256` khớp, version lớn hơn, gói không giống hệt). **Không** kiểm **nội dung có mâu thuẫn
+không** — changelog nói "sửa lỗi âm thanh" nhưng diff không chạm tệp âm thanh. PO đọc thủ công,
+và đó là chỗ trôi.
+
+Ba thứ **không** được làm: không duyệt (`ai_cannot_approve` đã chặn, ADR này **không sửa**), không
+đo chất lượng game (đo bằng giờ chơi **người thật**, `play_sessions`), không gửi mã nguồn studio
+sang bên thứ ba (changelog + manifest + danh sách đường dẫn là đủ; gửi mã là **quyết định pháp lý**,
+cần ADR riêng).
+
+Lý do loại Clef **một lần nữa**: nó đọc ~2.000 token đầu của `state` rồi bỏ phần còn lại **không
+báo lỗi** — một gói game vượt ngưỡng đó rất nhanh.
+
+**Chưa chạy thật.** Sandbox không có `OPENROUTER_API_KEY`; chưa đo được phân loại thể loại đúng đến
+đâu, và không có nhãn người để đối chiếu.
+
+Quyết định: [`ADR-0038`](../docs/08-adr/ADR-0038-openrouter-cho-game9k.md).
+
 ### 2026-11-18 · `spec` · `adr-0033` — Play SDK + Xsolla sandbox
 
 | | |
