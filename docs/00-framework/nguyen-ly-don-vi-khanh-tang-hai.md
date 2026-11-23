@@ -32,11 +32,27 @@ Tài liệu này áp **cùng tiền đề đó** sang một miền khác:
 | | KVU gốc | Tầng hai (KAU) |
 |---|---|---|
 | Thứ trôi | "Con game" (v1.0 ≠ v1.5) | **"Model AI"** (`jev-latest` ≠ hôm qua) |
-| Đơn vị đứng yên | **Phiên bản** | **`(model, phiên bản đã ghép)** |
+| Đơn vị đứng yên | **Phiên bản game** | **`(model, phiên bản)`** |
 | Hệ quả 1 | Curve riêng | Khoá biên bản riêng |
 | Hệ quả 2 | Escrow riêng | Không so chéo hai khoá |
 | Hệ quả 3 | Điểm riêng | Không cộng dồn kết quả khác khoá |
-| Điều kiện mở khoá | Giờ chơi thật | **Đo được, có ghi lại** |
+| Điều kiện mở khoá | 🔴 **Giờ chơi NGƯỜI THẬT** | Ghi lại được, tất định |
+
+> ### ⚠️ Hai đơn vị này KHÔNG được lẫn — đây là chỗ tôi đã viết sai
+>
+> Tôi từng để bảng trên ghi *"điều kiện mở khoá = đo được, có ghi lại"* ở cột KVU-2, ngụ ý
+> hai cột là một chiều. **Sai.** Đây là **hai đơn vị khác nhau, cho hai mục đích khác nhau:**
+>
+> | | **Phiên bản game** | **`(model, phiên bản)`** |
+> |---|---|---|
+> | Đơn vị của | **tài sản** — thứ được định giá, mở khoá, giải ngân | **phép đo** — thứ được ghi lại để kiểm toán |
+> | Ai xác nhận | 🔴 **con người chơi thật** (`play_sessions`, `verified_minutes`) | máy, tất định, có khoá |
+> | Có được thay thế nhau | ❌ **KHÔNG** | ❌ **KHÔNG** |
+>
+> Một dòng `(model, phiên bản)` **không bao giờ** là bằng chứng chất lượng của một phiên bản
+> game. Nó chỉ nói *"phép đo này do model nào thực hiện"*. Xem §1.4.
+
+
 
 **Đây không phải nguyên lý thứ hai.** Nó là **cùng một phát biểu**, dùng cho một loại "thứ đang
 thay đổi" khác. Nếu PO thấy đây là hai nguyên lý riêng thì nên gộp lại; tôi đề nghị coi nó là
@@ -48,7 +64,11 @@ thay đổi" khác. Nếu PO thấy đây là hai nguyên lý riêng thì nên g
 
 ### 1.1. Một câu
 
-> Đơn vị kiểm toán của một lần đo bằng AI là **`(model, phiên bản)`**, không phải "model".
+> Đơn vị kiểm toán của **một lần đo bằng AI** là **`(model, phiên bản)`**, không phải "model".
+
+Nói cách khác: thứ được khoá là **phép đo**, không phải **thứ được đo**. Chất lượng của một
+phiên bản game vẫn do **người chơi thật** xác nhận — xem §1.4, đây là ranh giới quan trọng nhất
+của tài liệu này.
 
 ### 1.2. Ba hệ quả
 
@@ -72,6 +92,51 @@ Sao lại đúng phần này của KVU gốc, vì nó là phần dễ bị lạm
 - **Không** nói nên ghim phiên bản **cứng** vào repo. Ghim cứng nghĩa là khi nhà cung cấp ngừng
   phục vụ phiên bản đó, **mọi lần đo tương lai đều hỏng**. Đây là đánh đổi, không phải luật.
 - **Không** nói đây là chuyện của AI Agent. Repo không chạy agent (ADR-0026 §4).
+- 🔴 **Không** nói AI đo được chất lượng game. Chất lượng game đo bằng **giờ chơi người thật**
+  (§1.4). Đây là chỗ bản nháp đầu của tài liệu này đã viết sai, và nó là loại sai nguy hiểm:
+  nó biến một công cụ đọc tài liệu thành một quan toà về chất lượng sản phẩm.
+
+### 1.4. 🔴 Chất lượng game do NGƯỜI test, không do AI — repo đã có sẵn điều này
+
+Đây là chỗ tôi phải nói thẳng, vì bản nháp đầu của tài liệu này viết sai: nó để cột
+`(model, phiên bản)` ngồi cạnh cột "điều kiện mở khoá" như thể hai thứ cùng loại.
+
+**Câu đúng:** điều kiện mở khoá một phiên bản là **giờ chơi của người thật**, không phải một lần
+đo bằng AI. Và repo này **đã** có mô hình dữ liệu cho đúng điều đó — từ trước tài liệu này:
+
+| Cơ chế | Ở đâu | Nói gì |
+|---|---|---|
+| `play_sessions(id, game_id, version_id, started_at, ended_at, active_ms, minutes)` | `docs/04-data/schema.sql` · `portal/lib/store.mjs` | Số đo của **một lượt chơi thật** |
+| `users.verified_minutes` | `docs/04-data/schema.sql` | Số phút đã xác thực của một người |
+| `addPlayMs({ deltaMs })` | `portal/lib/store.mjs` | 🔴 Máy chủ **chỉ nhận delta**, không nhận tổng |
+
+Ba luật ghi ngay trong `store.mjs` là **chính xác điều tầng hai này cần**, và chúng **không** nói
+gì về AI:
+
+1. `addPlayMs` **luôn đọc lại từ DB** trước khi cộng. Client gửi *delta* (ms của 5 giây vừa
+   qua). Nếu nhận *tổng*, một tab mở 10 tiếng tự khai 10 tiếng và **không có gì kiểm được**.
+2. Trần phút/ngày áp **ở máy chủ**. Client có trần riêng chỉ để hiển thị.
+3. Không có `member_id` ⇒ dùng `anon_id` và **KHÔNG** cộng vào bảng ngày — phút của khách
+   **không được tính là đã xác thực**, vì *"không có gì ràng buộc UUID đó với một con người"*.
+
+Luật số 3 là câu trả lời đầy đủ nhất cho câu hỏi *"tại sao không phải AI"*: hệ thống đã tự nói
+rằng một con số **chỉ có giá trị khi ràng buộc được với một con người**. Một model AI không phải
+một con người, và một lần gọi API không phải một lượt chơi.
+
+**Vậy `(model, phiên bản)` để làm gì?** Nó không thay thế giờ chơi. Nó trả lời một câu **khác**:
+*khi ta dùng AI để đọc tài liệu gate, phép đo đó do model nào thực hiện?* Hai câu hỏi, hai đơn vị,
+không thay thế nhau.
+
+| | Chất lượng một phiên bản game | Một lần đọc gate bằng AI |
+|---|---|---|
+| Câu hỏi | "Người chơi có chơi thật không?" | "Lần đọc này do model nào?" |
+| Nguồn | `play_sessions` từ trình duyệt người thật | phản hồi API |
+| Sai thì ai chịu | studio mất tiền oan / nhà đầu tư mất vốn | người ký gate đọc một gợi ý sai |
+| Có được suy ra cái kia | ❌ **KHÔNG, cả hai chiều** | ❌ |
+
+**Và một điều tôi phải nói rõ hơn:** ngay cả chuyện *AI đọc gate*, kết quả của nó **không** phải
+bằng chứng. `gateHint()` trả `mayQuyet: false` ở mọi nhánh (ADR-0029 §2.2, ADR-0035 §2). Người
+vẫn phải đọc và ký. AI ở đây là **một công cụ đọc**, không phải **một người test**.
 
 ---
 
@@ -171,10 +236,42 @@ Nó là thứ một bài pitch nên có. Repo này đã có luật cho đúng ch
 
 ---
 
-## 6. Cơ chế quan sát — đề xuất hẹp, kiểm được
+## 6. SDK và cơ chế quan sát
 
-Vế *"quan sát cách quản lý version của AI SDK"* thì làm được — **như một biên bản, không như một
-dự báo**.
+### 6.1. Về "AI SDK" — cần tách hai chuyện hay bị gộp
+
+Câu hỏi có vế *"quan sát cách quản lý version của AI SDK"*. Tôi đã đọc sai vế này ở bản đầu: tôi
+viết về SDK **của bên thứ ba** (thư viện agent, `typesafe/jev-…`) và bỏ qua **SDK của chính repo
+này**. Sửa lại:
+
+| | SDK **của bên thứ ba** (AI SDK trong danh mục) | SDK **của repo này** (`play-sdk.mjs`) |
+|---|---|---|
+| Có version không | Có — và **trôi** (`jev-latest`) | ✅ **CÓ: `PLAY_SDK_VERSION = '0.1.0'`** |
+| Ta kiểm soát được | ❌ không | ✅ có, trong repo |
+| Có được đo bằng `play_sessions` | ❌ không liên quan | ⚠️ **chưa nối** — xem §6.2 |
+| Việc cần làm | chỉ **quan sát** (biên bản) | **quản lý** (version + tương thích) |
+
+Nói gọn: **"quản lý version" chỉ áp được cho SDK mình viết.** Với SDK bên thứ ba, thứ duy nhất
+làm được là **ghi lại** đã dùng phiên bản nào — đó là §6.2.
+
+### 6.2. 🔴 Một lỗ hổng thật: `PLAY_SDK_VERSION` tồn tại nhưng **không được test**
+
+Đây là thứ tôi tìm thấy khi đang sửa tài liệu này, không phải điều tôi suy ra:
+
+- `portal/lib/play-sdk.mjs:38` khai `export const PLAY_SDK_VERSION = '0.1.0'`
+- `describeSdk()` trả `version: PLAY_SDK_VERSION`
+- `portal/server.mjs:534` trả `sdkVersion` trong route
+- **`portal/test/play-sdk.test.mjs`: 0 lần nhắc tới `version`**
+
+Nghĩa là: nếu ai đó sửa `describeSdk()` và **quên** trả `version`, **không test nào đỏ**. Con số
+phiên bản — thứ duy nhất cho phép biết một game đang chạy SDK nào — không được bảo vệ.
+
+Và nó nối thẳng vào tầng hai: nếu `sdkVersion` không đáng tin thì **không có khoá nào** để nói
+*"game này đã chơi với SDK 0.1.0"*. Câu hỏi "phiên bản game có chất lượng không" (§1.4) và câu
+hỏi "bản ghi giờ chơi đó thuộc SDK nào" (§6.2) là **hai** khoá, và hiện tại **cả hai** đều chưa
+được bảo vệ đầy đủ. Cái thứ nhất cần dữ liệu thật; cái thứ hai chỉ cần **một test**.
+
+### 6.3. Cơ chế quan sát — đề xuất hẹp, kiểm được
 
 | Làm | Không làm |
 |---|---|
@@ -186,6 +283,10 @@ dự báo**.
 **Trạng thái mã:** phần ghi `model`/`provider` **đã có** (`gate_decide.mjs` dòng 186–190). Phần
 **chưa có**: ghi ra đĩa, và phát hiện khoá đổi. Đó là việc nhỏ, và nó **không cần** ký ADR này
 để bắt đầu — nhưng nó cần ADR này để có lý do.
+
+Riêng lỗ hổng §6.2 thì **đã sửa** trong cùng lần này: thêm test
+*"describeSdk() PHẢI trả version"* vào `portal/test/play-sdk.test.mjs`. Đã phá thử bằng cách xoá
+`version:` khỏi `describeSdk()` ⇒ **1 test đỏ**; khôi phục xác minh `md5sum` hai đầu.
 
 ---
 

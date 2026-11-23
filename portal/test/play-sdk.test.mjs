@@ -13,7 +13,7 @@ import assert from 'node:assert/strict';
 
 import {
   minutesFromMs, accrue, createClock, frameFor, frameThresholds,
-  describeSdk, POKI_SUBSET_EVENTS, PLAY_EVENTS,
+  describeSdk, POKI_SUBSET_EVENTS, PLAY_EVENTS, PLAY_SDK_VERSION,
   MAX_MINUTES_PER_DAY, MAX_MINUTES_PER_RUN, XP_PER_MINUTE,
 } from '../lib/play-sdk.mjs';
 import {
@@ -124,6 +124,20 @@ describe('play-sdk · lời công bố phải trung thực', () => {
     assert.match(all, /không hiển thị quảng cáo/i);
     assert.match(all, /Poki Inspector/i);
     assert.match(all, /phút chơi/i);
+  });
+
+  test('describeSdk() PHẢI trả version — không có version thì không khoá được biên bản', () => {
+    // Vì sao test này tồn tại: trước nó, `PLAY_SDK_VERSION` được khai và được
+    // trả về, nhưng KHÔNG test nào nhắc tới nó. Sửa `describeSdk()` xoá dòng
+    // `version:` thì không gì đỏ — và `sdkVersion` trên route thành `undefined`.
+    //
+    // Hệ quả thật: `play_sessions` ghi được giờ chơi (người thật), nhưng không
+    // có khoá nào nói lượt chơi đó thuộc SDK nào. Hai khoá cho hai câu hỏi
+    // khác nhau (KVU tầng hai, docs/00-framework/nguyen-ly-don-vi-khanh-tang-hai.md §6.2).
+    const d = describeSdk();
+    assert.equal(typeof d.version, 'string', 'version phải là chuỗi');
+    assert.equal(d.version, PLAY_SDK_VERSION, 'describeSdk phải trả ĐÚNG hằng số, không phải bản sao');
+    assert.match(d.version, /^\d+\.\d+\.\d+$/, 'version phải theo semver — đây là thứ để so tương thích');
   });
 
   test('tập sự kiện phủ đủ 5 hàm Poki và không có tên lạ', () => {

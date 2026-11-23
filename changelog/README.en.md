@@ -208,6 +208,29 @@ reliability for enterprise, i.e. the opposite of putting one on the critical pat
 
 Decision: [`ADR-0036`](../docs/08-adr/ADR-0036-hai-nguon-e2b-agent-va-contract.md).
 
+### 2026-11-18 · `correction` · `kvu-2` — Game quality is tested by HUMANS; a fix to KVU-2 itself
+
+| | |
+|---|---|
+| **Type** | `correction` |
+| **Evidence** | `docs/00-framework/nguyen-ly-don-vi-khanh-tang-hai.md` §0, §1.4, §6.2 · `portal/test/play-sdk.test.mjs` |
+| **Impact** | **No** economic change, nothing on-chain. Fixes a **misreading this document itself created** |
+
+The first draft of KVU-2 placed `(model, version)` next to "unlock condition" as if it could
+replace **real player hours**. **Wrong.** They are two different units: one is an **asset**
+(unlocked by real players), the other a **measurement** (recorded by a machine). The repo already
+had the right model for the first, long before this document — `play_sessions`,
+`users.verified_minutes`, and the rule in `store.mjs`: if *"nothing binds that UUID to a human"*,
+those minutes **do not count as verified**.
+
+**A real hole found while fixing it:** `PLAY_SDK_VERSION` is declared and returned, but **no test
+mentions it**. Deleting `version:` from `describeSdk()` leaves nothing red, and `sdkVersion` on
+the route becomes `undefined`. Test added; mutation run ⇒ correctly red.
+
+**"AI SDK" split into two:** a **third-party** SDK can only be *observed* (record which version
+served a call); only **this repo's** SDK (`play-sdk.mjs`) can be *managed*. The first draft
+collapsed the two.
+
 ### 2026-11-18 · `spec` · `adr-0037` + `kvu-2` — A list with no LICENSE, and the attestation unit
 
 | | |

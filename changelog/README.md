@@ -204,6 +204,27 @@ vào doanh nghiệp, tức là ngược lại với việc đặt nó lên đư�
 
 Quyết định: [`ADR-0036`](../docs/08-adr/ADR-0036-hai-nguon-e2b-agent-va-contract.md).
 
+### 2026-11-18 · `correction` · `kvu-2` — Chất lượng game do NGƯỜI test; sửa lỗi trong chính KVU-2
+
+| | |
+|---|---|
+| **Loại** | `correction` |
+| **Bằng chứng** | `docs/00-framework/nguyen-ly-don-vi-khanh-tang-hai.md` §0, §1.4, §6.2 · `portal/test/play-sdk.test.mjs` |
+| **Ảnh hưởng** | **Không** thay đổi kinh tế, không đụng on-chain. Sửa một **cách hiểu sai** do chính tài liệu này gây ra |
+
+Bản đầu của KVU-2 đặt `(model, phiên bản)` cạnh "điều kiện mở khoá" như thể nó thay được **giờ
+chơi người thật**. **Sai.** Đó là hai đơn vị khác nhau: một cái là **tài sản** (mở khoá bằng người
+chơi thật), một cái là **phép đo** (ghi lại bằng máy). Repo đã có đúng mô hình cho cái thứ nhất từ
+trước — `play_sessions`, `users.verified_minutes`, và luật trong `store.mjs`: *"không có gì ràng
+buộc UUID đó với một con người"* thì phút đó **không được tính là đã xác thực**.
+
+**Lỗ hổng thật tìm được khi sửa:** `PLAY_SDK_VERSION` được khai và trả về, nhưng **không test nào
+nhắc tới**. Xoá `version:` khỏi `describeSdk()` ⇒ không gì đỏ, và `sdkVersion` trên route thành
+`undefined`. Đã thêm test; phá thử ⇒ đỏ đúng.
+
+**"AI SDK" thì tách làm hai:** SDK **bên thứ ba** chỉ *quan sát* được (ghi lại phiên bản đã phục
+vụ); SDK **của repo** (`play-sdk.mjs`) mới *quản lý* được version. Bản đầu gộp hai chuyện làm một.
+
 ### 2026-11-18 · `spec` · `adr-0037` + `kvu-2` — Danh sách không có LICENSE, và đơn vị biên bản
 
 | | |
