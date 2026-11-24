@@ -126,6 +126,12 @@ Chi tiết: [`ADR-0035`](../08-adr/ADR-0035-openrouter-cho-decisions-api.md).
 > board Kanban + drawer + `issues`/`issue_events`/`branches` lưu trong Postgres, và **514 test**.
 > Supabase đã bị loại ở `ADR-0015` dòng 142 và 4 tệp khác: hai hệ auth ⇒ hai nguồn `user_id`.
 
+> **Học từ `Awesome-FDE-Roadmap` (MIT):** [`ADR-0043`](../08-adr/ADR-0043-hoc-tu-fde-roadmap.md).
+> Repo **không có** eval nào cho hệ thống AI: `test-strategy.md` §5 có **9 chỉ số**, **0** chỉ số
+> về AI; `ADR-0038` §6 tự ghi *"phân loại thể loại — CHƯA ĐO"*. Áp được: **golden set `genre_id`**
+> + ma trận nhầm lẫn. **Bị cấm:** Pairwise / Model-as-a-Judge để đo chất lượng game (`ADR-0038` §5.2
+> — nó đo model, không đo game). **Không áp:** stack GCP, `web/` Vite.
+
 > `p` không đọc được ⇒ dải `khong_ro`, **không** phải `dat`. Không có số không có nghĩa là đạt.
 
 ### Chữ ký **không** phải số phiếu

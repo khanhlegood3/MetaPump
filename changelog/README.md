@@ -251,6 +251,44 @@ bằng chứng xu hướng — và "hot trend" không phải thứ một giao th
 Quyết định: [`ADR-0037`](../docs/08-adr/ADR-0037-awesome-ai-sdks-khong-co-license.md) ·
 [`KVU-2`](../docs/00-framework/nguyen-ly-don-vi-khanh-tang-hai.md).
 
+### 2026-11-18 · `spec` · `adr-0043` — Học từ `Awesome-FDE-Roadmap`: bốn thứ áp được, ba thứ không
+
+| | |
+|---|---|
+| **Loại** | `spec` |
+| **Bằng chứng** | `docs/08-adr/ADR-0043-hoc-tu-fde-roadmap.md` |
+| **Ảnh hưởng** | **Không** thay đổi mã, không thêm phụ thuộc. Thêm một ADR và một mục ở `docs/gates/README.md` |
+
+**Repo này là MIT — khác bốn repo vừa xét.** Bốn repo liên tiếp trước có `license: null` hoặc
+GPL-3.0 (`non4me/marble-race`, `non4me/marbles2d`, `livecade/marble-race-*`, `v0-task-manager`), nên
+không dùng được. Repo này **đọc và học được**. Nhưng nó là **giáo trình**: 22 tệp, phần lớn là
+`README.md` 55 KB. Học, không chép.
+
+**Chỗ trống thật, và nó độc lập với repo:** `test-strategy.md` §5 **Đo chất lượng** có **9 chỉ số**
+(line coverage, mutation, flaky, fuzz…) và **0 chỉ số nào về AI**. `ADR-0038` §6 tự ghi
+*"phân loại thể loại — ❌ **CHƯA ĐO.** Không có nhãn người để đối chiếu."* ⇒ Repo đang chạy một bộ
+phân loại AI và **không có phép đo nào** cho nó.
+
+**Áp được:** golden set **≥ 200 game có nhãn người** cho `genre_id` + **ma trận nhầm lẫn theo từng
+nhóm** (không dùng "một điểm"), ngưỡng chặn precision 0,8 ⇒ dưới ngưỡng thì **tắt** tính năng và
+quay về `source: assumed`. Đây là đo **bộ phân loại bằng nhãn người**, **không** phải đo chất lượng
+game bằng AI.
+
+**Bị cấm — và đây là chỗ dễ áp sai nhất:** repo FDE đề xuất **Pairwise / Model-as-a-Judge**, nghe rất
+hợp với **Blind Version Duel** đã có. Nhưng `ADR-0038` §5.2 cấm: *"chất lượng một phiên bản đo bằng
+giờ chơi người thật… **Không** nhét một phép đo AI vào chuỗi đó."* Lý do gốc ở `KVU-2` §1.4: đơn vị
+kiểm toán của phép đo AI là `(model, phiên bản)` — nó đo **model**, không đo **game**.
+
+**Không áp:** stack GCP (BigQuery/GKE/VPC SC/ADK/Vertex/LlamaParse — Game9K là Postgres + ClickHouse +
+Solana + Valkey), và `web/` (Vite + React) — portal là `node:http` thuần.
+
+**Đối chiếu ngược, và nó không dễ chịu:** repo FDE có mục **🚩 Red Flags**, mục #1 là *"Data will be
+ready in 2 weeks (It never is)"*. Game9K **có dấu hiệu này**: `θ_D7,C` cho `idle-incremental` và
+`multiplayer-arena` là `source: assumed`, và `percentile_C` cần **≥ 200 game/genre** mà hôm nay là
+**0** — và ba tham số đó nằm trong đường đi của cổng `M2`.
+
+Quyết định: [`ADR-0043`](../docs/08-adr/ADR-0043-hoc-tu-fde-roadmap.md).
+
 ### 2026-11-18 · `spec` · `adr-0042` — Không áp `v0-task-manager`, không dùng Supabase
 
 | | |

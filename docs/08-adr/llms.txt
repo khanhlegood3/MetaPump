@@ -87,5 +87,7 @@
   Trạng thái: Proposed — một phần đã cài (§6), một phần bị từ chối có lý do (§4, §5)
 - [ADR-0042 — Áp `v0-task-manager` vào quản lý dự án, và Supabase: **không** áp, **không** dùng](https://github.com/lexuankhanh1612/MetaPump/blob/main/docs/08-adr/ADR-0042-v0-task-manager-va-supabase.md)
   Trạng thái: Proposed — chờ PO ký
+- [ADR-0043 — Học từ `Awesome-FDE-Roadmap`: bốn thứ áp được, ba thứ không](https://github.com/lexuankhanh1612/MetaPump/blob/main/docs/08-adr/ADR-0043-hoc-tu-fde-roadmap.md)
+  Trạng thái: Proposed — chờ PO ký
 - [Architecture Decision Records](https://github.com/lexuankhanh1612/MetaPump/blob/main/docs/08-adr/README.md)
   1. Copy template ở cuối file bất kỳ.

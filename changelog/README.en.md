@@ -258,6 +258,45 @@ evidence of a trend — and "trend" is not what a protocol should optimise for. 
 Decision: [`ADR-0037`](../docs/08-adr/ADR-0037-awesome-ai-sdks-khong-co-license.md) ·
 [`KVU-2`](../docs/00-framework/nguyen-ly-don-vi-khanh-tang-hai.md).
 
+### 2026-11-18 · `spec` · `adr-0043` — Learning from `Awesome-FDE-Roadmap`: four adoptable, three not
+
+| | |
+|---|---|
+| **Type** | `spec` |
+| **Evidence** | `docs/08-adr/ADR-0043-hoc-tu-fde-roadmap.md` |
+| **Impact** | **No** code change, no new dependency. One ADR plus one entry in `docs/gates/README.md` |
+
+**The first MIT repo in this series.** After four consecutive `license: null` or GPL-3.0 hits
+(`non4me/marble-race`, `non4me/marbles2d`, `livecade/marble-race-*`, `v0-task-manager`), this one is
+readable and learnable. But it is a **curriculum**: 22 files, mostly a 55 KB `README.md`. Learn, do
+not copy.
+
+**A real gap, independent of that repo:** `test-strategy.md` §5 *Measuring quality* lists **9
+metrics** (line coverage, mutation, flaky, fuzz…) and **0** about AI. `ADR-0038` §6 states it itself:
+*"genre classification — ❌ **NOT MEASURED.** No human labels to compare against."* ⇒ The repo runs
+an AI classifier in the request path and has **no measurement** for it.
+
+**Adoptable:** a golden set of **≥ 200 human-labelled games** for `genre_id` plus a **per-class
+confusion matrix** (not a single score), with a precision gate of 0.8 ⇒ below it, **disable** the
+feature and fall back to `source: assumed`. This measures **the classifier against human labels**,
+**not** game quality by AI.
+
+**Forbidden — and this is the easiest place to get it wrong:** the FDE repo recommends
+**Pairwise / Model-as-a-Judge**, which sounds like a natural fit for the existing **Blind Version
+Duel**. But `ADR-0038` §5.2 forbids it: *"version quality is measured by real human play-hours… **Do
+not** put an AI measurement into that chain."* The root reason is `KVU-2` §1.4: the audit unit of an
+AI measurement is `(model, version)` — it measures the **model**, not the **game**.
+
+**Not adopted:** the GCP stack (BigQuery/GKE/VPC SC/ADK/Vertex/LlamaParse — Game9K is Postgres +
+ClickHouse + Solana + Valkey), and `web/` (Vite + React) — the portal is plain `node:http`.
+
+**Checking backwards, and it is uncomfortable:** the FDE repo's **🚩 Red Flags** #1 is *"Data will be
+ready in 2 weeks (It never is)"*. Game9K **shows that signal**: `θ_D7,C` for `idle-incremental` and
+`multiplayer-arena` is `source: assumed`, and `percentile_C` needs **≥ 200 games/genre** while today
+it is **0** — and those three parameters sit on the path of gate `M2`.
+
+Decision: [`ADR-0043`](../docs/08-adr/ADR-0043-hoc-tu-fde-roadmap.md).
+
 ### 2026-11-18 · `spec` · `adr-0042` — Do not adopt `v0-task-manager`, do not use Supabase
 
 | | |

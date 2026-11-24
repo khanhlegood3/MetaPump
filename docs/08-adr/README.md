@@ -40,6 +40,7 @@
 | [0040](ADR-0040-ban-truoc-theo-bac-va-tang-seniority.md) | **Bán trước theo bậc giá giảm dần** (đúng cơ chế, hở cách hoàn chênh lệch) + **tầng seniority** (chưa tồn tại — "4 Tranches" hiện là tranche escrow, không phải tranche quyền kinh tế); **hạ bốn mệnh đề "an toàn hơn trái phiếu quốc gia"** xuống `NO_COUNTEREXAMPLE`/`NEEDS_DATA` | Proposed — chờ PO ký | Kinh tế, pháp lý |
 | [0041](ADR-0041-marble-race-va-ba-gioi-han-cua-no.md) | **Đua bi N người cho live** — đã cài lõi `marble.mjs` (2..256 viên, tất định, 25 test + 2 reverse-test); chướng ngại **chỉ làm chậm** (giữ INV-04); **từ chối** PK realtime (mất tất định ⇒ G1) | Proposed — phần lớn đã cài | Starter Kit, pháp lý |
 | [0042](ADR-0042-v0-task-manager-va-supabase.md) | **Không áp** `v0-task-manager` (license `null` ở cả fork và gốc · **0 dữ liệu** — task là hằng số trong `useState` · **0 test**) và **không dùng Supabase** (đã loại ở ADR-0015 + 4 tệp). `portal/` **đã có** board Kanban + drawer + `issues`/`issue_events`/`branches` trong Postgres | Proposed — chờ PO ký | Kiến trúc, license |
+| [0043](ADR-0043-hoc-tu-fde-roadmap.md) | **Học từ `Awesome-FDE-Roadmap`** (MIT — lần đầu dùng được): áp **eval nội bộ cho bộ phân loại** (chỗ trống thật — `test-strategy` §5 có 9 chỉ số, **0** về AI), **MVA 1 sprint**, **ai có thể chặn cổng**, **ADR này KHÔNG bao gồm**. Từ chối **Pairwise/AI-judge** (`ADR-0038` §5.2 cấm) và **stack GCP** | Proposed — chờ PO ký | Quy trình, eval |
 
 ## Cách thêm ADR
 
