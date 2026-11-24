@@ -86,6 +86,33 @@ only see the corrected version, that is deliberate misstatement.
 
 ## 5. Log
 
+### 2026-11-24 · `gate` · `adr-0043` — Four mandatory ADR sections, and a "who can BLOCK" column
+
+| | |
+|---|---|
+| **Type** | `gate` |
+| **Evidence** | `docs/08-adr/_TEMPLATE.md` · `scripts/check_adr_structure.py` · `.github/workflows/docs.yml` · [ADR-0043](../docs/08-adr/ADR-0043-hoc-tu-fde-roadmap.md) §6 |
+| **Impact** | **No** economic change, no new dependency, nothing on-chain. Follow-on: a new ADR **missing its out-of-scope section now fails CI** |
+
+The acceptance-gate table (`docs/gates/README.md`) gains a fourth column, **"Who can BLOCK"**.
+Until now the table answered only *who signs it through*; it never answered *who can stop it*.
+Those are different questions: P02 (usability testing) has a signer but **no one has run it with a
+real person** — the blocker is the PO; P05 (security) is blocked by **the lawyer**, not by
+engineering (`ADR-0011`, still `Proposed`, which says in so many words *"blocking for GA"*).
+
+Four sections are now **mandatory** in every ADR from number 0027 onward, enforced by
+`scripts/check_adr_structure.py` in the `docs` workflow: `## 0. Short answer`, an
+**What this ADR does NOT cover** section, an **Honest boundaries** section, and a
+**Decider:** line. The 26 ADRs written before 2026-11-18 are exempt (they predate the template).
+ADR-0027, 0031, 0032 and 0034 were **given real content** to pass — the gate was not widened and
+no ADR numbers were added to the exemption list.
+
+Why make it a gate: `ADR-0023` §3, `ADR-0040` §5 and `ADR-0042` §6 all carry an out-of-scope
+section **voluntarily**. Precisely because it is voluntary, it can be missing — and it was
+missing in four other ADRs.
+
+---
+
 ### 2026-11-23 · `spec` · `adr-0034` — Sandbox profiles for third-party games
 
 | | |

@@ -135,3 +135,24 @@ vendor `tiktok-live-connector` hay chép mã không licence.
 | **Q-ADR32-a** | Có chấp nhận để portal phụ thuộc một origin **bên ngoài** repo này không? Nếu không, phương án thay thế là **bỏ dòng game ngoài** và chỉ giữ link văn bản. |
 | **Q-ADR32-b** | Repo `Game9K-Starter-Kit` **không có LICENSE**. Có cần thêm giấy phép cho nó trước khi quảng bá nó trong sản phẩm không? (Nhúng URL thì không vi phạm, nhưng đây là chuyện chính sách, không phải kỹ thuật.) |
 | **Q-ADR32-c** | Khi nào nối **live thật** (TikTok/YouTube)? Việc đó cần gateway chạy thường trực, không làm được trên Vercel serverless — tức là cần hạ tầng riêng. |
+
+---
+
+## Ranh giới trung thực
+
+- **Đã kiểm:** CSP `frame-src` cho đúng origin `game9k-starter-kit-black.vercel.app`; `adapter.test.mjs`
+  kiểm khớp giữa `server.mjs` và `vercel.json`.
+- **Chưa kiểm:** game ngoài có **thật sự** chạy trong iframe đó không. Sandbox không mở ra được
+  origin bên ngoài, nên đây là suy luận từ CSP, không phải quan sát.
+- **Chưa có:** cơ chế nonce cho game ngoài. `ADR-0027` §7 Q60 đóng nonce **chỉ** cho game cùng
+  origin; game khác origin **không** có handshake.
+- **Không** khẳng định "nhúng được" là "nhúng an toàn". Khác origin nghĩa là **không kiểm soát được**
+  mã bên trong.
+
+## Điều ADR này **KHÔNG** bao gồm
+
+| Không bao gồm | Vì sao | Ai quyết |
+|---|---|---|
+| Nonce/handshake cho game khác origin | iframe khác origin không chia sẻ `postMessage` tin cậy | — |
+| Ký duyệt nội dung game ngoài | Đó là `M8 Moderation`, không phải Playground | — |
+| Tự lưu trữ (mirror) game ngoài | Bản quyền của studio; xem `ADR-0016` | Q-ADR32-b |

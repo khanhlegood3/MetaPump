@@ -50,16 +50,26 @@ không phải *cả hai đều thua*. Tính 0 cho cả hai thì tổng điểm k
 
 ## Bằng chứng tự động (CI xanh ≠ gate pass)
 
-| Gate | Bằng chứng máy kiểm được | Bằng chứng máy KHÔNG kiểm được (phải do người) |
-|---|---|---|
-| P01 | 90/90 REQ có mapping · 79 BDD có ID + truy vết · 80 story phân bổ đủ sprint | MoSCoW có đúng không · Q-01/Q-06 đã đóng chưa |
-| P02 | 15/15 màn hình render · 70 button click không lỗi · 0 request ra ngoài · 0 anchor chết | Usability test 5 người · chất lượng copy |
-| P03 | `redocly lint` 0 error · 99 operationId duy nhất · DDL parse 136 stmt · DBML ↔ SQL 45 bảng · 32/32 screen có endpoint | Idempotency có đúng chỗ không · event contract có đủ |
-| P04 | (chưa có code) | Coverage · fuzz · differential test |
-| P05 | 55 anchor link hợp lệ · mọi ADR được dẫn · sim S1–S9 PASS · 1.000 kịch bản curve không arbitrage | Threat model có bỏ sót · unit economics có thật |
-| P06 | 6 gate file đủ cấu trúc · alert A01–A20 có runbook | Drill thật · staging soak · pen-test |
+| Gate | Bằng chứng máy kiểm được | Bằng chứng máy KHÔNG kiểm được (phải do người) | **Ai có thể CHẶN** |
+|---|---|---|---|
+| P01 | 90/90 REQ có mapping · 79 BDD có ID + truy vết · 80 story phân bổ đủ sprint | MoSCoW có đúng không · Q-01/Q-06 đã đóng chưa | **PO** — Q-01/Q-06 là quyết định sản phẩm, không phải kỹ thuật |
+| P02 | 15/15 màn hình render · 70 button click không lỗi · 0 request ra ngoài · 0 anchor chết | Usability test 5 người · chất lượng copy | **PO** — chưa có usability test nào chạy |
+| P03 | `redocly lint` 0 error · 99 operationId duy nhất · DDL parse 136 stmt · DBML ↔ SQL 45 bảng · 32/32 screen có endpoint | Idempotency có đúng chỗ không · event contract có đủ | **Principal Architect** (idempotency) · **luật sư** (ADR-0011) |
+| P04 | (chưa có code) | Coverage · fuzz · differential test | **Principal Architect** — không có mã thì không gate nào qua được |
+| P05 | 55 anchor link hợp lệ · mọi ADR được dẫn · sim S1–S9 PASS · 1.000 kịch bản curve không arbitrage | Threat model có bỏ sót · unit economics có thật | **Security Lead** + **luật sư** (`ADR-0011` đang chặn GA) |
+| P06 | 6 gate file đủ cấu trúc · alert A01–A20 có runbook | Drill thật · staging soak · pen-test | **Security Lead** — pen-test chưa hợp đồng |
 
 > Cột phải là lý do gate tồn tại. Nếu chỉ cần cột trái, sẽ không cần con người ký.
+>
+> **Cột "Ai có thể CHẶN" (thêm 2026-11-18, [`ADR-0043`](../08-adr/ADR-0043-hoc-tu-fde-roadmap.md) §3.2):**
+> mỗi cổng đã ghi **ai ký**; trước bản này **không** ghi **ai chặn**. Hai câu khác nhau: người ký là
+> người **cho qua**; người chặn là người **có quyền dừng**. Khi chỉ có một tên, một cổng bị treo
+> trông giống "chưa ai xem" thay vì "**một người cụ thể đang chặn**".
+>
+> Nguồn gốc ý này: repo `Awesome-FDE-Roadmap` (MIT) có **Discovery Checklist** hỏi đúng hai câu —
+> *"The Champion: ai trong nội bộ đang đấu cho dự án này?"* và *"The Blocker: bộ phận nào dễ dừng dự
+> án nhất?"*. Repo này **đã có** câu thứ nhất (mỗi signoff có `Owner (người ký)`) và **thiếu** câu
+> thứ hai.
 
 ### Trước khi ký: đọc mức độ chắc chắn, không chỉ đọc checklist
 

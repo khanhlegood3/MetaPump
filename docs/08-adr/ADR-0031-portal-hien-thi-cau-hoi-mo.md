@@ -156,3 +156,21 @@ phải chạy `node scripts/gen_portal_data.mjs` rồi commit artifact — nếu
 | **Q-ADR31-a** | §11 (11 mục, gồm 2 `BLOCKING`) có được **công khai** trên portal không, hay chỉ hiện sau khi đăng nhập? |
 | **Q-ADR31-b** | `gen_portal_data.mjs --check` có thành điều kiện merge (CI) không? |
 | **Q-ADR31-c** | Có mở đường cho Owner đóng mục **từ portal** (có ghi vào PRD, có audit) không — hay giữ nguyên "chỉ sửa PRD bằng PR"? |
+
+---
+
+## 6. Điều ADR này **KHÔNG** bao gồm
+
+| Không bao gồm | Vì sao ngoài phạm vi | Ai quyết |
+|---|---|---|
+| Đóng mục **từ portal** (ghi ngược vào PRD) | Portal là máy đọc; ghi ngược tạo hai nguồn sự thật cho §11 | Q-ADR31-c |
+| Nội dung **đầy đủ** của PRD | Portal chỉ hiển thị §11 (11 mục). §1–§10 và §12 ở lại repo | — |
+| Phân quyền xem từng mục | Hiện toàn bộ §11 hiện hoặc ẩn cùng nhau | Q-ADR31-a |
+
+## 7. Ranh giới trung thực
+
+- **Đã kiểm:** `gen_portal_data.mjs --check` khớp nguồn (13.047 B, đo 2026-11-18) — nhưng đó là
+  **so khớp byte**, không chứng minh nội dung §11 đúng.
+- **Chưa kiểm:** có người thật nào đọc tab "Câu hỏi mở" chưa. Không có phép đo lượt xem.
+- **Chưa chạy:** `--check` **chưa** là điều kiện merge (Q-ADR31-b). Hiện nó chạy tay.
+- **Không** khẳng định portal giúp PO đóng câu hỏi nhanh hơn — không có dữ liệu trước/sau.

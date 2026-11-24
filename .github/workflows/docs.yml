@@ -88,6 +88,13 @@ jobs:
 
       - name: ADR referenced from elsewhere
         run: python3 scripts/check_adr_refs.py
+
+      # Bốn mục BẮT BUỘC trong mọi ADR từ 0027 (mẫu 2026-11-18): §0 trả lời ngắn,
+      # mục "Điều ADR này KHÔNG bao gồm", mục "Ranh giới trung thực", header Người quyết.
+      # Trước cổng này, ADR-0027…0034 thiếu ít nhất một mục — và KHÔNG ai phát hiện,
+      # vì mục ngoài phạm vi là *lời khuyên*, không phải *cổng*. Nay là cổng.
+      - name: ADR follows template (4 mandatory items)
+        run: python3 scripts/check_adr_structure.py
       # Mọi định danh ĐƯỢC DẪN phải TỒN TẠI: ADR-NNNN, REQ-*, NFR-*, đường dẫn docs/,
       # mục llms.txt, và tài liệu mồ côi. check_links.py chỉ kiểm [x](y) — không bắt được
       # FR-POP-01, d̄_act, docs/17, §54 hay ADR-0026 (đã xảy ra 8 lần trong dự án).

@@ -2,9 +2,16 @@
 
 - **Trạng thái:** Proposed
 - **Ngày:** 2026-11-23
+- **Người đề xuất:** AI agent · **Người quyết:** Project Owner (Lê Xuân Khánh)
 - **Liên quan:** ADR-0032 (nhúng game ngoài), ADR-0033 (Play SDK)
 - **Nguồn tham khảo:** e2b `runtime` (ARCHITECTURE.md), `code-interpreter`,
   `open-computer-use`, `fragments` — tất cả Apache-2.0
+
+## 0. Trả lời ngắn
+
+> Thay **một thuộc tính cứng** `sandbox="allow-scripts"` bằng **hồ sơ khai báo được** cho từng game,
+> để studio xin đúng quyền mình cần thay vì tất cả nhận cùng một mức. Hồ sơ là **dữ liệu**, không
+> phải mã: mỗi game có một danh sách quyền, và `permissionsPolicy()` sinh header từ danh sách đó.
 
 ## 1. Vấn đề
 
@@ -116,3 +123,21 @@ là chỗ hay sai.
 - **Q-ADR34-c.** Có nên chặn `storage` khỏi danh sách công khai, vì nó **không có
   hiệu lực** (chỉ là tên để khai báo ý định)? Một mục khai báo mà không làm gì là
   chỗ dễ hiểu nhầm.
+
+## Ranh giới trung thực
+
+- **Đã kiểm:** `permissionsPolicy()` khoá tường minh những quyền portal **không bao giờ** cấp
+  (`NEVER_GRANTED`); trước bản này máy chủ **không gửi** header `permissions-policy` nào.
+- **Chưa kiểm:** trình duyệt **thật** có tôn trọng từng quyền trong hồ sơ không. jsdom không thực
+  thi `permissions-policy`; đây là suy luận từ đặc tả.
+- **Chưa chạy:** một game thật xin `camera` để xem nó có bị chặn đúng không.
+- **Không** khẳng định hồ sơ này "an toàn hơn" thuộc tính cứng. Nó **rõ hơn** (khai báo được),
+  và đó là khác biệt có thật; "an toàn hơn" là tuyên bố chưa đo.
+
+## Điều ADR này **KHÔNG** bao gồm
+
+| Không bao gồm | Vì sao | Ai quyết |
+|---|---|---|
+| Hồ sơ theo **phiên bản build** thay vì theo game | Hiện đổi quyền = sửa `GAME_CATALOG`, không có bước duyệt riêng | Q-ADR34-b |
+| Thực thi `storage` | Nó chỉ là **tên khai báo ý định**, không có hiệu lực | Q-ADR34-c |
+| Sandbox cách ly thật (VM/container) | Xem `ADR-0039` (Hermes/e2b) — khác tầng | — |

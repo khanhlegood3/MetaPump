@@ -244,3 +244,23 @@ Ghi lại vì đây là loại lỗi tệ nhất trong bộ test:
 - [ADR-0003](ADR-0003-non-custodial.md) — server không giữ khoá; ở đây: server không nhận tiền
 - [ADR-0011](ADR-0011-legal-posture.md) — lập trường pháp lý mà REQ-M5-009 bảo vệ
 - `docs/01-requirements/PRD-game9k.md` §M3 (SDK, telemetry) · §M5 REQ-M5-009 (cấm fiat)
+
+---
+
+## Ranh giới trung thực
+
+- **Đã kiểm:** `adapter.test.mjs` kiểm CSP `frame-src` có đúng **một** origin Xsolla
+  (`https://secure.xsolla.com`), và `PAYSTATION_ORIGIN` trong `lib/xsolla.mjs` khớp hằng số đó.
+- **Chưa kiểm:** **chưa có giao dịch Xsolla thật nào chạy.** Sandbox không có khoá sandbox của
+  Xsolla, nên toàn bộ hiểu biết về luồng thanh toán đến từ **tài liệu**, không từ một response thật.
+- **Chưa chạy:** luồng hoàn tiền / chargeback. `REQ-M5-009` cấm fiat giai đoạn 1, nên đây là
+  **sandbox để học**, chưa phải đường thu tiền.
+- **Không** mô tả tính năng này là "đã thanh toán được". Nó là **khung nhúng đúng chỗ**, chưa nối.
+
+## Điều ADR này **KHÔNG** bao gồm
+
+| Không bao gồm | Vì sao | Ai quyết |
+|---|---|---|
+| Bật thanh toán thật ở giai đoạn 1 | `REQ-M5-009` cấm thẻ/fiat (chargeback + quy định) | PO |
+| Webhook xác nhận thanh toán | Chưa có endpoint; cần chữ ký Xsolla | — |
+| Đối soát (reconciliation) | Thuộc `docs/04-data`, không phải SDK | — |

@@ -86,6 +86,31 @@ thấy được cả cái sai — nếu chỉ thấy bản đã sửa, đó là 
 
 ## 5. Nhật ký
 
+### 2026-11-24 · `gate` · `adr-0043` — Bốn mục bắt buộc trong ADR, và cột "ai có thể CHẶN"
+
+| | |
+|---|---|
+| **Loại** | `gate` |
+| **Bằng chứng** | `docs/08-adr/_TEMPLATE.md` · `scripts/check_adr_structure.py` · `.github/workflows/docs.yml` · [ADR-0043](../docs/08-adr/ADR-0043-hoc-tu-fde-roadmap.md) §6 |
+| **Ảnh hưởng** | **Không** thay đổi kinh tế, không thêm dependency, không đụng on-chain. Ăn theo: từ nay ADR mới **thiếu mục ngoài phạm vi là đỏ CI** |
+
+Bảng cổng nghiệm thu (`docs/gates/README.md`) có thêm cột thứ tư **"Ai có thể CHẶN"**. Trước
+bản này bảng chỉ trả lời *ai ký cho qua*; nó không trả lời *ai có thể dừng lại*. Hai câu hỏi
+khác nhau: P02 (kiểm thử khả dụng) có người ký mà **chưa ai chạy thử với người thật** — người
+chặn là PO; P05 (bảo mật) bị chặn bởi **luật sư**, không phải bởi kỹ thuật (`ADR-0011`, đang
+`Proposed`, ghi rõ *"blocking cho GA"*).
+
+Bốn mục nay **bắt buộc** trong mọi ADR từ số 0027, do `scripts/check_adr_structure.py` cưỡng chế
+trong workflow `docs`: `## 0. Trả lời ngắn`, mục **Điều ADR này KHÔNG bao gồm**, mục **Ranh giới
+trung thực**, và dòng **Người quyết:**. 26 ADR viết trước 2026-11-18 được miễn (chúng ra đời
+trước khi có mẫu). ADR-0027, 0031, 0032, 0034 đã được **bổ sung nội dung thật** để qua cổng —
+không nới cổng, không thêm mã vào danh sách miễn.
+
+Vì sao thành cổng: `ADR-0023` §3, `ADR-0040` §5, `ADR-0042` §6 đều **tự nguyện** có mục ngoài
+phạm vi. Chính vì tự nguyện nên nó có thể thiếu — và đã thiếu ở bốn ADR khác.
+
+---
+
 ### 2026-11-23 · `spec` · `adr-0034` — Hồ sơ sandbox cho game bên thứ ba
 
 | | |

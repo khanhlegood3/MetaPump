@@ -7,7 +7,7 @@
 
 ---
 
-## 0. Quyết định
+## 0. Trả lời ngắn — quyết định
 
 | # | Quyết định |
 |---|---|

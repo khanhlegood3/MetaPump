@@ -44,7 +44,10 @@
 
 ## Cách thêm ADR
 
-1. Copy template ở cuối file bất kỳ.
+1. Copy [`_TEMPLATE.md`](_TEMPLATE.md) — **không** copy một ADR cũ. Mẫu bắt buộc bốn mục:
+   `## 0. Trả lời ngắn`, mục **Điều ADR này KHÔNG bao gồm**, mục **Ranh giới trung thực**,
+   và dòng `**Người quyết:**`. `scripts/check_adr_structure.py` đỏ nếu thiếu một trong bốn.
+   (26 ADR viết trước 2026-11-18 được miễn — chúng ra đời trước khi có mẫu.)
 2. Số tiếp theo, không tái sử dụng số đã xoá.
 3. Trạng thái: `Proposed` → (review) → `Accepted` / `Rejected` → `Superseded by ADR-xxxx`.
 4. Không sửa ADR đã `Accepted`; tạo ADR mới và supersede.
