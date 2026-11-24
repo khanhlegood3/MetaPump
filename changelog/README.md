@@ -251,6 +251,41 @@ bằng chứng xu hướng — và "hot trend" không phải thứ một giao th
 Quyết định: [`ADR-0037`](../docs/08-adr/ADR-0037-awesome-ai-sdks-khong-co-license.md) ·
 [`KVU-2`](../docs/00-framework/nguyen-ly-don-vi-khanh-tang-hai.md).
 
+### 2026-11-18 · `spec` · `adr-0042` — Không áp `v0-task-manager`, không dùng Supabase
+
+| | |
+|---|---|
+| **Loại** | `spec` |
+| **Bằng chứng** | `docs/08-adr/ADR-0042-v0-task-manager-va-supabase.md` |
+| **Ảnh hưởng** | **Không** thay đổi mã, không thêm phụ thuộc, **không thêm dòng mã nào**. Thêm một ADR và một mục ở `docs/gates/README.md` |
+
+**Ba lý do độc lập, mỗi lý do đủ để dừng:**
+
+**① License `null` ở cả bản fork và bản gốc.** `gh api repos/lexuankhanh1612/v0-task-manager --jq
+.license` ⇒ `null`; repo gốc `dilums/v0-task-manager` cũng `null`; **0 tệp LICENSE**. Không có license
+= giữ toàn bộ quyền. Cùng ranh giới `ADR-0016` đã áp cho 5 repo khác.
+
+**② Không có tầng dữ liệu.** Grep toàn bộ tarball (89 blob): `supabase` ⇒ **0 tệp**; `fetch(` /
+`localStorage` / `axios` / `useSWR` ⇒ **0 kết quả**; `app/api/**` ⇒ **0 tệp**; dữ liệu task là
+**hằng số trong `useState`**. ⇒ Không có database để "chuyển sang Supabase" — hai nửa yêu cầu
+không nối được với nhau.
+
+**③ `portal/` đã có thứ tương đương và hơn.** Board Kanban 4 cột, drawer có `acceptance`, nhật ký
+`issue_events` append-only, tạo **nhánh + PR từ thẻ** (`/api/issues/:key/branch`), gắn **cổng chất
+lượng** (`gate` + `/handoff`), phân quyền `policy.mjs`, lưu trong Postgres, **514 test pass**. Repo
+kia: **0 test**.
+
+**Supabase đã bị loại ở 5 chỗ** (ADR-0015 dòng 142, `docs/10-opensource` dòng 39 + 273, hai nhật ký
+quyết định). Lý do kỹ thuật: hai hệ auth ⇒ hai nguồn `user_id` không ràng buộc được; Supabase **là**
+Postgres nên không thay Postgres, chỉ thêm nhà cung cấp **giữa** ứng dụng và nguồn sự thật về tiền;
+RLS thay `policy.mjs` = mất 514 test.
+
+**Đính chính trong chính ADR:** bản nháp đầu báo *"`issues` thiếu `estimate`"*. Đã đọc đủ
+`CREATE TABLE issues`: **`assignee_id` và `points` đều có**. Tôi suýt báo thiếu một thứ đang tồn tại
+— đã sửa §5 thay vì để nguyên.
+
+Quyết định: [`ADR-0042`](../docs/08-adr/ADR-0042-v0-task-manager-va-supabase.md).
+
 ### 2026-11-18 · `program` · `adr-0041` — Đua bi N người cho live, và ba thứ **không** làm được
 
 | | |

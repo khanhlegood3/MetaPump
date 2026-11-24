@@ -120,6 +120,12 @@ Chi tiết: [`ADR-0035`](../08-adr/ADR-0035-openrouter-cho-decisions-api.md).
 > xem tự kiểm; **PK realtime bị từ chối** vì input sau khi bắt đầu ⇒ mất tất định ⇒ G2→G1 theo
 > NĐ 147/2024. Bốn repo Marble Race tham khảo: **3 không có license, 1 là GPL-3.0** ⇒ không dùng được.
 
+> **Không áp `v0-task-manager`, không dùng Supabase:** [`ADR-0042`](../08-adr/ADR-0042-v0-task-manager-va-supabase.md).
+> Repo đó **license `null`** ở cả bản fork và bản gốc, **0 tệp test**, và **không có tầng dữ liệu**
+> (task là hằng số trong `useState`) ⇒ không có gì để "chuyển sang Supabase". `portal/` **đã có**
+> board Kanban + drawer + `issues`/`issue_events`/`branches` lưu trong Postgres, và **514 test**.
+> Supabase đã bị loại ở `ADR-0015` dòng 142 và 4 tệp khác: hai hệ auth ⇒ hai nguồn `user_id`.
+
 > `p` không đọc được ⇒ dải `khong_ro`, **không** phải `dat`. Không có số không có nghĩa là đạt.
 
 ### Chữ ký **không** phải số phiếu

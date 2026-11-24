@@ -258,6 +258,41 @@ evidence of a trend — and "trend" is not what a protocol should optimise for. 
 Decision: [`ADR-0037`](../docs/08-adr/ADR-0037-awesome-ai-sdks-khong-co-license.md) ·
 [`KVU-2`](../docs/00-framework/nguyen-ly-don-vi-khanh-tang-hai.md).
 
+### 2026-11-18 · `spec` · `adr-0042` — Do not adopt `v0-task-manager`, do not use Supabase
+
+| | |
+|---|---|
+| **Type** | `spec` |
+| **Evidence** | `docs/08-adr/ADR-0042-v0-task-manager-va-supabase.md` |
+| **Impact** | **No** code change, no new dependency, **no lines added**. One ADR plus one entry in `docs/gates/README.md` |
+
+**Three independent reasons, each sufficient on its own:**
+
+**① License `null` in both the fork and the upstream.** `gh api ... --jq .license` ⇒ `null`; the
+upstream `dilums/v0-task-manager` is also `null`; **0 LICENSE files**. No license means
+all-rights-reserved. The same boundary `ADR-0016` applied to five other repos.
+
+**② No data layer.** Grepping the full tarball (89 blobs): `supabase` ⇒ **0 files**; `fetch(` /
+`localStorage` / `axios` / `useSWR` ⇒ **0 hits**; `app/api/**` ⇒ **0 files**; task data is a
+**constant in `useState`**. ⇒ There is no database to "move to Supabase" — the two halves of the
+request do not connect.
+
+**③ `portal/` already has the equivalent, and more.** A four-column Kanban board, a drawer with
+`acceptance`, an append-only `issue_events` log, **branch + PR creation from a card**
+(`/api/issues/:key/branch`), quality-gate linking (`gate` + `/handoff`), `policy.mjs` authorisation,
+Postgres persistence, and **514 passing tests**. The other repo has **0 tests**.
+
+**Supabase has been rejected in five places** (ADR-0015 line 142, `docs/10-opensource` lines 39 and
+273, two decision notes). The technical reason: two auth systems ⇒ two `user_id` sources that cannot
+be constrained; Supabase **is** Postgres, so it does not replace Postgres — it inserts a vendor
+**between** the app and the source of truth about money; swapping `policy.mjs` for RLS costs 514 tests.
+
+**Correction inside this ADR:** the first draft claimed *"`issues` has no `estimate`"*. Reading the
+full `CREATE TABLE issues` shows **both `assignee_id` and `points` exist**. That was nearly reporting
+a missing thing that was already there — §5 was fixed rather than left standing.
+
+Decision: [`ADR-0042`](../docs/08-adr/ADR-0042-v0-task-manager-va-supabase.md).
+
 ### 2026-11-18 · `program` · `adr-0041` — Marble race for N viewers, and three things that cannot be done
 
 | | |
