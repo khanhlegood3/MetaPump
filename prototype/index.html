@@ -640,34 +640,55 @@
   </div>
 </section>
 
-<!-- ============ SCR-23 STUDIO PUBLISH ============ -->
+<!-- ============ STUDIO DIRECTORY ============ -->
 <section class="screen" id="s-studio" aria-labelledby="studio-title">
+  <header class="studio-hero card">
+    <div>
+      <div class="studio-kicker">DANH BẠ NHÀ PHÁT TRIỂN</div>
+      <h1 id="studio-title">Danh bạ studio</h1>
+      <p>Game9K là cổng game trung lập, không tự phát triển game hay sở hữu studio. Trang này giúp bạn tìm tên đội phát triển được ghi trong danh mục và xem các game tương ứng.</p>
+    </div>
+    <dl class="studio-totals">
+      <div><dt>Studio mẫu</dt><dd id="studio-total">0</dd></div>
+      <div><dt>Game trong danh mục mẫu</dt><dd id="studio-game-total">0</dd></div>
+    </dl>
+  </header>
+  <p class="studio-disclosure"><span class="chip warn">Dữ liệu mô phỏng</span> Tên studio và thông tin game lấy từ danh mục mẫu. Đây không phải hồ sơ nhà phát triển đã xác minh.</p>
   <div class="studio-page-head">
     <div>
-      <h1 id="studio-title">Studio</h1>
-      <p>Hồ sơ đội phát triển và quy trình chuẩn bị bản phát hành.</p>
+      <h2>Các studio trong danh mục</h2>
+      <p id="studio-results" role="status"></p>
     </div>
-    <span class="chip">Dữ liệu mô phỏng</span>
+    <label class="studio-search">
+      <span class="visually-hidden">Tìm trong danh bạ studio</span>
+      <input class="input" id="studio-search" type="search" placeholder="Tìm tên studio hoặc game…" />
+    </label>
   </div>
-
-  <section class="studio-profile card" aria-labelledby="studio-profile-title">
-    <img src="./media/neon-drift.webp" alt="" loading="lazy" width="1440" height="590" />
-    <div class="studio-profile-body">
-      <h2 id="studio-profile-title">Hồ sơ studio</h2>
-      <dl class="studio-profile-data">
-        <div><dt>Tên studio</dt><dd id="studio-name">—</dd></div>
-        <div><dt>Game đang quản lý</dt><dd id="studio-game">—</dd></div>
-        <div><dt>Phiên bản trong danh mục</dt><dd id="studio-catalog-version">—</dd></div>
-        <div><dt>Website studio</dt><dd class="muted">Chưa có trong hồ sơ mẫu</dd></div>
-      </dl>
-      <p class="studio-profile-note">Thông tin lấy từ danh mục mẫu của Game9K, không phải hồ sơ đã xác minh.</p>
-      <div class="studio-profile-actions">
-        <button class="btn btn-ghost" data-go="play">Chơi Neon Drift</button>
-        <button class="btn btn-ghost" data-go="dossier">Xem hồ sơ dự án</button>
-        <button class="btn btn-ghost" data-go="dash">Xem chỉ số mô phỏng</button>
-      </div>
+  <div class="studio-directory" id="studio-directory"></div>
+  <p id="studio-empty" class="card pad" hidden>Không tìm thấy studio hoặc game phù hợp.</p>
+  <aside class="studio-demo-callout card pad" aria-labelledby="studio-demo-title">
+    <div>
+      <h2 id="studio-demo-title">Công cụ dành cho studio</h2>
+      <p>Xem quy trình kiểm tra và gửi duyệt bản phát hành mẫu. Không gửi bản build thật.</p>
     </div>
-  </section>
+    <a class="btn btn-ghost" href="#studio-tools" data-go="studio-tools">Mở công cụ mô phỏng</a>
+  </aside>
+</section>
+
+<!-- ============ SCR-23 STUDIO PUBLISH ============ -->
+<section class="screen" id="s-studio-tools" aria-labelledby="studio-tools-title">
+  <a class="btn btn-ghost" href="#studio" data-go="studio">← Danh bạ studio</a>
+  <div class="studio-page-head">
+    <div>
+      <h1 id="studio-tools-title">Công cụ studio</h1>
+      <p>Quy trình mô phỏng cho bản phát hành tiếp theo của Neon Drift.</p>
+    </div>
+    <span class="chip warn">Dữ liệu mô phỏng</span>
+  </div>
+  <div class="studio-tools-links">
+    <a class="btn btn-ghost" href="#dossier" data-go="dossier">Xem hồ sơ dự án mẫu</a>
+    <a class="btn btn-ghost" href="#dash" data-go="dash">Xem chỉ số mô phỏng</a>
+  </div>
 
   <div class="grid studio-grid">
     <div class="card pad">
@@ -772,7 +793,7 @@
 
 <!-- ============ SCR-33/34 DOSSIER (STUDIO) ============ -->
 <section class="screen" id="s-dossier">
-  <button class="btn btn-ghost" style="margin:18px 0 14px" data-go="studio">← Studio console</button>
+  <button class="btn btn-ghost" style="margin:18px 0 14px" data-go="studio-tools">← Công cụ studio</button>
   <h1>Hồ sơ dự án</h1>
   <p style="max-width:680px">Tài liệu của studio cho từng game: white paper công nghệ, kiến trúc, pitch deck. Chia sẻ có kiểm soát — không phải upload rồi để đó.</p>
 
@@ -919,8 +940,8 @@ function toast(msg){
 }
 
 /* ---------- router ---------- */
-const SCREENS = ['home','library','game','play','rate','compare','proof','launch','escrow','season','rewards','wallet','studio','dash','trust','auth','dossier','dossierview'];
-const NAVMAP = {compare:'game', proof:'game', escrow:'launch', dash:'studio', dossierview:'dossier'};
+const SCREENS = ['home','library','game','play','rate','compare','proof','launch','escrow','season','rewards','wallet','studio','studio-tools','dash','trust','auth','dossier','dossierview'];
+const NAVMAP = {compare:'game', proof:'game', escrow:'launch', 'studio-tools':'studio', dash:'studio', dossierview:'dossier'};
 function go(name){
   if(!SCREENS.includes(name)) name = 'home';
   SCREENS.forEach(s => $('#s-'+s).classList.toggle('on', s === name));
@@ -1423,14 +1444,42 @@ $('#btnClaim').onclick = ()=>{
   }, 1400);
 };
 
-/* ---------- hồ sơ và kiểm tra Studio (prototype) ---------- */
-const studioGame = GAMES.find(g => g.id === 'neon_drift');
-if(studioGame){
-  $('#studio-name').textContent = studioGame.s;
-  $('#studio-game').textContent = studioGame.t;
-  $('#studio-catalog-version').textContent = studioGame.v;
+/* ---------- danh bạ công khai từ danh mục mẫu ---------- */
+const studioGroups = new Map();
+for (const game of GAMES) {
+  if (!studioGroups.has(game.s)) studioGroups.set(game.s, []);
+  studioGroups.get(game.s).push(game);
 }
+const studios = [...studioGroups].sort(([a], [b]) => a.localeCompare(b, 'vi'));
+const studioSearch = $('#studio-search');
+$('#studio-total').textContent = studios.length;
+$('#studio-game-total').textContent = GAMES.length;
+function renderStudios() {
+  const query = normalizeCatalogText(studioSearch.value);
+  const results = studios.filter(([name, games]) => normalizeCatalogText(name).includes(query)
+    || games.some(game => normalizeCatalogText(game.t).includes(query)));
+  $('#studio-results').textContent = `Hiển thị ${results.length} / ${studios.length} studio mẫu`;
+  $('#studio-empty').hidden = results.length > 0;
+  // Chỉ render các trường từ GAMES (danh mục tĩnh); không nội suy từ khóa tìm kiếm.
+  $('#studio-directory').innerHTML = results.map(([name, games]) => `
+    <article class="studio-card card pad">
+      <header class="studio-card-head">
+        <span class="studio-monogram" aria-hidden="true">${name.split(' ').slice(0, 2).map(part => part[0]).join('')}</span>
+        <div><h3>${name}</h3><p>${games.length} game trong danh mục</p></div>
+      </header>
+      <p class="studio-site">Website chính thức: Chưa có dữ liệu</p>
+      <ul class="studio-games" aria-label="Game của ${name} trong danh mục">
+        ${games.map(g => `<li>
+          <div class="studio-game-title"><strong>${g.t}</strong><span class="chip mono">v${g.v}</span></div>
+          ${g.playable ? `<a href="#game" data-go="game" aria-label="Xem phiên bản ${g.t}">Xem phiên bản →</a>` : '<span class="muted">Chưa có bản chơi</span>'}
+        </li>`).join('')}
+      </ul>
+    </article>`).join('');
+}
+studioSearch.addEventListener('input', renderStudios);
+renderStudios();
 
+/* ---------- kiểm tra bản phát hành (mô phỏng) ---------- */
 const CHECKS = [
   {id:'SIZE', label:'Kích thước ban đầu ≤ 8 MB', ok:true, d:'4.2 MB sau gzip · lazy load 3 level'},
   {id:'ASPECT', label:'Khung hình 16:9 co giãn', ok:true, d:'canvas 1280×720, scale mode FIT'},
