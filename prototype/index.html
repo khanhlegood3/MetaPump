@@ -149,6 +149,7 @@
       <details id="moreNav">
         <summary>Thêm <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
         <div class="nav-menu">
+          <button data-go="library">Thư viện của tôi</button>
           <button data-go="game">Game</button>
           <button data-go="play">Chơi Neon Drift</button>
           <button data-go="rate">Đánh giá</button>
@@ -204,6 +205,7 @@
       <div>
         <h2 id="catalog-title">Khám phá phiên bản</h2>
         <p>Danh mục và điểm đánh giá trong bản mô phỏng.</p>
+        <button class="catalog-library-link" data-go="library">Mở thư viện của tôi</button>
       </div>
       <div class="catalog-tools" id="catalogTools" hidden>
         <label class="search">
@@ -238,6 +240,26 @@
     <button class="btn btn-ghost" data-go="season">Xem nhiệm vụ</button>
   </section>
   <footer class="home-footer"><span>Game9K Launchpad — Prototype P02</span><a href="/portal">Cổng dự án</a></footer>
+</section>
+
+<!-- ============ PLAYER LIBRARY ============ -->
+<section class="screen" id="s-library" aria-labelledby="library-title">
+  <div class="library-head">
+    <div>
+      <h1 id="library-title">Thư viện của tôi</h1>
+      <p>Lưu những phiên bản bạn muốn chơi và theo dõi tiến độ theo cách của bạn.</p>
+    </div>
+    <button class="btn btn-primary" data-go="home">Khám phá phiên bản</button>
+  </div>
+  <div class="library-toolbar" id="library-filters" role="group" aria-label="Lọc phiên bản theo trạng thái chơi"></div>
+  <p class="library-note" id="library-storage-note">Lưu riêng trong trình duyệt này. Trạng thái do bạn đặt, không phải số liệu chơi đã xác thực.</p>
+  <p id="library-status" class="visually-hidden" role="status"></p>
+  <div class="catalog-grid" id="library-list"></div>
+  <div class="catalog-empty library-empty" id="library-empty" hidden>
+    <h2 id="library-empty-title"></h2>
+    <p id="library-empty-note"></p>
+    <button class="btn btn-ghost" data-go="home">Đến danh mục</button>
+  </div>
 </section>
 
 <!-- ============ SCR-03 GAME PAGE ============ -->
@@ -897,7 +919,7 @@ function toast(msg){
 }
 
 /* ---------- router ---------- */
-const SCREENS = ['home','game','play','rate','compare','proof','launch','escrow','season','rewards','wallet','studio','dash','trust','auth','dossier','dossierview'];
+const SCREENS = ['home','library','game','play','rate','compare','proof','launch','escrow','season','rewards','wallet','studio','dash','trust','auth','dossier','dossierview'];
 const NAVMAP = {compare:'game', proof:'game', escrow:'launch', dash:'studio', dossierview:'dossier'};
 function go(name){
   if(!SCREENS.includes(name)) name = 'home';
@@ -984,25 +1006,44 @@ $$('#guidePanel [data-flow]').forEach(b => b.onclick = () => {
 /* ---------- data ---------- */
 const GAMES = [
   {id:'neon_drift', t:'Neon Drift', s:'Linh Games', v:'1.5.0', score:4.06, n:1203, vph:'42.1k', image:'neon-drift', playable:true},
-  {t:'Bubble Tactics', s:'Minh Studio', v:'2.1.0', score:4.32, n:2841, vph:'61.8k', image:'bubble-tactics'},
-  {t:'Paper Kingdom', s:'An Games', v:'0.9.4', score:3.74, n:412, vph:'8.2k', image:'paper-kingdom'},
-  {t:'Rush Hour 9', s:'Vy Interactive', v:'3.0.1', score:4.51, n:5902, vph:'88.4k', art:'rush', mark:'RH'},
-  {t:'Tile Zen', s:'Linh Games', v:'1.2.3', score:4.18, n:1760, vph:'27.5k', art:'tile', mark:'TZ'},
-  {t:'Mecha Brawl', s:'Nova Lab', v:'0.4.0', score:3.12, n:96, vph:'1.9k', art:'mecha', mark:'MB'},
+  {id:'bubble_tactics', t:'Bubble Tactics', s:'Minh Studio', v:'2.1.0', score:4.32, n:2841, vph:'61.8k', image:'bubble-tactics'},
+  {id:'paper_kingdom', t:'Paper Kingdom', s:'An Games', v:'0.9.4', score:3.74, n:412, vph:'8.2k', image:'paper-kingdom'},
+  {id:'rush_hour_9', t:'Rush Hour 9', s:'Vy Interactive', v:'3.0.1', score:4.51, n:5902, vph:'88.4k', art:'rush', mark:'RH'},
+  {id:'tile_zen', t:'Tile Zen', s:'Linh Games', v:'1.2.3', score:4.18, n:1760, vph:'27.5k', art:'tile', mark:'TZ'},
+  {id:'mecha_brawl', t:'Mecha Brawl', s:'Nova Lab', v:'0.4.0', score:3.12, n:96, vph:'1.9k', art:'mecha', mark:'MB'},
 ];
 const normalizeCatalogText = value => value.toLowerCase().normalize('NFD')
   .replace(/\p{M}+/gu, '').replace(/đ/g, 'd').trim();
 const catalogSearch = $('#catalogSearch');
 const catalogSort = $('#catalogSort');
-function renderCatalog(){
-  const query = normalizeCatalogText(catalogSearch.value).split(/\s+/).filter(Boolean);
-  const games = GAMES.filter(g => {
-    const searchable = normalizeCatalogText(`${g.t} ${g.s} ${g.v}`);
-    return query.every(term => searchable.includes(term));
-  });
-  if(catalogSort.value === 'score') games.sort((a,b) => b.score - a.score);
-  if(catalogSort.value === 'hours') games.sort((a,b) => parseFloat(b.vph) - parseFloat(a.vph));
-  $('#rail').innerHTML = games.map(g => `
+
+// Trạng thái cá nhân theo phiên bản, lấy cảm hứng từ goncalojbsousa/gamehub-backlog.
+// Không dùng làm bằng chứng chơi hoặc ghi vào hồ sơ tài khoản.
+const LIBRARY_KEY = 'game9k.library.v1';
+const PLAY_STATES = [
+  ['planned', 'Muốn chơi'], ['playing', 'Đang chơi'],
+  ['played', 'Đã chơi xong'], ['dropped', 'Đã bỏ dở'],
+];
+const playStateLabels = new Map(PLAY_STATES);
+const versionKey = g => `${g.id}@${g.v}`;
+const library = new Map();
+const gameByVersion = new Map(GAMES.map(g => [versionKey(g), g]));
+let libraryFilter = '';
+try {
+  const saved = JSON.parse(localStorage.getItem(LIBRARY_KEY) || '{}');
+  for (const key of gameByVersion.keys()) {
+    if (Object.hasOwn(saved ?? {}, key) && playStateLabels.has(saved[key])) library.set(key, saved[key]);
+  }
+} catch { /* Dữ liệu hỏng hoặc không truy cập được: vẫn cho dùng danh sách trống. */ }
+
+function statusOptions(current){
+  const none = current ? 'Xóa khỏi thư viện' : 'Chọn trạng thái';
+  return `<option value="">${none}</option>` + PLAY_STATES.map(([value, label]) =>
+    `<option value="${value}"${value === current ? ' selected' : ''}>${label}</option>`).join('');
+}
+
+function renderTiles(games){
+  return games.map(g => `
   <article class="tile">
     <figure class="${g.art ? `tile-art-${g.art}` : ''}">
       ${g.image
@@ -1020,8 +1061,25 @@ function renderCatalog(){
         <span>${g.vph} giờ chơi / 7 ngày</span>
         ${g.playable ? `<button class="tile-link" data-go="game" aria-label="Xem mô phỏng Neon Drift">Xem phiên bản</button>` : '<span>Chưa có bản chơi</span>'}
       </div>
+      <label class="tile-library">
+        <span>Thư viện</span>
+        <select data-library-version="${versionKey(g)}" aria-label="Trạng thái chơi ${g.t} v${g.v}">
+          ${statusOptions(library.get(versionKey(g)))}
+        </select>
+      </label>
     </div>
   </article>`).join('');
+}
+
+function renderCatalog(){
+  const query = normalizeCatalogText(catalogSearch.value).split(/\s+/).filter(Boolean);
+  const games = GAMES.filter(g => {
+    const searchable = normalizeCatalogText(`${g.t} ${g.s} ${g.v}`);
+    return query.every(term => searchable.includes(term));
+  });
+  if(catalogSort.value === 'score') games.sort((a,b) => b.score - a.score);
+  if(catalogSort.value === 'hours') games.sort((a,b) => parseFloat(b.vph) - parseFloat(a.vph));
+  $('#rail').innerHTML = renderTiles(games);
   $('#catalogEmpty').hidden = games.length > 0;
   $('#catalogStatus').textContent = `${games.length} phiên bản phù hợp.`;
 }
@@ -1029,6 +1087,67 @@ catalogSearch.addEventListener('input', renderCatalog);
 catalogSort.addEventListener('change', renderCatalog);
 $('#catalogTools').hidden = false;
 renderCatalog();
+
+const libraryFilters = $('#library-filters');
+const libraryList = $('#library-list');
+function renderLibrary(){
+  const counts = new Map(PLAY_STATES.map(([key]) => [key, 0]));
+  for(const value of library.values()) counts.set(value, counts.get(value) + 1);
+  libraryFilters.innerHTML = [['', 'Tất cả'], ...PLAY_STATES].map(([key, label]) =>
+    `<button type="button" data-library-filter="${key}" aria-pressed="${key === libraryFilter}">
+      ${label} <span>${key ? counts.get(key) : library.size}</span>
+    </button>`).join('');
+  const games = GAMES.filter(g => {
+    const status = library.get(versionKey(g));
+    return status && (!libraryFilter || status === libraryFilter);
+  });
+  libraryList.innerHTML = renderTiles(games);
+  $('#library-status').textContent = `Hiển thị ${games.length} phiên bản.`;
+  $('#library-empty').hidden = games.length > 0;
+  $('#library-empty-title').textContent = libraryFilter ? 'Chưa có phiên bản ở trạng thái này' : 'Thư viện đang trống';
+  $('#library-empty-note').textContent = libraryFilter
+    ? 'Chọn bộ lọc khác hoặc cập nhật trạng thái từ danh mục.'
+    : 'Mở danh mục và chọn trạng thái chơi trên thẻ của phiên bản bạn muốn lưu.';
+}
+libraryFilters.addEventListener('click', event => {
+  const filter = event.target.closest('button[data-library-filter]');
+  if(!filter) return;
+  libraryFilter = filter.dataset.libraryFilter;
+  renderLibrary();
+  libraryFilters.querySelector('[aria-pressed="true"]').focus();
+});
+function updateLibrary(event){
+  const select = event.target.closest('select[data-library-version]');
+  if(!select) return;
+  const key = select.dataset.libraryVersion;
+  const game = gameByVersion.get(key);
+  if(!game) return;
+  const state = select.value;
+  if(state && !playStateLabels.has(state)) return;
+  if(state) library.set(key, state);
+  else library.delete(key);
+  let sessionOnly = false;
+  try {
+    localStorage.setItem(LIBRARY_KEY, JSON.stringify(Object.fromEntries(library)));
+  } catch { sessionOnly = true; }
+  $('#library-storage-note').textContent = sessionOnly
+    ? 'Không thể lưu trong trình duyệt. Thay đổi chỉ có hiệu lực cho tới khi bạn tải lại trang.'
+    : 'Lưu riêng trong trình duyệt này. Trạng thái do bạn đặt, không phải số liệu chơi đã xác thực.';
+  for(const control of $$('#rail select[data-library-version]')) {
+    if(control.dataset.libraryVersion === key) control.innerHTML = statusOptions(state);
+  }
+  const changedInLibrary = libraryList.contains(select);
+  renderLibrary();
+  if(changedInLibrary){
+    const replacement = $$('#library-list select[data-library-version]').find(el => el.dataset.libraryVersion === key);
+    (replacement || libraryFilters.querySelector('[aria-pressed="true"]')).focus();
+  }
+  const savedLabel = state ? `Đã cập nhật: ${playStateLabels.get(state)}` : 'Đã xóa khỏi thư viện';
+  toast(`${game.t}: ${savedLabel}${sessionOnly ? ' (chỉ tạm thời)' : ''}.`);
+}
+$('#rail').addEventListener('change', updateLibrary);
+libraryList.addEventListener('change', updateLibrary);
+renderLibrary();
 
 /* ---------- Neon Drift trong trang chủ ---------- */
 // Cùng tài nguyên với /play/neon_drift. Không nạp Play SDK vào prototype.
