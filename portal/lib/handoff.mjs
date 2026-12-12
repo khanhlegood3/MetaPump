@@ -143,7 +143,7 @@ export function prTemplate(issue, { actorKind = 'human', agentName = 'AI agent' 
  * Gói lệnh `gh` để dev chạy. Không gọi mạng — chỉ sinh chuỗi.
  * Mỗi lệnh được sinh từ dữ liệu issue nên có thể kiểm bằng snapshot test.
  */
-export function ghCommands(issue, { repo = 'lexuankhanh1612/MetaPump', actorKind = 'human', agentName } = {}) {
+export function ghCommands(issue, { repo = 'khanhlegood3/MetaPump', actorKind = 'human', agentName } = {}) {
   const branch = branchName(issue, actorKind);
   const body = prTemplate(issue, { actorKind, agentName });
   const commit = commitMessage(issue, { actorKind });

@@ -86,6 +86,22 @@ thấy được cả cái sai — nếu chỉ thấy bản đã sửa, đó là 
 
 ## 5. Nhật ký
 
+### 2026-12-12 · `spec` · `tasks` — Bảng việc `/tasks`: đọc từ repo, không phải app thứ hai
+
+| | |
+|---|---|
+| **Loại** | `spec` |
+| **Bằng chứng** | `portal/public/tasks.{html,js,css}` · `scripts/extract_work_items.mjs` · `scripts/check_tasks_page.mjs` · `scripts/check_work_items_sync.py` · [ADR-0044](../docs/08-adr/ADR-0044-bang-viec-doc-tu-repo.md) |
+| **Ảnh hưởng** | **Không** đổi kinh tế, không thêm dependency, không đụng on-chain. Ăn theo: trang đọc `/tasks` và cổng CI kiểm việc hiển thị khớp tài liệu |
+
+Trang `/tasks` dựng từ `docs/08-adr`, không nhập tay. Bảng hiện có **45 ADR**, trong đó **26** còn mở; hiển thị **53** câu hỏi ADR chưa trả lời, **24** mục ngoài phạm vi và **14** việc đo chưa chạy. Các số được sinh từ tài liệu; khi tài liệu đổi, bộ sinh và cổng đồng bộ cập nhật cùng nhau.
+
+Đây là màn hình đọc, không phải Kanban ghi được: không tạo/sửa/đóng việc, không giữ trạng thái riêng, không gọi API/GitHub, không tự gán người phụ trách. Không có cột `Done`; ADR `Accepted` tự rời bảng. `ADR-0042` đã từ chối dựng app quản lý dự án thứ hai vì hai nguồn sự thật cho cùng một việc sẽ lệch nhau.
+
+Kiểm: jsdom đếm DOM thật; bộ kiểm đồng bộ sinh lại dữ liệu từ ADR; cổng tài nguyên tải CSS/JS qua server thật và xác nhận MIME.
+
+---
+
 ### 2026-11-24 · `gate` · `adr-0043` — Bốn mục bắt buộc trong ADR, và cột "ai có thể CHẶN"
 
 | | |
@@ -110,6 +126,7 @@ Vì sao thành cổng: `ADR-0023` §3, `ADR-0040` §5, `ADR-0042` §6 đều **t
 phạm vi. Chính vì tự nguyện nên nó có thể thiếu — và đã thiếu ở bốn ADR khác.
 
 ---
+
 
 ### 2026-11-23 · `spec` · `adr-0034` — Hồ sơ sandbox cho game bên thứ ba
 
@@ -178,6 +195,7 @@ không đổi, nhưng `terms_hash` đổi. Nếu đã có launch, phải có k�
 | **Ảnh hưởng** | Thêm quy trình review §3, loại `metrics` + `correction`, ràng buộc số liệu §2 |
 
 ---
+
 
 ### 2026-11-18 · `spec` · `adr-0035` — OpenRouter là đường đọc thứ hai, không phải quan toà
 

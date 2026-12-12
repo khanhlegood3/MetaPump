@@ -26,7 +26,7 @@ export function githubMode(env = process.env) {
 
 /** Repo đích. Cấu hình được để test không bao giờ chạm repo thật. */
 export function repoFromEnv(env = process.env) {
-  return env.GITHUB_REPO || 'lexuankhanh1612/MetaPump';
+  return env.GITHUB_REPO || 'khanhlegood3/MetaPump';
 }
 
 async function gh(path, { method = 'GET', body, token, fetchImpl = fetch } = {}) {

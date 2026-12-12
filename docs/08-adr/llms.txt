@@ -89,6 +89,10 @@
   Trạng thái: Proposed — chờ PO ký
 - [ADR-0043 — Học từ `Awesome-FDE-Roadmap`: bốn thứ áp được, ba thứ không](https://github.com/lexuankhanh1612/MetaPump/blob/main/docs/08-adr/ADR-0043-hoc-tu-fde-roadmap.md)
   Trạng thái: Proposed — chờ PO ký
+- [ADR-0044 — Bảng việc `/tasks`: một màn hình đọc từ repo, **không** phải app quản lý dự án thứ hai](https://github.com/lexuankhanh1612/MetaPump/blob/main/docs/08-adr/ADR-0044-bang-viec-doc-tu-repo.md)
+  Trạng thái: Proposed — chờ PO ký
+- [ADR-0045 — Ba cổng ADR: phương án bị loại, cái giá phải trả, và ngôn ngữ quy phạm](https://github.com/lexuankhanh1612/MetaPump/blob/main/docs/08-adr/ADR-0045-ba-cong-adr.md)
+  Trạng thái: Proposed — chờ PO ký
 - [Architecture Decision Records](https://github.com/lexuankhanh1612/MetaPump/blob/main/docs/08-adr/README.md)
   1. Copy _TEMPLATE.md — không copy một ADR cũ. Mẫu bắt buộc bốn mục:
 - [ADR-NNNN — [Tên quyết định, một dòng, nêu ĐIỀU ĐƯỢC QUYẾT, không nêu chủ đề]](https://github.com/lexuankhanh1612/MetaPump/blob/main/docs/08-adr/_TEMPLATE.md)

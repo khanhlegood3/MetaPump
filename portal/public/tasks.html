@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Game9K · Bảng việc</title>
+<link rel="stylesheet" href="/assets/tasks.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23b8f24a'/><text x='16' y='23' font-size='19' font-family='monospace' font-weight='bold' text-anchor='middle' fill='%230a1405'>M</text></svg>">
+</head>
+<body>
+
+<header class="tw-top">
+  <div class="tw-shell tw-row">
+    <div class="tw-brand">
+      <div class="tw-mark">M</div>
+      <div>
+        <div class="tw-brand-name">Game9K</div>
+        <div class="tw-brand-sub">Bảng việc · đọc từ repo</div>
+      </div>
+    </div>
+    <div class="tw-spacer"></div>
+    <nav class="tw-links">
+      <a href="/portal">Portal đầy đủ</a>
+      <a href="https://github.com/khanhlegood3/MetaPump/issues" target="_blank" rel="noopener">Issue trên GitHub</a>
+    </nav>
+  </div>
+</header>
+
+<main class="tw-shell">
+
+  <section class="tw-hero">
+    <div>
+      <span class="tw-eyebrow">Còn tồn · tính từ tài liệu, không nhập tay</span>
+      <h1>Việc còn mở</h1>
+      <p class="tw-lede">
+        Mỗi thẻ dưới đây là một <strong>thứ còn chưa đóng, đọc thẳng từ repo</strong>:
+        ADR chưa được ký, câu hỏi <span class="tw-mono">Q-…</span> chưa có câu trả lời,
+        mục <em>“ADR này KHÔNG bao gồm”</em>, và dòng tự khai <em>“chưa đo”</em>.
+        Không có số nào được nhập để trông đẹp hơn.
+      </p>
+    </div>
+  </section>
+
+  <section class="tw-kpis" id="tw-kpis"></section>
+
+  <section class="tw-toolbar">
+    <input id="tw-search" type="search" placeholder="Tìm theo mã ADR, tiêu đề, câu hỏi…" aria-label="Tìm việc">
+    <select id="tw-status" aria-label="Lọc theo trạng thái">
+      <option value="">Mọi trạng thái</option>
+      <option value="open">Còn mở</option>
+      <option value="accepted">Đã chốt</option>
+    </select>
+    <select id="tw-priority" aria-label="Lọc theo ưu tiên">
+      <option value="">Mọi ưu tiên</option>
+      <option value="Critical">Critical — tài liệu tự khai blocking</option>
+      <option value="High">High</option>
+      <option value="Medium">Medium</option>
+      <option value="Low">Low</option>
+    </select>
+    <select id="tw-kind" aria-label="Lọc theo loại">
+      <option value="">Mọi loại</option>
+      <option value="decision">Chờ ký quyết định</option>
+      <option value="question">Câu hỏi chưa trả lời</option>
+      <option value="scope">Ngoài phạm vi (có chủ đích)</option>
+      <option value="measure">Chưa đo được</option>
+    </select>
+    <div class="tw-spacer"></div>
+    <span class="tw-count" id="tw-count"></span>
+  </section>
+
+  <section class="tw-board" id="tw-board" aria-live="polite"></section>
+
+  <section class="tw-why">
+    <h2>Theo khuôn Jira ở phần nhìn, không theo ở phần dữ liệu</h2>
+    <div class="tw-two">
+      <div>
+        <h3>Mượn từ Jira</h3>
+        <ul>
+          <li><strong>Cột theo trạng thái, thẻ có mã · ưu tiên · người · số việc</strong> — bố cục nhà đầu tư đã quen, không phải học lại.</li>
+          <li><strong>Trang chi tiết có cột trường bên phải</strong> — nội dung ở trái, thuộc tính ở phải.</li>
+          <li><strong>Lọc theo ưu tiên, trạng thái, loại</strong> và tìm bằng chữ.</li>
+        </ul>
+      </div>
+      <div>
+        <h3>Không mượn, và đây là chủ đích</h3>
+        <ul>
+          <li><strong>Ưu tiên suy ra, không tự gán.</strong> Có mục “blocking” trong ADR ⇒ <em>Critical</em>; lý do hiện ngay dưới nhãn.</li>
+          <li><strong>Số trên thẻ là số thứ còn chưa đóng</strong>, không phải điểm ước lượng công sức — repo không có ước lượng nào để hiển thị.</li>
+          <li><strong>Người là người chịu trách nhiệm QUYẾT</strong>, đọc từ header ADR — không phải người làm.</li>
+          <li><strong>Không có lịch sử thao tác, không có bình luận, không tạo/sửa việc.</strong> ADR không lưu lịch sử sửa đổi, nên dựng lại một dòng thời gian sẽ là bịa.</li>
+        </ul>
+      </div>
+    </div>
+    <p class="tw-fine">
+      Ranh giới này ghi ở <a href="https://github.com/khanhlegood3/MetaPump/blob/main/docs/08-adr/ADR-0044-bang-viec-doc-tu-repo.md">ADR-0044</a>.
+      Khuôn thị giác mượn từ <span class="tw-mono">v0-jira-clone</span> — repo đó <b>không có license</b> nên chỉ học bố cục,
+      không chép một tệp hay một dòng CSS nào. Mã trang này viết mới trong khuôn mẫu sẵn có của repo.
+    </p>
+  </section>
+</main>
+
+<div class="tw-drawer-back" id="tw-back" hidden></div>
+<aside class="tw-drawer" id="tw-drawer" hidden aria-label="Chi tiết việc">
+  <div class="tw-drawer-head">
+    <div>
+      <span class="tw-eyebrow" id="tw-d-code"></span>
+      <h2 id="tw-d-title"></h2>
+    </div>
+    <button class="tw-x" id="tw-d-close" aria-label="Đóng">✕</button>
+  </div>
+  <div class="tw-drawer-body" id="tw-d-body"></div>
+</aside>
+
+<script type="module" src="/assets/tasks.js"></script>
+</body>
+</html>

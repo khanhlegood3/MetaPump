@@ -29,7 +29,7 @@ describe('chế độ', () => {
   });
 
   test('repo đọc từ env, có mặc định', () => {
-    assert.equal(repoFromEnv({}), 'lexuankhanh1612/MetaPump');
+    assert.equal(repoFromEnv({}), 'khanhlegood3/MetaPump');
     assert.equal(repoFromEnv({ GITHUB_REPO: 'acme/x' }), 'acme/x');
   });
 });

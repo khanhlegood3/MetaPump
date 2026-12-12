@@ -5,7 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Game9K · Portal đóng góp mở</title>
 <link rel="stylesheet" href="/assets/app.css">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23b8f24a'/><text x='16' y='23' font-size='19' font-family='monospace' font-weight='bold' text-anchor='middle' fill='%230a1405'>M</text></svg>">
+<link rel="stylesheet" href="/assets/hero.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%230d2136'/><text x='16' y='23' font-size='18' font-family='Georgia,serif' font-weight='bold' text-anchor='middle' fill='%23f0a91e'>M</text></svg>">
 </head>
 <body>
 
@@ -46,6 +47,74 @@
     </div>
   </div>
 </header>
+
+<!--
+  Dải mở đầu. Đây là thứ đầu tiên nhà đầu tư nhìn thấy, và nó phải trả lời
+  được ba câu trong một màn hình: đây là cái gì, đang ở đâu, và số liệu có đáng
+  tin không. Mọi con số dưới đây đọc từ repo — không có số nào nhập tay.
+-->
+<section class="hero">
+  <div class="shell hero-inner">
+    <div>
+      <span class="hero-eyebrow"><span class="dot"></span>Game9K · trạng thái chương trình, đọc thẳng từ repo</span>
+      <h1>Một nền tảng game, <em>được viết như một bản giao kèo.</em></h1>
+      <p class="hero-lede">
+        Mỗi quyết định thiết kế đều nằm trong một tài liệu có số, có người chịu
+        trách nhiệm và có cổng ký. Bảng việc, câu hỏi mở và tiến độ dưới đây
+        không phải báo cáo ai đó viết cho bạn — chúng được sinh ra từ chính các
+        tệp đang dùng để xây sản phẩm. Bạn đọc được cùng một sự thật mà đội
+        ngũ đang đọc.
+      </p>
+      <div class="hero-actions">
+        <a class="btn primary on-dark" href="#view-overview" id="hero-cta-status">Xem trạng thái chương trình</a>
+        <a class="btn on-dark" href="/tasks">Bảng việc còn tồn &rarr;</a>
+        <a class="btn on-dark" href="#view-dossier" id="hero-cta-dossier">Tài liệu cho nhà đầu tư</a>
+      </div>
+    </div>
+
+    <div class="hero-facts">
+      <div class="hero-fact">
+        <span class="k">01</span>
+        <div>
+          <div class="t">Không có nguồn sự thật thứ hai</div>
+          <div class="d">GitHub và <span class="mono">docs/</span> là nguồn duy nhất. Portal chỉ đọc.</div>
+        </div>
+      </div>
+      <div class="hero-fact">
+        <span class="k">02</span>
+        <div>
+          <div class="t">Mục chưa chạy được tính là chưa đạt</div>
+          <div class="d">Không có "ký tạm". Cổng chỉ ký khi 100% mục đạt.</div>
+        </div>
+      </div>
+      <div class="hero-fact">
+        <span class="k">03</span>
+        <div>
+          <div class="t">AI không merge, không ký cổng</div>
+          <div class="d">Kiểm ở tầng hàm, không phải ẩn nút trên giao diện.</div>
+        </div>
+      </div>
+      <div class="hero-fact">
+        <span class="k">04</span>
+        <div>
+          <div class="t">Mọi con số đều bấm được tới nguồn</div>
+          <div class="d">Số nào cũng mở được tệp đã sinh ra nó.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="hero-strip">
+    <div class="shell">
+      <div class="hero-stat"><span class="n" id="hs-adr">—</span><span class="l">ADR</span></div>
+      <div class="hero-stat"><span class="n" id="hs-open">—</span><span class="l">quyết định còn mở</span></div>
+      <div class="hero-stat"><span class="n" id="hs-q">—</span><span class="l">câu hỏi chưa trả lời</span></div>
+      <div class="hero-stat"><span class="n" id="hs-items">—</span><span class="l">việc còn tồn</span></div>
+      <div class="spacer"></div>
+      <span class="note">sinh từ docs/08-adr · không nhập tay</span>
+    </div>
+  </div>
+</section>
 
 <main class="shell">
 

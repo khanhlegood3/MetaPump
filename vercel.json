@@ -21,6 +21,10 @@
       "destination": "/api/portal"
     },
     {
+      "source": "/tasks",
+      "destination": "/api/portal"
+    },
+    {
       "source": "/play/:path*",
       "destination": "/api/portal"
     },

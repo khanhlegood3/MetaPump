@@ -180,15 +180,39 @@ const style = w.document.createElement('style');
 style.textContent = css;
 w.document.head.appendChild(style);
 
+/*
+ * Chép app.js và MỌI module nó import sang thư mục tạm, rồi chạy ở đó.
+ *
+ * Danh sách này từng được viết cứng. Khi `app.js` thêm một import
+ * (`./work-items.generated.mjs`), bản chép thiếu tệp đó ⇒ `import` ném ⇒
+ * `boot()` không chạy ⇒ KPI rỗng ⇒ cả cổng chết ở dòng đầu tiên chứ không nói
+ * được điều gì. Viết cứng là sai: cổng phải tự truy theo đúng import mà
+ * app.js khai báo, nếu không mỗi lần thêm import là một lần cổng đỏ vì lý do
+ * chẳng liên quan tới thứ nó định kiểm.
+ */
 const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'portal-ui-'));
-for (const f of ['app.js', 'games/neon-drift.mjs', 'games/neon-drift.render.mjs']) {
+
+/** Tên tệp cần chép, truy theo `from './…'` trong chính các tệp đã chép. */
+const moduleFiles = new Set();
+const queue = ['app.js'];
+while (queue.length) {
+  const f = queue.shift();
+  if (moduleFiles.has(f)) continue;
+  moduleFiles.add(f);
   const res = await fetch(`${base}/assets/${f}`);
   if (!res.ok) throw new Error(`không tải được /assets/${f}: ${res.status}`);
   const ct = res.headers.get('content-type') || '';
   if (!/javascript/.test(ct)) throw new Error(`/assets/${f} trả MIME sai: ${ct}`);
+  const src = await res.text();
+  // Đường dẫn tương đối trong import, giải theo thư mục của tệp đang xét.
+  for (const m of src.matchAll(/(?:from|import)\s+['"](\.{1,2}\/[^'"]+)['"]/g)) {
+    queue.push(path.posix.normalize(path.posix.join(path.posix.dirname(f), m[1])));
+  }
   fs.mkdirSync(path.join(tmpDir, path.dirname(f)), { recursive: true });
-  fs.writeFileSync(path.join(tmpDir, f), await res.text());
+  fs.writeFileSync(path.join(tmpDir, f), src);
 }
+
+
 
 // app.js viết cho trình duyệt ⇒ cấp các global của jsdom trước khi import.
 globalThis.document = w.document;
@@ -230,6 +254,46 @@ assert($('#gate-rail').children.length === 6, 'có 6 ô cổng', String($('#gate
 const kpiText = $('#kpi-grid').textContent;
 assert(/\d/.test(kpiText), 'KPI có số thật (không phải "…")', kpiText.slice(0, 40));
 assert(!kpiText.includes('NaN') && !kpiText.includes('undefined'), 'KPI không có NaN/undefined');
+
+// ---------- dải mở đầu: số liệu thật, và nút phải trỏ tới đích CÓ THẬT ------
+{
+  const stats = ['#hs-adr', '#hs-open', '#hs-q', '#hs-items'].map((sel) => $(sel)?.textContent ?? '');
+  assert(stats.every((v) => /^\d+$/.test(v)), 'bốn số của dải mở đầu là số thật', stats.join(' · '));
+
+  // LỖI ĐÃ MẮC: nút "Tài liệu cho nhà đầu tư" từng trỏ `/doc` — đường KHÔNG
+  // tồn tại (server chỉ có `/doc/:token`) ⇒ bấm là 404. Mọi cổng đều xanh vì
+  // check_assets cố ý bỏ qua `<a href>` (`<a>` là điều hướng, không phải tài
+  // nguyên). Nên kiểm ở đây: mỗi anchor trong `.hero-actions` phải trỏ tới
+  // một `section.view` có thật trong CHÍNH document này.
+  const anchors = $$('.hero-actions a');
+  assert(anchors.length >= 2, 'dải mở đầu có nút hành động', String(anchors.length));
+  for (const a of anchors) {
+    const href = a.getAttribute('href') || '';
+    if (href.startsWith('#view-')) {
+      assert(!!w.document.getElementById(href.slice(1)),
+        `nút "${a.textContent.trim()}" trỏ ${href} có đích thật`);
+    } else if (href.startsWith('/') && !href.startsWith('//')) {
+      // Đường nội bộ. Phải trả 200 thật — đây chính là chỗ nút `/doc` (không có
+      // route) lọt qua mọi cổng trước đó.
+      const r = await fetch(base + href);
+      assert(r.ok, `nút "${a.textContent.trim()}" trỏ ${href} trả 200`, String(r.status));
+    } else {
+      assert(false, `nút "${a.textContent.trim()}" trỏ ${href} — phải là #view-…, `
+        + 'một đường nội bộ trả 200, hoặc một URL ngoài');
+    }
+  }
+
+  // Bấm nút "Tài liệu cho nhà đầu tư" phải chuyển được sang tab tài liệu.
+  const doss = $('#hero-cta-dossier');
+  if (doss) {
+    doss.dispatchEvent(new w.MouseEvent('click', { bubbles: true, cancelable: true }));
+    await wait(120);
+    assert(!$('#view-dossier')?.hidden, 'bấm nút "Tài liệu cho nhà đầu tư" mở tab tài liệu');
+    // trả về tab tổng quan để các kiểm tra sau chạy trên đúng màn hình
+    $$('#tabs button').find((b) => b.dataset.view === 'overview')?.click();
+    await wait(80);
+  }
+}
 
 // ---------- menu tài liệu: CHỈ trong trang dự án, không ở playground ----------
 {
