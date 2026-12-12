@@ -9,6 +9,7 @@
  *   5. router render được TẤT CẢ màn hình, có nội dung
  *   6. click mọi button không ném exception
  *   7. danh mục tìm, sắp xếp và chỉ liên kết bản có mô phỏng
+ *   8. #play nạp game thật và giải phóng iframe khi rời màn hình
  *
  * Chạy:  npm i --no-save jsdom && node scripts/check_prototype.mjs
  * CI:    .github/workflows/prototype.yml
@@ -88,6 +89,35 @@ setTimeout(() => {
   update(sort, 'featured', 'change');
   if (initial.length !== 6 || !matches || !empty || !sorted || !correctLink) fail('danh mục phiên bản hoạt động sai');
   else ok('danh mục: tìm kiếm không dấu, trạng thái rỗng, sắp xếp và liên kết đúng');
+
+  const launch = doc.querySelector('.hero-actions [data-go="play"]');
+  launch.click();
+  const iframe = doc.querySelector('#inline-play-mount iframe');
+  if (!iframe || iframe.getAttribute('src') !== '/assets/games/neon-drift.html'
+      || iframe.getAttribute('sandbox') !== 'allow-scripts') {
+    fail('#play phải nạp đúng Neon Drift và giữ sandbox');
+  } else {
+    let nonce;
+    iframe.contentWindow.postMessage = (data) => { nonce = data.nonce; };
+    iframe.dispatchEvent(new window.Event('load'));
+    const status = doc.getElementById('inline-play-status');
+    const send = (type, messageNonce, source = iframe.contentWindow) => window.dispatchEvent(
+      new window.MessageEvent('message', { data: {type, nonce: messageNonce}, source }));
+    send('game9k:ready', 'sai-nonce');
+    send('game9k:ready', nonce, window);
+    const ignored = status.textContent === 'Đang nạp game…';
+    send('game9k:ready', nonce);
+    const ready = status.textContent.includes('sẵn sàng');
+    send('game9k:run-start', nonce);
+    const racing = status.textContent === 'Đang đua';
+    launch.click();
+    const retained = iframe === doc.querySelector('#inline-play-mount iframe');
+    doc.querySelector('#s-play [data-go="game"]').click();
+    const disposed = !doc.querySelector('#inline-play-mount iframe');
+    if (!nonce || !ignored || !ready || !racing || !retained || !disposed)
+      fail('#play không giữ đúng vòng đời hoặc không kiểm tra nguồn/nonce');
+    else ok('#play: iframe thật, xác thực thông điệp và dọn khi thoát');
+  }
 
   let clicks = 0;
   for (const b of doc.querySelectorAll('button')) {

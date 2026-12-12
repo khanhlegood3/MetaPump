@@ -179,3 +179,14 @@ body { background: var(--bg-0); font-family: var(--font-ui); }
   .guide-panel { top: calc(100% + 8px); right: 0; bottom: auto; left: auto; }
   .nav { padding-right: 38px; }
 }
+
+/* #play shares the dedicated game's iframe but does not open a Play SDK session. */
+.inline-play-head { margin: 12px 0 18px; }
+.inline-play-head .btn { margin-bottom: 16px; }
+.inline-play-head h1 { font-size: clamp(28px, 4vw, 44px); font-weight: 800; }
+#playGrid { grid-template-columns: minmax(0, 2.7fr) minmax(0, 1fr); align-items: start; }
+.inline-play-stage { border: 1px solid var(--line); border-radius: var(--r); overflow: clip; background: var(--bg-1); }
+#inline-play-mount { min-height: clamp(320px, 47vw, 580px); background: var(--bg-0); }
+#inline-play-mount iframe { display: block; width: 100%; height: clamp(320px, 47vw, 580px); border: 0; }
+#inline-play-status { margin: 0; padding: 9px 12px; color: var(--text-1); font-size: 13px; }
+.inline-play-info .btn { display: flex; width: 100%; margin-top: 10px; text-align: center; }

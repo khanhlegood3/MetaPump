@@ -90,15 +90,6 @@
   .stars{color:#FFCE7A;letter-spacing:-1px}
 
   /* ---------- play runtime ---------- */
-  .stage{position:relative;aspect-ratio:16/9;border-radius:var(--r);overflow:hidden;background:#06080D;border:1px solid var(--line)}
-  .stage-canvas{position:absolute;inset:0;display:grid;place-items:center;background:
-      radial-gradient(600px 300px at 30% 20%, rgba(124,92,255,.35), transparent 65%),
-      radial-gradient(500px 260px at 75% 80%, rgba(34,211,166,.22), transparent 60%),#080B12}
-  .stage-msg{text-align:center;padding:20px}
-  .hud{position:absolute;top:10px;left:10px;right:10px;display:flex;justify-content:space-between;pointer-events:none}
-  .hud .pill{pointer-events:auto;backdrop-filter:blur(8px);background:rgba(10,14,22,.6)}
-  .ad-overlay{position:absolute;inset:0;background:#04060A;display:grid;place-items:center;z-index:5}
-  .ad-overlay.hide{display:none}
   .telemetry{max-height:130px;overflow:auto;font-size:11.5px;line-height:1.7;color:var(--text-2)}
   .telemetry b{color:#7FE9CD;font-weight:600}
 
@@ -159,7 +150,7 @@
         <summary>Thêm <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
         <div class="nav-menu">
           <button data-go="game">Game</button>
-          <button data-go="play">Mô phỏng chơi</button>
+          <button data-go="play">Chơi Neon Drift</button>
           <button data-go="rate">Đánh giá</button>
           <button data-go="season">Mùa</button>
           <button data-go="rewards">Phần thưởng</button>
@@ -201,7 +192,7 @@
       <h1 id="home-title">Mỗi phiên bản,<span>một cuộc chơi.</span></h1>
       <p>Khám phá bản cập nhật mới và xem mỗi phiên bản được đánh giá ra sao qua thời gian chơi xác thực.</p>
       <div class="hero-actions">
-        <a class="btn btn-primary" href="/play/neon_drift"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg> Chơi Neon Drift</a>
+        <a class="btn btn-primary" href="/play/neon_drift" data-go="play"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg> Chơi Neon Drift</a>
         <button class="btn btn-ghost" data-go="game">Xem bản mô phỏng</button>
       </div>
     </div>
@@ -267,7 +258,7 @@
           </div>
           <p>Đua xe neon trên đường phố vô tận. Bản 1.5.0 thêm chế độ "Drift Chain" và sửa lỗi âm thanh trên iOS.</p>
           <div class="row" style="gap:10px;flex-wrap:wrap">
-            <button class="btn btn-primary" data-go="play">Mô phỏng chơi bản 1.5.0</button>
+            <button class="btn btn-primary" data-go="play">Chơi Neon Drift</button>
             <button class="btn btn-ghost" data-go="compare">So sánh 1.4.2 ↔ 1.5.0</button>
             <button class="btn btn-ghost" data-go="launch">Huy động cho bản này</button>
           </div>
@@ -307,57 +298,23 @@
 </section>
 
 <!-- ============ SCR-02 PLAY ============ -->
-<section class="screen" id="s-play">
-  <button class="btn btn-ghost" style="margin:18px 0 14px" data-go="game">← Quay lại game</button>
-  <div class="grid" style="grid-template-columns:1.8fr 1fr" id="playGrid">
-    <div>
-      <div class="stage">
-        <div class="stage-canvas">
-          <div class="stage-msg">
-            <div style="font-size:13px;color:#9AA6C0;letter-spacing:2px">NEON DRIFT · v1.5.0</div>
-            <div id="stageTitle" style="font-size:22px;font-weight:800;margin:8px 0">Đang tải…</div>
-            <div class="bar" style="width:220px;margin:0 auto"><i id="loadBar" style="width:0%"></i></div>
-            <div class="muted" id="loadTxt" style="font-size:12px;margin-top:8px">0%</div>
-          </div>
-        </div>
-        <div class="hud">
-          <button class="pill" data-go="game">✕ Thoát</button>
-          <span class="pill">⏱ <b id="playTimer">0:00</b> đã xác thực</span>
-        </div>
-        <div class="ad-overlay hide" id="adOverlay">
-          <div style="text-align:center">
-            <div class="chip brand" style="margin-bottom:12px">QUẢNG CÁO</div>
-            <div style="font-size:16px;font-weight:700;margin-bottom:6px">Bạn sẽ tiếp tục sau <span id="adCount" class="mono">5</span>s</div>
-            <div class="muted" style="font-size:12.5px">Âm thanh đã tắt · điều khiển tạm khoá</div>
-          </div>
-        </div>
-      </div>
-      <div class="row" style="margin-top:12px;gap:10px;flex-wrap:wrap">
-        <button class="btn btn-primary" id="btnPlay">Bắt đầu chơi</button>
-        <button class="btn btn-ghost" id="btnAd">Xem quảng cáo để nhận 2× điểm (10 phút)</button>
-        <button class="btn btn-ghost" id="btnRate" disabled>Đánh giá bản này</button>
-      </div>
-      <div class="banner info" style="margin-top:12px" id="playHint">
-        Chế độ khách: bạn có thể chơi ngay. Điểm và tiến trình sẽ được giữ nếu bạn tạo ví sau.
-      </div>
+<section class="screen" id="s-play" aria-labelledby="inline-play-title">
+  <div class="inline-play-head">
+    <button class="btn btn-ghost" data-go="game">← Quay lại chi tiết game</button>
+    <h1 id="inline-play-title">Chơi Neon Drift</h1>
+    <p>Dùng phím mũi tên, vuốt trên đường đua hoặc dùng nút điều khiển để đổi làn.</p>
+  </div>
+  <div class="grid" id="playGrid">
+    <div class="inline-play-stage">
+      <div id="inline-play-mount" data-game-src="/assets/games/neon-drift.html"></div>
+      <p id="inline-play-status" role="status" aria-live="polite">Đang nạp game…</p>
     </div>
-
-    <div>
-      <div class="card pad">
-        <h3>Phiên chơi</h3>
-        <div class="kv"><span>Trạng thái</span><span id="sessState">—</span></div>
-        <div class="kv"><span>Phút đã xác thực</span><span class="mono" id="sessMin">0</span></div>
-        <div class="kv"><span>Tín hiệu</span><span id="sessSignals">—</span></div>
-        <div class="kv"><span>Trọng số dự kiến</span><span class="mono" id="sessWeight">0.00</span></div>
-        <div class="divider"></div>
-        <h3>Telemetry (batch 30s)</h3>
-        <div class="telemetry mono" id="telemetry">// chưa có batch nào</div>
-      </div>
-      <div class="card pad" style="margin-top:14px">
-        <h3>Cách chúng tôi đo</h3>
-        <p style="font-size:12.5px;margin:0">Chỉ tính thời gian khi tab đang hiển thị <b>và</b> có tương tác. Hai tín hiệu độc lập phải khớp nhau: SDK heartbeat + sự kiện phía server.</p>
-      </div>
-    </div>
+    <aside class="card pad inline-play-info" aria-labelledby="inline-play-info-title">
+      <h2 id="inline-play-info-title">Chơi ngay trên trang</h2>
+      <p>Lượt đua này chạy bằng cùng mã game với trang chơi riêng. Trang chủ không gửi dữ liệu để xác thực phút chơi hay cộng XP.</p>
+      <a class="btn btn-primary" href="/play/neon_drift">Mở trang chơi riêng</a>
+      <button class="btn btn-ghost" data-go="rate">Thử luồng đánh giá mô phỏng</button>
+    </aside>
   </div>
 </section>
 
@@ -370,7 +327,7 @@
         <h1 style="font-size:21px;margin:0">Bạn thấy bản 1.5.0 thế nào?</h1>
         <span class="chip">Neon Drift · v1.5.0</span>
       </div>
-      <p style="font-size:13px">Đánh giá gắn với đúng bản bạn vừa chơi, không phải với toàn bộ game.</p>
+      <p style="font-size:13px">Đây là bản mô phỏng luồng đánh giá theo phiên bản. Lượt đua vừa chơi không được dùng để tính trọng số ở đây.</p>
 
       <div class="stars-input" id="stars" role="radiogroup" aria-label="Chấm điểm 1 tới 5 sao">
         <button data-v="1" aria-label="Rất tệ">★</button>
@@ -392,15 +349,12 @@
 
       <textarea rows="3" maxlength="1000" placeholder="Chia sẻ cụ thể giúp studio sửa nhanh hơn (không bắt buộc)"></textarea>
 
-      <div class="banner ok" style="margin-top:14px" id="weightBanner">
-        ⚖️ Đánh giá của bạn sẽ <b>nặng 0.85 / 1</b> vì bạn đã chơi <b>42 phút</b> được xác thực trên bản này.
-      </div>
-      <div class="banner warn" style="margin-top:14px;display:none" id="weightZero">
-        Bạn chưa chơi đủ 5 phút trên bản này. Đánh giá vẫn được đăng nhưng <b>không tính vào điểm</b> — đây là cách chúng tôi chống review bomb.
+      <div class="banner info" style="margin-top:14px">
+        Ví dụ mô phỏng: dùng trọng số <b>0.85 / 1</b> để minh họa ảnh hưởng lên điểm phiên bản.
       </div>
 
       <div class="row" style="margin-top:16px;justify-content:flex-end">
-        <button class="btn btn-primary" id="btnSubmitRate" disabled>Gửi đánh giá</button>
+        <button class="btn btn-primary" id="btnSubmitRate" disabled>Tính điểm mô phỏng</button>
       </div>
     </div>
 
@@ -939,11 +893,15 @@ function go(name){
     try{ history.replaceState(null,'','#'+name); }catch(_){ location.hash = name; }
   }
   if(name === 'launch') drawCurve();
-  if(name === 'play') resetPlay();
+  syncInlinePlay(name === 'play');
 }
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-go]');
   if(b){
+    if (b.matches('a')) {
+      if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      e.preventDefault();
+    }
     $('#moreNav').open = false;
     setGuide(false);
     go(b.dataset.go);
@@ -1045,92 +1003,52 @@ catalogSort.addEventListener('change', renderCatalog);
 $('#catalogTools').hidden = false;
 renderCatalog();
 
-/* ---------- play runtime ---------- */
-let play = {state:'idle', minutes:0, timer:null, weight:0, adBoost:false};
-const telemetryEl = $('#telemetry');
-function resetPlay(){
-  clearInterval(play.timer);
-  play = {state:'idle', minutes:0, timer:null, weight:0, adBoost:false};
-  $('#loadBar').style.width = '0%'; $('#loadTxt').textContent = '0%';
-  $('#stageTitle').textContent = 'Đang tải…';
-  $('#playTimer').textContent = '0:00';
-  $('#sessState').textContent = '—'; $('#sessMin').textContent = '0';
-  $('#sessSignals').textContent = '—'; $('#sessWeight').textContent = '0.00';
-  $('#adOverlay').classList.add('hide');
-  $('#telemetry').textContent = '// chưa có batch nào';
-  $('#btnRate').disabled = true;
-  $('#btnPlay').textContent = 'Bắt đầu chơi';
-  $('#playHint').style.display = 'block';
-  $('#playHint').className = 'banner info';
-  $('#playHint').innerHTML = 'Chế độ khách: bạn có thể chơi ngay. Điểm và tiến trình sẽ được giữ nếu bạn tạo ví sau.';
-}
-$('#btnPlay').onclick = () => {
-  if(play.state === 'playing'){ // pause
-    clearInterval(play.timer); play.state = 'paused';
-    $('#sessState').innerHTML = '<span class="chip warn">tạm dừng</span>';
-    $('#btnPlay').textContent = 'Tiếp tục';
+/* ---------- Neon Drift trong trang chủ ---------- */
+// Cùng tài nguyên với /play/neon_drift. Không nạp Play SDK vào prototype.
+let inlinePlay = null;
+function syncInlinePlay(active){
+  if(!active){
+    if(inlinePlay){
+      clearTimeout(inlinePlay.timeout);
+      inlinePlay.frame.remove();
+      inlinePlay = null;
+    }
     return;
   }
-  if(play.state === 'loading') return;
-  if(play.state === 'idle' || play.state === 'ended'){
-    play.state = 'loading'; $('#stageTitle').textContent = 'Đang tải…';
-    $('#sessState').innerHTML = '<span class="chip">đang tải</span>';
-    let p = 0;
-    const li = setInterval(()=>{
-      p += Math.random()*22 + 8;
-      if(p >= 100){ p = 100; clearInterval(li); startPlaying(); }
-      $('#loadBar').style.width = p + '%';
-      $('#loadTxt').textContent = Math.round(p) + '%';
-    }, 180);
-    return;
-  }
-  // resume
-  startPlaying();
-};
-function startPlaying(){
-  play.state = 'playing';
-  $('#stageTitle').textContent = 'ĐANG CHƠI';
-  $('#sessState').innerHTML = '<span class="chip ok">đang chơi</span>';
-  $('#btnPlay').textContent = 'Tạm dừng';
-  $('#playHint').style.display = 'none';
-  // fake 1 minute per 700ms for demo
-  let tick = 0;
-  clearInterval(play.timer);
-  play.timer = setInterval(()=>{
-    if(play.state !== 'playing') return;
-    tick++;
-    play.minutes = +(tick * 0.7).toFixed(1);
-    const mm = Math.floor(play.minutes), ss = Math.floor((play.minutes%1)*60);
-    $('#playTimer').textContent = mm + ':' + String(ss).padStart(2,'0');
-    $('#sessMin').textContent = play.minutes.toFixed(1);
-    // two independent signals
-    const sdk = Math.min(1, play.minutes / 6);
-    const srv = Math.min(1, (play.minutes + 0.4) / 6);
-    play.weight = +(Math.min(sdk, srv) * 0.95).toFixed(2);
-    $('#sessWeight').textContent = play.weight.toFixed(2);
-    $('#sessSignals').innerHTML = `<span class="chip ok">SDK ✓</span> <span class="chip ok">server ✓</span>`;
-    if(play.minutes >= 5) $('#btnRate').disabled = false;
-    if(tick % 8 === 0){
-      telemetryEl.innerHTML = `<b>batch #${tick/8}</b> · ${play.minutes.toFixed(1)}' · events 214 · sig ed25519 · <span style="color:#7FE9CD">accepted</span><br>` + telemetryEl.innerHTML;
-    }
-  }, 700);
+  if(inlinePlay) return;
+
+  const frame = document.createElement('iframe');
+  frame.title = 'Chơi Neon Drift';
+  frame.setAttribute('sandbox', 'allow-scripts');
+  const nonce = Array.from(crypto.getRandomValues(new Uint8Array(16)), b =>
+    b.toString(16).padStart(2, '0')).join('');
+  const status = $('#inline-play-status');
+  status.textContent = 'Đang nạp game…';
+  inlinePlay = {frame, nonce, ready: false, timeout: setTimeout(() => {
+    status.textContent = 'Chưa kết nối được với game. Hãy thử tải lại hoặc mở trang chơi riêng.';
+  }, 8000)};
+  frame.addEventListener('load', () => {
+    frame.contentWindow?.postMessage({type: 'bridge:hello', nonce}, '*');
+  });
+  const mount = $('#inline-play-mount');
+  frame.src = mount.dataset.gameSrc;
+  mount.append(frame);
 }
-$('#btnAd').onclick = ()=>{
-  if(play.state !== 'playing'){ toast('Bắt đầu chơi trước đã.'); return; }
-  const ov = $('#adOverlay'); ov.classList.remove('hide');
-  let c = 5; $('#adCount').textContent = c;
-  const wasState = play.state;
-  play.state = 'ad';
-  const t = setInterval(()=>{
-    c--; $('#adCount').textContent = c;
-    if(c <= 0){
-      clearInterval(t); ov.classList.add('hide'); play.state = 'playing';
-      play.adBoost = true;
-      toast('Đã nhận 2× điểm trong 10 phút.');
-    }
-  }, 700);
-};
-$('#btnRate').onclick = ()=> go('rate');
+window.addEventListener('message', (event) => {
+  if(!inlinePlay || event.source !== inlinePlay.frame.contentWindow) return;
+  const msg = event.data;
+  if(msg?.nonce !== inlinePlay.nonce) return;
+  const status = $('#inline-play-status');
+  if(msg.type === 'game9k:ready'){
+    clearTimeout(inlinePlay.timeout);
+    inlinePlay.ready = true;
+    status.textContent = 'Game đã sẵn sàng. Bấm Bắt đầu đua để chơi.';
+  } else if(inlinePlay.ready && msg.type === 'game9k:run-start'){
+    status.textContent = 'Đang đua';
+  } else if(inlinePlay.ready && msg.type === 'game9k:run-end'){
+    status.textContent = 'Hết lượt. Bấm Chơi lại để bắt đầu lượt mới.';
+  }
+});
 
 /* ---------- rating ---------- */
 let rating = {v:0, tags:new Set()};
@@ -1148,27 +1066,17 @@ $$('#tags button').forEach(b => b.onclick = ()=>{
   b.classList.toggle('on');
 });
 $('#btnSubmitRate').onclick = ()=>{
-  const w = play.weight > 0 ? play.weight : 0.85;
+  const w = 0.85; // Trọng số mẫu; không lấy từ lượt đua trên trang chủ.
   $('#btnSubmitRate').disabled = true;
-  $('#btnSubmitRate').textContent = 'Đang gửi…';
+  $('#btnSubmitRate').textContent = 'Đang tính điểm mẫu…';
   setTimeout(()=>{
     const score = 4.06, delta = ((rating.v - score) * w / 1204).toFixed(4);
     $('#scoreNow').textContent = (score + +delta).toFixed(3);
     $('#nNow').textContent = fmt(1204);
-    $('#btnSubmitRate').textContent = 'Đã gửi ✓';
-    toast(`Đánh giá đã gửi · trọng số ${w.toFixed(2)} · ảnh hưởng ${delta > 0 ? '+' : ''}${delta} điểm`);
+    $('#btnSubmitRate').textContent = 'Đã tính điểm mẫu';
+    toast(`Kết quả mô phỏng · trọng số ${w.toFixed(2)} · ảnh hưởng ${delta > 0 ? '+' : ''}${delta} điểm`);
   }, 900);
 };
-// weight banner based on play time
-function syncWeight(){
-  const w = play.weight;
-  const has = w > 0.05;
-  $('#weightBanner').style.display = has ? 'flex' : 'none';
-  $('#weightZero').style.display = has ? 'none' : 'flex';
-  if(has) $('#weightBanner').innerHTML = `⚖️ Đánh giá của bạn sẽ <b>nặng ${w.toFixed(2)} / 1</b> vì bạn đã chơi <b>${play.minutes.toFixed(0)} phút</b> được xác thực trên bản này.`;
-}
-setInterval(syncWeight, 500);
-
 /* ---------- bonding curve math (constant product, virtual reserves) ---------- */
 const VIRTUAL_SOL = 60;
 const VIRTUAL_TOKENS = 1073000000;

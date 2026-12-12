@@ -91,6 +91,14 @@ describe('trang /play/:game', () => {
     assert.ok(Array.isArray(boot.thresholds) && boot.thresholds.length === 5);
   });
 
+  test('màn #play dùng chung iframe với trang chơi riêng', async () => {
+    const r = await call('/play/neon_drift');
+    const boot = JSON.parse(r.text.match(/id="play-boot">([^<]*)</)[1]);
+    const prototype = fs.readFileSync(new URL('../../prototype/index.html', import.meta.url), 'utf8');
+    const inlinePath = prototype.match(/id="inline-play-mount" data-game-src="([^"]+)"/)?.[1];
+    assert.equal(inlinePath, boot.src);
+  });
+
   test('Neon Drift tải engine thật qua CSP và CORS của iframe sandbox', async () => {
     const game = await call('/assets/games/neon-drift.html');
     assert.equal(game.status, 200);
