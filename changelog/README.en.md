@@ -86,6 +86,22 @@ only see the corrected version, that is deliberate misstatement.
 
 ## 5. Log
 
+### 2026-12-12 · `spec` · `tasks` — `/tasks` work board: read from the repo, not a second project app
+
+| | |
+|---|---|
+| **Type** | `spec` |
+| **Evidence** | `portal/public/tasks.{html,js,css}` · `scripts/extract_work_items.mjs` · `scripts/check_tasks_page.mjs` · `scripts/check_work_items_sync.py` · [ADR-0044](../docs/08-adr/ADR-0044-bang-viec-doc-tu-repo.md) |
+| **Impact** | **No** economic change, no new dependency, nothing on-chain. Follow-on: a read-only `/tasks` page and CI gates that verify it reflects the docs |
+
+`/tasks` is generated from `docs/08-adr`, not hand-entered. The current board reads **45 ADRs**, **26** still open; it displays **53** unanswered ADR questions, **24** out-of-scope items, and **14** unmeasured items. Those numbers are generated from the documents and stay in sync through the extractor and CI check.
+
+This is a read-only view, not a writable Kanban: it does not create, edit, or close work; keep separate state; call an API/GitHub; or assign owners. There is no `Done` column; accepted ADRs leave the board. `ADR-0042` rejected a second project-management app because two sources of truth for the same work would drift.
+
+Checks: jsdom counts the rendered DOM; the sync gate regenerates data from ADRs; the asset gate fetches CSS/JS through the real server and validates MIME types.
+
+---
+
 ### 2026-11-24 · `gate` · `adr-0043` — Four mandatory ADR sections, and a "who can BLOCK" column
 
 | | |
@@ -112,6 +128,7 @@ section **voluntarily**. Precisely because it is voluntary, it can be missing �
 missing in four other ADRs.
 
 ---
+
 
 ### 2026-11-23 · `spec` · `adr-0034` — Sandbox profiles for third-party games
 
@@ -179,6 +196,7 @@ unchanged, but `terms_hash` changes. If launches had existed, a migration plan w
 | **Impact** | Adds the §3 review process, `metrics` + `correction` types, §2 metric constraints |
 
 ---
+
 
 ### 2026-11-18 · `spec` · `adr-0035` — OpenRouter is a second reader, not an arbiter
 

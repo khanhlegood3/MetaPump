@@ -7,6 +7,7 @@ Cửa vào cho người đóng góp bên ngoài Game9K: nộp việc, nhận vi�
 - Test: `node --test "portal/test/*.test.mjs"` → **168 test**
 - Kiểm giao diện thật: `node scripts/check_portal_ui.mjs` → **39 kiểm tra**
 - Kiểm khớp tài liệu: `python3 scripts/check_portal_gates.py`
+- **Bảng việc** `/tasks`: xem [§13](#13-bảng-việc-tasks--lớp-đọc-không-phải-app-thứ-hai) · [`ADR-0044`](../08-adr/ADR-0044-bang-viec-doc-tu-repo.md)
 
 > **Đây là công cụ phát triển, không phải sản phẩm.** User đã chốt: Game9K **không tự làm game**. Playground chỉ để đo tiến độ bằng thứ bấm được, và nó nằm tách khỏi phạm vi sản phẩm (M0–M11). Game duy nhất chơi được là Neon Drift — dùng làm mẫu tích hợp SDK.
 
@@ -63,6 +64,13 @@ Báo việc  →  Portal sinh mã (MP-xxxx)
           →  PO đóng issue trong portal
 ```
 
+Vòng này đã có từ trước và **không đổi**. Điểm cần nói rõ vì đã có hai repo ngoài đề xuất
+thay nó bằng vòng của họ (`fx-dev-cycle`: tự tạo issue → tự tạo nhánh → PR): repo này
+**không** cần thêm vòng làm việc thứ hai. Điều đáng thiếu nằm ở chỗ khác — **quyết định**
+không có cổng kiểm nội dung, xem
+[`ADR-0045`](../08-adr/ADR-0045-ba-cong-adr.md): phương án bị loại, cái giá phải trả, ngôn
+ngữ quy phạm, và chặn trùng số ADR.
+
 ### Gói bàn giao
 
 Portal sinh sẵn, dev bấm copy rồi chạy:
@@ -71,7 +79,7 @@ Portal sinh sẵn, dev bấm copy rồi chạy:
 git switch -c feat/mp-1004-watermark-dong-theo-phien-xem
 git add -A && git commit -m 'feat(m11): Watermark động theo phiên xem' -m 'Refs: MP-1004'
 git push -u origin feat/mp-1004-watermark-dong-theo-phien-xem
-gh pr create --repo lexuankhanh1612/MetaPump --base main --head feat/mp-1004-... --body-file /tmp/pr-mp-1004.md
+gh pr create --repo khanhlegood3/MetaPump --base main --head feat/mp-1004-... --body-file /tmp/pr-mp-1004.md
 ```
 
 Quy ước tên nhánh: `<type>/<mã-issue-thường>-<slug>`. Issue do AI làm dùng tiền tố `ai/` để người duyệt thấy ngay. **Server kiểm lại** rằng tên nhánh chứa mã issue trước khi tạo — không thể sinh nhánh lạc.
@@ -688,3 +696,29 @@ nhỏ: nếu để mở, toàn bộ hệ quyền chỉ còn là trang trí.
 | Module trong kiến trúc | M12 (portal), M3 (playground) |
 | Cơ chế DocSend gốc (M11) | [`demo/docsend/`](../../demo/docsend/) — portal tái dùng `policy.mjs` + `security.mjs`, không sao chép |
 | White paper nguồn | [`docs/11-whitepaper/whitepaper-vi.md`](../11-whitepaper/whitepaper-vi.md) |
+
+---
+
+## 13. Bảng việc `/tasks` — lớp đọc, không phải app thứ hai
+
+`https://game9k.vercel.app/tasks` (local: `http://localhost:8890/tasks`).
+
+Trả lời một câu cụ thể: **"còn gì chưa xong?"** — đọc thẳng từ `docs/08-adr`, không nhập tay.
+
+| Cột | Nguồn | Số hiện tại |
+|---|---|---|
+| Chờ ký quyết định | ADR có `Proposed` | 26 |
+| Câu hỏi chưa trả lời | mã `Q-ADR*` trong ADR | 53 |
+| Chưa đo được | dòng tự khai "chưa đo / chưa chạy" | 14 |
+| Ngoài phạm vi | bảng "Điều ADR này KHÔNG bao gồm" | 24 |
+
+Dữ liệu: `node scripts/extract_work_items.mjs` → `portal/public/work-items.generated.mjs`.
+
+**Trang KHÔNG làm gì:** không tạo/sửa/đóng việc · không giữ trạng thái riêng · không gọi API ·
+không gọi GitHub · không tự gán người phụ trách · **không có cột `Done`** (ADR `Accepted` tự rời bảng).
+
+Lý do ở [`ADR-0044`](../08-adr/ADR-0044-bang-viec-doc-tu-repo.md): `ADR-0042` đã từ chối dựng app
+quản lý dự án thứ hai. Hai nguồn sự thật về cùng một việc thì không nguồn nào đúng.
+
+Kiểm: `node scripts/check_tasks_page.mjs` (jsdom, **55 kiểm tra**, đếm thẻ trên DOM thật) ·
+`python3 scripts/check_work_items_sync.py` (bảng phải khớp `docs/08-adr`).

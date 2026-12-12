@@ -324,6 +324,23 @@ export async function createPortalServer({
   // redirect) để link cũ vẫn dùng được. Cùng một trang chủ, một route thứ hai.
   route('GET', '/portal', (ctx) => serve(ctx, 'index.html'));
 
+  /* ------------------------------- bảng việc ----------------------------- */
+  //
+  // Màn hình RIÊNG, không phải tab thứ tám của portal. Lý do: người đọc nó là
+  // nhà đầu tư muốn thấy "còn gì chưa xong" trong một lần mở; portal có 7 tab
+  // và mỗi tab trả lời một câu khác. Nhét bảng việc vào đó là bắt họ bấm.
+  //
+  // `/tasks` chứ không phải `/portal/tasks`: `vercel.json` đã rewrite
+  // `/portal/:path*` ⇒ `/api/portal`, và `api/portal.mjs` bóc tiền tố
+  // `/api/portal` rồi mới đưa vào bộ định tuyến này. Một đường dẫn hai tầng sẽ
+  // phải bóc hai lần — đã có tiền lệ sai ở đúng chỗ này (xem chú thích trong
+  // `api/portal.mjs` về lỗi rewrite đầu tiên).
+  //
+  // Trang KHÔNG tự gọi API: dữ liệu là module tĩnh `work-items.generated.mjs`,
+  // sinh lúc build từ `docs/08-adr`. Bảng việc là lớp ĐỌC, không phải nguồn sự
+  // thật thứ hai (ADR-0044).
+  route('GET', '/tasks', (ctx) => serve(ctx, 'tasks.html'));
+
   /* --------------------------- câu hỏi còn mở ---------------------------- */
   //
   // Đọc bảng §11 của PRD và trả về dạng máy đọc được. Đây là bản API của
@@ -351,7 +368,7 @@ export async function createPortalServer({
   });
   // Chỉ phục vụ tên tệp phẳng trong public/, danh sách trắng theo đúng các tệp
   // đang có. Không dùng `/:file` chung vì sẽ nuốt cả `/portal`.
-  for (const f of ['app.css', 'app.js', 'dossier.css', 'dossier.js']) {
+  for (const f of ['app.css', 'app.js', 'hero.css', 'dossier.css', 'dossier.js', 'tasks.css', 'tasks.js']) {
     route('GET', `/${f}`, (ctx) => serve(ctx, f));
   }
   route('GET', '/assets/:file', (ctx) => {

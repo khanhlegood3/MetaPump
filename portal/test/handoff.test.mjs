@@ -164,6 +164,11 @@ describe('lệnh gh', () => {
     assert.equal(cmds.join('\n').includes('lexuankhanh1612/MetaPump'), false);
   });
 
+  test('repo mặc định là MetaPump đang được triển khai', () => {
+    const defaultCommands = ghCommands(issue);
+    assert.equal(defaultCommands.some((c) => c.includes('--repo khanhlegood3/MetaPump')), true);
+  });
+
   test('nhánh trong lệnh PR trùng nhánh trong lệnh switch', () => {
     const sw = cmds[0].replace('git switch -c ', '');
     const head = cmds.find((c) => c.startsWith('gh pr create')).match(/--head (\S+)/)[1];

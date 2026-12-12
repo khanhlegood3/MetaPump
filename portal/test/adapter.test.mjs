@@ -363,6 +363,33 @@ describe('mô phỏng router Vercel — vercel.json thật sự định tuyến 
       await new Promise((r) => srv.listen(0, '127.0.0.1', r));
       const base = `http://127.0.0.1:${srv.address().port}`;
       try {
+        // Lấy danh sách tài nguyên từ CHÍNH các trang HTML, không viết tay.
+        //
+        // Lỗi lần này (ảnh Console 2026-11-24): `/tasks` 200, nhưng `/tasks.css`
+        // và `/tasks.js` **404** — vì `vercel.json` có rewrite `/tasks/:path*`
+        // nuốt luôn hai tệp đó. Trang hiện ra HTML trơn, không CSS, không JS.
+        // Test cũ xanh vì nó chỉ kiểm `/assets/*` mà tôi tự liệt kê, bỏ qua
+        // đúng đường HTML thật sự dùng.
+        const pages = ['/tasks', '/portal'];
+        const referenced = new Set();
+        for (const page of pages) {
+          const r = await fetch(`${base}${page}`);
+          assert.equal(r.status, 200, `${page} phải 200`);
+          const html = await r.text();
+          for (const m of html.matchAll(/(?:<link[^>]+href|<script[^>]+src|<img[^>]+src)="(\/[^"]+)"/g)) {
+            referenced.add(m[1]);
+          }
+        }
+        assert.ok(referenced.size >= 4, `phải tìm thấy tài nguyên trong HTML (thấy ${referenced.size})`);
+        for (const u of referenced) {
+          const r = await fetch(`${base}${u}`);
+          assert.equal(r.status, 200, `tài nguyên HTML trỏ tới phải 200: ${u} (${r.status})`);
+          const ct = r.headers.get('content-type') || '';
+          const want = /\.css$/.test(u) ? 'text/css'
+            : /\.(js|mjs)$/.test(u) ? 'javascript' : null;
+          if (want) assert.match(ct, new RegExp(want), `${u} MIME: ${ct}`);
+        }
+
         for (const [p, type] of [
           ['/assets/app.css', 'text/css'],
           ['/assets/app.js', 'javascript'],

@@ -13,7 +13,10 @@
     "test:lib": "node --test \"scripts/lib/*.test.mjs\"",
     "open:questions": "node scripts/open_questions.mjs",
     "gen:portal": "node scripts/gen_portal_data.mjs",
-    "check:portal-data": "node scripts/gen_portal_data.mjs --check"
+    "check:portal-data": "node scripts/gen_portal_data.mjs --check",
+    "check:hidden": "node scripts/check_hidden_attr.mjs",
+    "check:tasks": "node scripts/check_tasks_page.mjs",
+    "check:assets": "node scripts/check_assets.mjs"
   },
   "dependencies": {
     "pg": "^8.13.1"

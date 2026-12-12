@@ -9,6 +9,7 @@
 // nên cần đường dẫn tương đối. Một dòng đổi, hai môi trường đều đúng.
 import { createGame } from './games/neon-drift.mjs';
 import { mountNeonDrift } from './games/neon-drift.render.mjs';
+import { WORK_STATS } from './work-items.generated.mjs';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -59,6 +60,12 @@ const can = (a) => state.actions.includes(a);
 /* ----------------------------------------------------------------- boot */
 
 async function boot() {
+  // Dải mở đầu đọc từ module dữ liệu TĨNH, không qua API. Đổ nó TRƯỚC mọi
+  // `await`: nếu máy chủ có sự cố, trang vẫn phải mở ra với số liệu thật thay
+  // vì một dải bìa trống chỉ có dấu "—".
+  renderHero();
+  wireHeroLinks();
+
   const [members, meta, authMode] = await Promise.all([
     api('/api/members'), api('/api/meta'), api('/api/auth/mode'),
   ]);
@@ -193,10 +200,57 @@ async function refreshAll() {
   ]);
   state.issues = issues.items;
   state.gates = gates;
+  renderHero();
   renderOverview(activity.items);
   renderBoard();
   renderGates();
   paintActor();
+}
+
+/* ------------------------------------------------------------------- hero */
+
+/**
+ * Đổ bốn con số của dải mở đầu.
+ *
+ * Nguồn là `work-items.generated.mjs` — tệp SINH từ `docs/08-adr`, có cổng
+ * `check_work_items_sync.py` canh nên không thể lệch khỏi tài liệu. Cố ý
+ * KHÔNG nhập số vào HTML: một dải bìa ghi số cứng là chỗ dễ lệch nhất trong cả
+ * portal, vì nó nằm ngoài mọi thứ mà người sửa sau nghĩ tới khi sửa ADR.
+ */
+function renderHero() {
+  const put = (id, v) => {
+    const el = $('#' + id);
+    if (el) el.textContent = String(v);
+  };
+  put('hs-adr', WORK_STATS.adrTotal);
+  put('hs-open', WORK_STATS.adrOpen);
+  put('hs-q', WORK_STATS.adrQuestions);
+  put('hs-items', WORK_STATS.adrOpen + WORK_STATS.adrQuestions);
+}
+
+/**
+ * Nối ba nút của dải mở đầu vào điều hướng trong trang.
+ *
+ * LỖI ĐÃ MẮC: nút "Tài liệu cho nhà đầu tư" từng trỏ `/doc`, một đường KHÔNG
+ * TỒN TẠI — server chỉ có `/doc/:token` (mở một tài liệu bằng mã truy cập).
+ * Bấm vào là 404. Lỗi này lọt qua mọi cổng: `check_assets` chỉ bóc
+ * `<link href>`/`<script src>`/`<img src>`, mà `<a href>` cố ý bị loại.
+ *
+ * Nên thay vì thêm một bộ kiểm quét mọi `<a href>` (sẽ báo nhầm các link
+ * GitHub ngoài miền), ba nút này chuyển sang `href="#view-…"`, và
+ * `check_hero_links` dưới đây khẳng định MỌI anchor trong `.hero-actions` đều
+ * trỏ tới một `section.view` CÓ THẬT trong chính document này. Như vậy không
+ * cần đoán route nào tồn tại: nếu đích không có trong DOM thì đó là lỗi.
+ */
+function wireHeroLinks() {
+  $$('.hero-actions a[href^="#view-"]').forEach((a) => {
+    a.addEventListener('click', (e) => {
+      const id = a.getAttribute('href').slice(1);
+      if (!document.getElementById(id)) return;   // để trình duyệt xử lý, đừng chặn
+      e.preventDefault();
+      showView(id.replace(/^view-/, ''));
+    });
+  });
 }
 
 /* -------------------------------------------------------------- overview */

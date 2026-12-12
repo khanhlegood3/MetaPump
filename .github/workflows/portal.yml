@@ -99,6 +99,35 @@ jobs:
         env: { PORTAL_UI_REQUIRE: '1' }
         run: node scripts/check_portal_ui.mjs
 
+      # ADR-0044: trang /tasks. Kiểm bằng jsdom vì lỗi thật của trang này KHÔNG
+      # hiện ra ở HTTP: mọi tệp trả 200, nhưng bảng rỗng vì module dữ liệu nằm ở
+      # đường dẫn server không phục vụ. Đếm thẻ trên DOM thật là cách duy nhất bắt được.
+      - name: Bảng việc /tasks render đúng (jsdom)
+        env: { TASKS_UI_REQUIRE: '1' }
+        run: node scripts/check_tasks_page.mjs
+
+      # Cùng lý do `gen_portal_data.mjs --check`: dữ liệu bảng việc là bản sinh,
+      # và một bản sinh không ai kiểm sẽ lệch khỏi docs/08-adr — lúc đó bảng nói
+      # về một trạng thái dự án không còn đúng, mà không có gì đỏ.
+      - name: Bảng việc khớp tài liệu nguồn
+        run: python3 scripts/check_work_items_sync.py
+
+      # Cùng lớp lỗi `hidden`, lần thứ ba trong repo. `hidden` chỉ là
+      # `display:none` của user-agent; một `.cls { display: flex }` của tác giả
+      # đè lên nó, nên `el.hidden = true` chạy mà màn hình không đổi. Đã mắc ở
+      # drawer /tasks (nút ✕) và ở huy hiệu #oq-count. Cổng truy từ biến JS →
+      # id → class → `display` để chỉ báo lỗi thật, không báo theo tệp.
+      - name: Thuộc tính `hidden` thật sự ẩn (không bị `display` đè)
+        run: node scripts/check_hidden_attr.mjs
+
+      # Hai lần production hỏng giao diện trong khi cổng local xanh, vì không
+      # cổng nào TẢI tài nguyên mà HTML tham chiếu — `curl`/`fetch` chỉ lấy
+      # document, và `server.mjs` phục vụ tài nguyên bằng route riêng nên
+      # không thấy `vercel.json` bắt sai. Cổng này dựng server thật rồi tải
+      # từng tài nguyên, kiểm MIME, và chặn tài nguyên nằm cạnh tiền tố trang.
+      - name: Tài nguyên HTML trỏ tới đều tải được (CSS/JS/MIME)
+        run: node scripts/check_assets.mjs
+
       - name: Kiểm cổng tài liệu (file KHÔNG được lộ trước khi nhập mã)
         env: { PORTAL_UI_REQUIRE: '1' }
         run: node scripts/check_dossier_ui.mjs
