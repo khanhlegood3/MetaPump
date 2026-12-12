@@ -390,6 +390,17 @@ describe('mô phỏng router Vercel — vercel.json thật sự định tuyến 
           if (want) assert.match(ct, new RegExp(want), `${u} MIME: ${ct}`);
         }
 
+        // Font được CSS yêu cầu, không xuất hiện trong danh sách URL của HTML.
+        const css = await (await fetch(`${base}/assets/app.css`)).text();
+        const fontUrls = [...css.matchAll(/url\(['"]?(\/assets\/[^'"\s)]+\.woff2)['"]?\)/g)].map((m) => m[1]);
+        assert.ok(fontUrls.includes('/assets/manrope.woff2'), 'CSS phải tải Manrope có bộ ký tự tiếng Việt');
+        for (const url of fontUrls) {
+          const font = await fetch(`${base}${url}`);
+          assert.equal(font.status, 200, url);
+          assert.equal(font.headers.get('content-type'), 'font/woff2', url);
+          assert.equal(Buffer.from(await font.arrayBuffer()).toString('ascii', 0, 4), 'wOF2', url);
+        }
+
         for (const [p, type] of [
           ['/assets/app.css', 'text/css'],
           ['/assets/app.js', 'javascript'],
