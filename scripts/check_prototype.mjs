@@ -8,6 +8,7 @@
  *   4. không reference ra ngoài (offline-safe, incognito-safe)
  *   5. router render được TẤT CẢ màn hình, có nội dung
  *   6. click mọi button không ném exception
+ *   7. danh mục tìm, sắp xếp và chỉ liên kết bản có mô phỏng
  *
  * Chạy:  npm i --no-save jsdom && node scripts/check_prototype.mjs
  * CI:    .github/workflows/prototype.yml
@@ -65,6 +66,28 @@ setTimeout(() => {
     if (!el || !el.classList.contains('on') || el.textContent.trim().length < 50) navBad.push(s);
   }
   navBad.length ? fail(`màn hình không render được: ${navBad.join(', ')}`) : ok(`${SCREENS.length} route render đủ nội dung`);
+
+  const search = doc.getElementById('catalogSearch');
+  const sort = doc.getElementById('catalogSort');
+  const names = () => [...doc.querySelectorAll('#rail .tile-title')].map(el => el.textContent);
+  const update = (control, value, type) => {
+    control.value = value;
+    control.dispatchEvent(new window.Event(type, { bubbles: true }));
+  };
+  const initial = names();
+  update(search, 'líNh', 'input');
+  const matches = names().join('|') === 'Neon Drift|Tile Zen';
+  update(search, 'không tồn tại trong danh mục', 'input');
+  const empty = names().length === 0 && !doc.getElementById('catalogEmpty').hidden;
+  update(search, '', 'input');
+  update(sort, 'score', 'change');
+  const scores = [...doc.querySelectorAll('#rail .tile-score')].map(el => Number(el.textContent.trim()));
+  const sorted = scores.length === initial.length && scores.every((score, i) => i === 0 || scores[i - 1] >= score);
+  const links = [...doc.querySelectorAll('#rail [data-go]')];
+  const correctLink = links.length === 1 && links[0].closest('article').querySelector('.tile-title').textContent === 'Neon Drift';
+  update(sort, 'featured', 'change');
+  if (initial.length !== 6 || !matches || !empty || !sorted || !correctLink) fail('danh mục phiên bản hoạt động sai');
+  else ok('danh mục: tìm kiếm không dấu, trạng thái rỗng, sắp xếp và liên kết đúng');
 
   let clicks = 0;
   for (const b of doc.querySelectorAll('button')) {
