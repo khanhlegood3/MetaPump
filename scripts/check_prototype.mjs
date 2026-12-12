@@ -153,6 +153,19 @@ setTimeout(() => {
     fail('danh bạ studio không khớp danh mục, tìm sai hoặc lẫn với công cụ mô phỏng');
   } else ok('studio: nhóm đúng game và phiên bản, tìm theo studio hoặc game, tách công cụ mô phỏng');
 
+  const libraryNav = doc.querySelector('#nav > a[href="#library"][data-go="library"]');
+  const libraryCatalogLink = doc.querySelector('.catalog a[href="#library"][data-go="library"]');
+  doc.querySelector('#nav [data-go="home"]').click();
+  libraryNav?.click();
+  const libraryFromNav = window.location.hash === '#library'
+    && libraryNav?.getAttribute('aria-current') === 'page'
+    && !doc.querySelector('#moreNav').open;
+  doc.querySelector('#nav [data-go="home"]').click();
+  libraryCatalogLink?.click();
+  if (!libraryFromNav || window.location.hash !== '#library' || doc.activeElement.id !== 'library-title')
+    fail('thư viện: không mở được từ thanh điều hướng chính hoặc danh mục');
+  else ok('thư viện: mở trực tiếp từ điều hướng chính và danh mục');
+
   const storageKey = 'game9k.library.v1';
   const neon = 'neon_drift@1.5.0';
   const changeStatus = (root, value) => update(doc.querySelector(`${root} select[data-library-version="${neon}"]`), value, 'change');
