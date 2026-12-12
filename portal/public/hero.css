@@ -1,138 +1,66 @@
-/*
- * hero.css — dải mở đầu của trang chủ portal.
- *
- * Tách khỏi app.css vì đây là mảng thị giác duy nhất trong portal dùng nền
- * tối. Toàn bộ phần còn lại là "giấy" sáng; dải này là bìa của tập tài liệu.
- * Để chung một tệp thì hai hệ màu nằm cạnh nhau và người sửa sau rất dễ trộn
- * biến của hệ này sang hệ kia.
- *
- * Chỉ chứa bố cục của riêng dải mở đầu (hero + dải chỉ số nhanh). Không có
- * quy tắc nào ở đây được dùng bởi màn hình khác.
- */
-
-.hero {
-  background: var(--navy);
-  color: #f2ede2;
-  position: relative;
-  overflow: hidden;
-  border-bottom: 1px solid var(--navy-2);
+/* Hallmark-inspired editorial cover: a clear headline, one lead action, and a ruled index of real project facts. */
+/* The overview gets the cover; operational views start directly at their content. */
+:root {
+  --cover-ink: #fbf7ef;
+  --cover-muted: #c8d3dd;
+  --cover-rule: #476079;
+  --cover-index: #122a42;
+  --cover-accent: #ffd378;
+  --cover-focus: #ffe0a0;
 }
 
-/*
- * Một lớp lưới mảnh, chỉ đủ để nền không phẳng lì. Không dùng ảnh: CSP chỉ cho
- * 'self', và một ảnh nền sẽ làm tăng thời gian tải trang đầu — thứ nhà đầu tư
- * mở bằng điện thoại.
- */
-.hero::before {
-  content: '';
-  position: absolute; inset: 0;
-  background-image:
-    linear-gradient(rgba(242, 237, 226, .045) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(242, 237, 226, .045) 1px, transparent 1px);
-  background-size: 56px 56px;
-  pointer-events: none;
-  mask-image: radial-gradient(ellipse 90% 70% at 20% 0%, #000 40%, transparent 100%);
-  -webkit-mask-image: radial-gradient(ellipse 90% 70% at 20% 0%, #000 40%, transparent 100%);
-}
-
+.hero { background: var(--navy); color: var(--cover-ink); }
 .hero-inner {
-  position: relative;
-  padding: 62px 0 54px;
+  padding-block: clamp(32px, 5vw, 74px);
   display: grid;
-  grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
-  gap: 56px;
-  align-items: start;
-}
-@media (max-width: 1000px) {
-  .hero-inner { grid-template-columns: 1fr; gap: 34px; padding: 44px 0 40px; }
-}
-
-.hero-eyebrow {
-  display: inline-flex; align-items: center; gap: 9px;
-  font-family: var(--mono); font-size: 10px; letter-spacing: .16em;
-  text-transform: uppercase; font-weight: 600;
-  color: var(--amber);
-  border: 1px solid rgba(240, 169, 30, .32);
-  background: rgba(240, 169, 30, .09);
-  padding: 5px 11px; border-radius: 999px;
-  margin-bottom: 22px;
-}
-.hero-eyebrow .dot {
-  width: 5px; height: 5px; border-radius: 50%; background: var(--amber);
-  box-shadow: 0 0 8px var(--amber);
-}
-
-/*
- * Tiêu đề lớn dùng serif, cỡ theo viewport. Trên nền navy, serif sáng đọc ra
- * như bìa báo cáo thường niên — đúng giọng điệu cần, và khác hẳn một landing
- * page sản phẩm.
- */
-.hero h1 {
-  color: #fbf7ef;
-  font-size: clamp(34px, 4.6vw, 58px);
-  line-height: 1.05;
-  letter-spacing: -.028em;
-  margin-bottom: 18px;
-  max-width: 20ch;
-}
-.hero h1 em {
-  font-style: italic;
-  color: var(--amber);
-  font-weight: 500;
-}
-
-.hero-lede {
-  color: rgba(242, 237, 226, .76);
-  font-size: 16px;
-  line-height: 1.7;
-  max-width: 60ch;
-}
-
-.hero-actions { display: flex; gap: 11px; flex-wrap: wrap; margin-top: 26px; }
-
-/* ---- danh sách bảo chứng: bốn dòng, mỗi dòng một điều người đọc cần tin ---- */
-.hero-facts {
-  display: grid; gap: 1px;
-  background: rgba(242, 237, 226, .12);
-  border: 1px solid rgba(242, 237, 226, .12);
-  border-radius: var(--r);
-  overflow: hidden;
-}
-.hero-fact {
-  background: var(--navy);
-  padding: 15px 17px;
-  display: grid; grid-template-columns: 26px 1fr; gap: 12px;
-  align-items: start;
-}
-.hero-fact .k {
-  font-family: var(--mono); font-size: 10px; letter-spacing: .06em;
-  color: var(--amber); padding-top: 2px; font-weight: 700;
-}
-.hero-fact .t { font-size: 13px; color: #f2ede2; line-height: 1.45; font-weight: 520; }
-.hero-fact .d { font-size: 11.5px; color: rgba(242, 237, 226, .55); line-height: 1.5; margin-top: 3px; }
-
-/* ---- dải chỉ số ngay dưới hero: ba con số đọc từ repo ---- */
-.hero-strip {
-  border-top: 1px solid var(--navy-2);
-  background: rgba(0, 0, 0, .18);
-}
-.hero-strip .shell {
-  display: flex; gap: 40px; flex-wrap: wrap;
-  padding: 16px 28px;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  gap: clamp(28px, 5vw, 84px);
   align-items: center;
 }
-.hero-stat { display: flex; align-items: baseline; gap: 8px; }
+.hero h1 {
+  max-width: 15ch; margin-bottom: 18px;
+  color: var(--cover-ink); font-weight: 600;
+  font-size: clamp(38px, 5.25vw, 70px);
+  line-height: 1.04; letter-spacing: -.037em;
+  overflow-wrap: break-word;
+}
+.hero-lede { max-width: 50ch; color: var(--cover-muted); font-size: 16px; line-height: 1.65; }
+.hero-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 9px 14px; margin-top: 25px; }
+.hero-actions .btn { min-height: 42px; white-space: normal; text-align: center; }
+.hero-actions .btn:not(.primary) { border-color: var(--cover-rule); }
+.hero-actions .btn.primary:hover { background: var(--cover-accent); color: var(--navy); border-color: var(--cover-accent); }
+.hero-actions a:focus-visible { outline: 2px solid var(--cover-focus); outline-offset: 3px; }
+
+.hero-facts { border-block: 1px solid var(--cover-rule); }
+.hero-fact {
+  display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 10px;
+  align-items: start; padding: 12px 0;
+}
+.hero-fact + .hero-fact { border-top: 1px solid var(--cover-rule); }
+.hero-fact .k { color: var(--cover-accent); font-family: var(--mono); font-size: 12px; }
+.hero-fact .t { font-size: 14px; font-weight: 700; line-height: 1.4; }
+.hero-fact .d { color: var(--cover-muted); font-size: 12px; line-height: 1.5; margin-top: 3px; }
+
+.hero-strip { background: var(--cover-index); border-top: 1px solid var(--cover-rule); }
+.hero-strip .shell {
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)) minmax(0, auto);
+  gap: 10px 14px; align-items: center; padding-block: 15px;
+}
+.hero-stat { min-width: 0; padding-inline-end: 10px; }
+.hero-stat + .hero-stat { border-inline-start: 1px solid var(--cover-rule); padding-inline-start: 14px; }
 .hero-stat .n {
-  font-family: var(--serif); font-size: 20px; font-weight: 600;
-  color: #fbf7ef; font-variant-numeric: tabular-nums; letter-spacing: -.02em;
+  display: block; font-family: var(--serif); font-size: 25px; line-height: 1.2;
+  color: var(--cover-ink); font-variant-numeric: tabular-nums;
 }
-.hero-stat .l {
-  font-family: var(--mono); font-size: 10px; letter-spacing: .12em;
-  text-transform: uppercase; color: rgba(242, 237, 226, .5);
-  font-weight: 600;
+.hero-stat .l, .hero-strip .note { color: var(--cover-muted); font-size: 12px; }
+
+@media (max-width: 800px) {
+  .hero-inner { grid-template-columns: minmax(0, 1fr); }
+  .hero h1 { max-width: 20ch; }
+  .hero-strip .shell { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .hero-strip .note { grid-column: 1 / -1; }
 }
-.hero-strip .spacer { flex: 1; }
-.hero-strip .note {
-  font-size: 11.5px; color: rgba(242, 237, 226, .45);
-  font-family: var(--mono); letter-spacing: .03em;
+@media (max-width: 480px) {
+  .hero-strip .shell { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 14px; }
+  .hero-stat:nth-child(3) { border-inline-start: 0; padding-inline-start: 0; }
 }

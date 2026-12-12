@@ -11,29 +11,17 @@
 <body>
 
 <header class="top">
-  <div class="shell">
-    <div class="brand">
-      <div class="brand-mark" aria-hidden="true">G9</div>
-      <div>
-        <div class="brand-name">Game9K</div>
-        <div class="brand-sub">Portal đóng góp mở</div>
-      </div>
-    </div>
-
-    <nav class="tabs" id="tabs">
-      <button data-view="overview" aria-current="page">Tổng quan</button>
-      <button data-view="board">Việc &amp; Bug</button>
-      <button data-view="gates">Cổng chất lượng</button>
-      <button data-view="questions">Câu hỏi mở <span class="badge warn" id="oq-count" hidden>0</span></button>
-      <button data-view="dossier">Tài liệu dự án</button>
-      <button data-view="play">Playground</button>
-      <button data-view="access">Phân quyền</button>
-    </nav>
-
-    <div class="spacer"></div>
+  <div class="shell portal-header">
+    <a class="brand" href="/portal" aria-label="Game9K — Trang tổng quan Portal">
+      <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3 3 8v8l9 5 9-5V8L12 3Zm0 3.2 5.9 3.3-5.9 3.3-5.9-3.3L12 6.2Zm-6 5.9 4.6 2.6v2.6L6 14.7v-2.6Zm7.4 5.2v-2.6l4.6-2.6v2.6l-4.6 2.6Z"/></svg></span>
+      <span class="brand-text">
+        <span class="brand-name">Game9K</span>
+        <span class="brand-sub">Portal đóng góp mở</span>
+      </span>
+    </a>
 
     <span class="chip" id="mode-chip" title="Trạng thái kết nối GitHub">
-      <span class="dot"></span><span id="mode-text">…</span>
+      <span id="mode-text">Đang kết nối</span>
     </span>
 
     <div class="actor">
@@ -42,9 +30,23 @@
           <option>Đang tải…</option>
         </select>
       </div>
-      <div id="auth-slot" class="row" style="gap:9px;"></div>
+      <div id="auth-slot" class="row"></div>
       <div class="avatar" id="me-avatar">?</div>
     </div>
+
+    <button class="portal-menu-toggle" id="portal-menu-toggle" type="button" aria-label="Chọn mục Portal: Tổng quan" aria-controls="tabs" aria-expanded="false" hidden>
+      <span id="portal-current-view">Tổng quan</span>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+    </button>
+    <nav class="tabs" id="tabs" aria-label="Điều hướng Portal">
+      <button type="button" data-view="overview" aria-current="page"><span>Tổng quan</span></button>
+      <button type="button" data-view="board"><span>Việc &amp; Bug</span></button>
+      <button type="button" data-view="gates"><span>Cổng chất lượng</span></button>
+      <button type="button" data-view="questions"><span>Câu hỏi mở</span> <span class="badge warn" id="oq-count" hidden>0</span></button>
+      <button type="button" data-view="dossier"><span>Tài liệu dự án</span></button>
+      <button type="button" data-view="play"><span>Playground</span></button>
+      <button type="button" data-view="access"><span>Phân quyền</span></button>
+    </nav>
   </div>
 </header>
 
@@ -53,26 +55,19 @@
   được ba câu trong một màn hình: đây là cái gì, đang ở đâu, và số liệu có đáng
   tin không. Mọi con số dưới đây đọc từ repo — không có số nào nhập tay.
 -->
-<section class="hero">
+<section class="hero" id="portal-intro" aria-labelledby="portal-intro-title">
   <div class="shell hero-inner">
     <div>
-      <span class="hero-eyebrow"><span class="dot"></span>Game9K · trạng thái chương trình, đọc thẳng từ repo</span>
-      <h1>Một nền tảng game, <em>được viết như một bản giao kèo.</em></h1>
-      <p class="hero-lede">
-        Mỗi quyết định thiết kế đều nằm trong một tài liệu có số, có người chịu
-        trách nhiệm và có cổng ký. Bảng việc, câu hỏi mở và tiến độ dưới đây
-        không phải báo cáo ai đó viết cho bạn — chúng được sinh ra từ chính các
-        tệp đang dùng để xây sản phẩm. Bạn đọc được cùng một sự thật mà đội
-        ngũ đang đọc.
-      </p>
+      <h1 id="portal-intro-title">Theo dõi tiến độ Game9K</h1>
+      <p class="hero-lede">Xem việc còn tồn, các cổng chất lượng và quyết định đang mở từ chính tài liệu và bảng việc của dự án.</p>
       <div class="hero-actions">
         <a class="btn primary on-dark" href="#view-overview" id="hero-cta-status">Xem trạng thái chương trình</a>
-        <a class="btn on-dark" href="/tasks">Bảng việc còn tồn &rarr;</a>
-        <a class="btn on-dark" href="#view-dossier" id="hero-cta-dossier">Tài liệu cho nhà đầu tư</a>
+        <a class="btn on-dark" href="/tasks">Xem bảng việc còn tồn</a>
+        <a class="btn on-dark" href="#view-dossier" id="hero-cta-dossier">Tài liệu dự án</a>
       </div>
     </div>
 
-    <div class="hero-facts">
+    <div class="hero-facts" aria-label="Nguyên tắc vận hành">
       <div class="hero-fact">
         <span class="k">01</span>
         <div>
@@ -110,8 +105,7 @@
       <div class="hero-stat"><span class="n" id="hs-open">—</span><span class="l">quyết định còn mở</span></div>
       <div class="hero-stat"><span class="n" id="hs-q">—</span><span class="l">câu hỏi chưa trả lời</span></div>
       <div class="hero-stat"><span class="n" id="hs-items">—</span><span class="l">việc còn tồn</span></div>
-      <div class="spacer"></div>
-      <span class="note">sinh từ docs/08-adr · không nhập tay</span>
+      <span class="note">Nguồn: <span class="mono">docs/08-adr</span></span>
     </div>
   </div>
 </section>
@@ -141,7 +135,7 @@
       <div class="gate-rail" id="gate-rail"></div>
     </div>
 
-    <div class="grid" style="grid-template-columns: 1.15fr .85fr;">
+    <div class="grid portal-columns overview-columns">
       <div class="card">
         <div class="card-h">
           <h2>Đang chặn tiến độ</h2>
@@ -290,7 +284,7 @@
         bị rò rỉ, mã đó chỉ ra đúng lượt xem đã phát sinh.</p>
     </div>
 
-    <div class="grid" style="grid-template-columns: 1.05fr .95fr;">
+    <div class="grid portal-columns dossier-columns">
       <div class="card">
         <div class="card-h">
           <div>
@@ -388,7 +382,7 @@
       <table class="matrix" id="perm-matrix"></table>
     </div>
 
-    <div class="grid" style="grid-template-columns:1fr 1fr;margin-top:16px;">
+    <div class="grid portal-columns access-columns">
       <div class="card">
         <h3 style="margin-bottom:8px;">Ba luật không thể lách</h3>
         <div class="blocker"><div class="mark bad">1</div><div>

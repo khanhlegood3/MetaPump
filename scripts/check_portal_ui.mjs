@@ -317,6 +317,31 @@ assert(!kpiText.includes('NaN') && !kpiText.includes('undefined'), 'KPI không c
   await wait(150);
 }
 
+// ---------- menu thu gọn: trạng thái, Escape và đích của focus ----------
+{
+  const toggle = $('#portal-menu-toggle');
+  const tabs = $('#tabs');
+  const board = tabs.querySelector('[data-view="board"]');
+  assert(!toggle.hidden && toggle.getAttribute('aria-controls') === tabs.id,
+    'nút menu xuất hiện khi JS sẵn sàng và điều khiển đúng vùng điều hướng');
+  toggle.click();
+  assert(toggle.getAttribute('aria-expanded') === 'true', 'nút menu mở danh sách');
+  board.focus();
+  board.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+  assert(toggle.getAttribute('aria-expanded') === 'false' && w.document.activeElement === toggle,
+    'Escape đóng menu và đưa focus về nút mở');
+  toggle.click();
+  board.click();
+  assert(toggle.getAttribute('aria-expanded') === 'false'
+    && $('#portal-current-view').textContent === 'Việc & Bug'
+    && tabs.querySelector('[aria-current="page"]') === board,
+  'chọn mục đóng menu và cập nhật nhãn cùng aria-current');
+  assert($('#portal-intro').hidden && $('#view-board').contains(w.document.activeElement),
+    'màn hình việc không bị dải mở đầu che và nhận focus');
+  tabs.querySelector('[data-view="overview"]').click();
+  assert(!$('#portal-intro').hidden, 'trở lại tổng quan hiển thị dải mở đầu');
+}
+
 // ---------- chuyển tab ----------
 for (const view of ['board', 'gates', 'play', 'access', 'overview']) {
   const btn = $$('#tabs button').find((b) => b.dataset.view === view);
