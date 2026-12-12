@@ -144,12 +144,12 @@
     </a>
     <nav class="nav" id="nav" aria-label="Điều hướng chính">
       <button data-go="home" class="on" aria-current="page">Khám phá</button>
-      <button data-go="launch">Launchpad</button>
+      <a class="nav-library" href="#library" data-go="library">Thư viện của tôi</a>
       <button data-go="studio">Studio</button>
       <details id="moreNav">
         <summary>Thêm <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
         <div class="nav-menu">
-          <button data-go="library">Thư viện của tôi</button>
+          <button data-go="launch">Launchpad</button>
           <button data-go="game">Game</button>
           <button data-go="play">Chơi Neon Drift</button>
           <button data-go="rate">Đánh giá</button>
@@ -205,7 +205,7 @@
       <div>
         <h2 id="catalog-title">Khám phá phiên bản</h2>
         <p>Danh mục và điểm đánh giá trong bản mô phỏng.</p>
-        <button class="catalog-library-link" data-go="library">Mở thư viện của tôi</button>
+        <a class="btn btn-ghost catalog-library-link" href="#library" data-go="library">Mở thư viện của tôi</a>
       </div>
       <div class="catalog-tools" id="catalogTools" hidden>
         <label class="search">
@@ -945,7 +945,7 @@ const NAVMAP = {compare:'game', proof:'game', escrow:'launch', 'studio-tools':'s
 function go(name){
   if(!SCREENS.includes(name)) name = 'home';
   SCREENS.forEach(s => $('#s-'+s).classList.toggle('on', s === name));
-  $$('#nav button').forEach(b => {
+  $$('#nav [data-go]').forEach(b => {
     const current = (NAVMAP[name] || name) === b.dataset.go;
     b.classList.toggle('on', current);
     if (current) b.setAttribute('aria-current', 'page');
@@ -1083,7 +1083,7 @@ function renderTiles(games){
         ${g.playable ? `<button class="tile-link" data-go="game" aria-label="Xem mô phỏng Neon Drift">Xem phiên bản</button>` : '<span>Chưa có bản chơi</span>'}
       </div>
       <label class="tile-library">
-        <span>Thư viện</span>
+        <span>Trạng thái chơi</span>
         <select data-library-version="${versionKey(g)}" aria-label="Trạng thái chơi ${g.t} v${g.v}">
           ${statusOptions(library.get(versionKey(g)))}
         </select>

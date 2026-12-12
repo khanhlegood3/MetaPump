@@ -56,8 +56,10 @@ body { background: var(--bg-0); font-family: var(--font-ui); }
 .logo-type { line-height: 1; }
 .logo-type small { display: block; color: var(--text-2); font-size: 10px; font-weight: 700; letter-spacing: .01em; margin-top: 3px; }
 .nav { overflow: visible; flex: 1; justify-content: center; align-items: center; margin: 0; gap: 6px; }
-.nav button, .nav summary { display: block; padding: 9px 12px; border-radius: var(--r-sm); font-weight: 700; }
-.nav button.on, .nav summary.on { background: var(--bg-2); color: var(--brand); box-shadow: none; }
+.nav button, .nav-library, .nav summary { display: block; padding: 9px 12px; border-radius: var(--r-sm); font-weight: 700; }
+.nav button.on, .nav-library.on, .nav summary.on { background: var(--bg-2); color: var(--brand); box-shadow: none; }
+.nav-library { color: var(--brand); font-size: 13px; white-space: nowrap; }
+.nav-library:hover { background: var(--bg-2); }
 .nav details { position: relative; }
 .nav summary { cursor: pointer; list-style: none; font-size: 13px; white-space: nowrap; color: var(--text-1); }
 .nav summary::-webkit-details-marker { display: none; }
@@ -139,9 +141,10 @@ body { background: var(--bg-0); font-family: var(--font-ui); }
 
 @media (max-width: 820px) {
   .top-in { display: grid; grid-template-columns: 1fr auto; gap: 8px 12px; min-height: auto; }
-  .nav { grid-row: 2; grid-column: 1 / -1; justify-content: flex-start; gap: 0; }
-  .nav button, .nav summary { padding-inline: 8px; }
-  .nav-menu { right: auto; left: 0; }
+  .nav { position: relative; grid-row: 2; grid-column: 1 / -1; justify-content: flex-start; gap: 0; }
+  .nav button, .nav-library, .nav summary { padding-inline: 8px; }
+  .nav details { position: static; }
+  .nav-menu { right: 38px; }
   .nav-menu button { padding-inline: 10px; }
   .catalog-head { align-items: flex-start; flex-direction: column; }
   .catalog-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -163,7 +166,7 @@ body { background: var(--bg-0); font-family: var(--font-ui); }
   .home-overview dl { grid-template-columns: minmax(0, 1fr); }
   .home-overview dl div { border-top: 1px solid var(--line); padding-block: 12px; }
 }
-@media (max-width: 365px) { .nav button, .nav summary { font-size: 12px; padding-inline: 7px; } }
+@media (max-width: 365px) { .nav button, .nav-library, .nav summary { font-size: 12px; padding-inline: 7px; } }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }
@@ -177,7 +180,7 @@ body { background: var(--bg-0); font-family: var(--font-ui); }
   .guide-btn { width: 35px; height: 35px; background: var(--bg-2); color: var(--text-0); border: 1px solid var(--line); }
   .guide-btn:hover { background: var(--bg-1); color: var(--brand); }
   .guide-panel { top: calc(100% + 8px); right: 0; bottom: auto; left: auto; }
-  .nav { padding-right: 38px; }
+  .nav { flex-wrap: wrap; padding-right: 38px; }
 }
 
 /* #play shares the dedicated game's iframe but does not open a Play SDK session. */
@@ -230,8 +233,8 @@ body { background: var(--bg-0); font-family: var(--font-ui); }
 }
 
 /* Personal, browser-local game library. */
-.catalog-library-link { padding: 4px 0 0; margin-top: 4px; color: var(--brand); font-size: 13px; font-weight: 750; text-underline-offset: 3px; }
-.catalog-library-link:hover { text-decoration: underline; }
+.catalog-library-link { padding: 7px 10px; margin-top: 8px; color: var(--brand); font-size: 13px; }
+.catalog-library-link:hover { border-color: var(--brand); }
 .library-head { display: flex; align-items: end; justify-content: space-between; flex-wrap: wrap; gap: 12px 18px; margin: 12px 0 20px; }
 .library-head h1 { font-size: clamp(30px, 4vw, 44px); font-weight: 800; }
 .library-head p { margin: 0; }
