@@ -714,6 +714,8 @@ Trả lời một câu cụ thể: **"còn gì chưa xong?"** — đọc thẳng
 
 Dữ liệu: `node scripts/extract_work_items.mjs` → `portal/public/work-items.generated.mjs`.
 
+**Hướng thiết kế:** dùng hệ giấy ấm, serif cho tiêu đề, navy/amber làm trục nhận diện và thẻ nguồn có cấp bậc — đồng bộ với portal thay vì một dashboard xanh đen riêng. Cách tiếp cận tham khảo nguyên tắc thiết kế theo công việc và kiểm soát “AI slop” của [`hallmark-designai`](https://github.com/khanhlx6/hallmark-designai) (MIT); không chép mã, theme, ảnh hay component.
+
 **Trang KHÔNG làm gì:** không tạo/sửa/đóng việc · không giữ trạng thái riêng · không gọi API ·
 không gọi GitHub · không tự gán người phụ trách · **không có cột `Done`** (ADR `Accepted` tự rời bảng).
 
