@@ -11,6 +11,7 @@
  *   7. danh mục tìm, sắp xếp và chỉ liên kết bản có mô phỏng
  *   8. #play nạp game thật và giải phóng iframe khi rời màn hình
  *   9. hồ sơ studio khớp danh mục và tách khỏi thông tin bản nháp
+ *  10. thư viện lưu, lọc và xóa trạng thái theo phiên bản
  *
  * Chạy:  npm i --no-save jsdom && node scripts/check_prototype.mjs
  * CI:    .github/workflows/prototype.yml
@@ -35,13 +36,13 @@ const vc = new VirtualConsole();
 vc.on('jsdomError', (e) => errors.push('jsdomError: ' + e.message));
 vc.on('error', (...a) => errors.push('console.error: ' + a.join(' ')));
 
-const dom = new JSDOM(html, { runScripts: 'dangerously', virtualConsole: vc, pretendToBeVisual: true });
+const dom = new JSDOM(html, { url: 'https://example.test/', runScripts: 'dangerously', virtualConsole: vc, pretendToBeVisual: true });
 const { window } = dom;
 const doc = window.document;
 
 // Danh sách màn hình bắt buộc. Thêm màn hình mới ⇒ thêm vào đây (đây là hợp đồng P02).
 // dossier/dossierview = SCR-33/35 của module M11 (hồ sơ dự án).
-const SCREENS = ['home','game','play','rate','compare','proof','launch','escrow','season','rewards','wallet','studio','dash','trust','auth','dossier','dossierview'];
+const SCREENS = ['home','library','game','play','rate','compare','proof','launch','escrow','season','rewards','wallet','studio','dash','trust','auth','dossier','dossierview'];
 let failed = false;
 const fail = (m) => { failed = true; console.log('❌ ' + m); };
 const ok = (m) => console.log('✅ ' + m);
@@ -132,6 +133,33 @@ setTimeout(() => {
       || !doc.getElementById('btnSubmitVersion').disabled) {
     fail('hồ sơ studio không khớp danh mục hoặc lẫn với bản nháp');
   } else ok('studio: tên, game và phiên bản khớp danh mục; bản nháp có nhãn riêng');
+
+  const storageKey = 'game9k.library.v1';
+  const neon = 'neon_drift@1.5.0';
+  const changeStatus = (root, value) => update(doc.querySelector(`${root} select[data-library-version="${neon}"]`), value, 'change');
+  changeStatus('#rail', 'planned');
+  const stored = window.localStorage.getItem(storageKey);
+  const restored = new JSDOM(html, {
+    url: 'https://example.test/#library', runScripts: 'dangerously', virtualConsole: vc,
+    beforeParse(w) {
+      w.localStorage.setItem(storageKey, JSON.stringify({ ...JSON.parse(stored), 'neon_drift@0.0.0': 'played', 'tile_zen@1.2.3': 'invalid' }));
+    },
+  });
+  const restoredCards = [...restored.window.document.querySelectorAll('#library-list select')];
+  const restoredCurrentOnly = restoredCards.length === 1 && restoredCards[0].value === 'planned';
+  restored.window.close();
+  doc.querySelector('[data-library-filter="playing"]').click();
+  const emptyFilter = !doc.getElementById('library-empty').hidden;
+  doc.querySelector('[data-library-filter="planned"]').click();
+  changeStatus('#library-list', 'played');
+  const moved = !doc.getElementById('library-empty').hidden && JSON.parse(window.localStorage.getItem(storageKey))[neon] === 'played';
+  doc.querySelector('[data-library-filter="played"]').click();
+  changeStatus('#library-list', '');
+  const removed = !Object.hasOwn(JSON.parse(window.localStorage.getItem(storageKey)), neon)
+    && doc.querySelector(`#rail select[data-library-version="${neon}"]`).value === '';
+  doc.querySelector('[data-library-filter=""]').click();
+  if (!restoredCurrentOnly || !emptyFilter || !moved || !removed) fail('thư viện: lưu, khôi phục, lọc hoặc xóa không đúng');
+  else ok('thư viện: lưu, khôi phục, lọc và xóa trạng thái theo phiên bản');
 
   let clicks = 0;
   for (const b of doc.querySelectorAll('button')) {
