@@ -191,27 +191,42 @@ body { background: var(--bg-0); font-family: var(--font-ui); }
 #inline-play-status { margin: 0; padding: 9px 12px; color: var(--text-1); font-size: 13px; }
 .inline-play-info .btn { display: flex; width: 100%; margin-top: 10px; text-align: center; }
 
-/* Studio: keep publisher identity separate from the draft build. */
-.studio-page-head { display: flex; flex-wrap: wrap; align-items: start; justify-content: space-between; gap: 10px 16px; margin: 12px 0 20px; }
-.studio-page-head h1 { font-size: clamp(30px, 4vw, 44px); font-weight: 800; }
-.studio-page-head p { margin: 0; }
-.studio-profile { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); margin-bottom: 18px; overflow: clip; }
-.studio-profile > img { display: block; width: 100%; height: clamp(255px, 100%, 380px); min-height: 100%; object-fit: cover; object-position: 64% center; }
-.studio-profile-body { padding: clamp(16px, 3vw, 28px); }
-.studio-profile-body h2, .studio-grid h2 { font-size: 22px; font-weight: 800; }
-.studio-profile-data { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 16px; margin: 0 0 14px; }
-.studio-profile-data dt, .studio-fields label, .studio-field-label { display: block; color: var(--text-1); font-size: 13px; }
-.studio-profile-data dd { margin: 0; font-weight: 750; overflow-wrap: anywhere; }
-.studio-profile-data dd.muted { font-size: 13px; font-weight: 500; }
-.studio-profile-note { font-size: 13px; }
-.studio-profile-actions { display: flex; flex-wrap: wrap; gap: 7px; }
-.studio-profile-actions .btn { padding: 7px 10px; font-size: 13px; }
+/* Public studio directory and separate publishing demo. */
+.studio-hero { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 20px; padding: clamp(18px, 4vw, 40px); margin-top: 12px; background: linear-gradient(115deg, var(--bg-1), var(--bg-2)); }
+.studio-kicker { color: var(--brand); font-size: 12px; font-weight: 800; letter-spacing: .07em; }
+.studio-hero h1, .studio-page-head h1 { font-size: clamp(30px, 4vw, 44px); font-weight: 800; }
+.studio-hero p { max-width: 60ch; }
+.studio-totals { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; }
+.studio-totals div { display: flex; flex-direction: column-reverse; justify-content: start; flex: 1 0 max-content; padding: 10px 14px; border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--bg-0); }
+.studio-totals dt { color: var(--text-1); font-size: 12px; }
+.studio-totals dd { font-size: 24px; font-weight: 800; margin: 0; }
+.studio-disclosure { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 14px 0 24px; font-size: 13px; }
+.studio-page-head, .studio-demo-callout { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; margin: 12px 0 16px; }
+.studio-page-head h2, .studio-demo-callout h2, .studio-grid h2 { font-size: 20px; font-weight: 800; }
+.studio-hero p, .studio-page-head p, .studio-demo-callout p, .studio-card-head p { margin: 0; }
+.studio-search { flex: 0 1 290px; }
+.studio-directory { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.studio-card { min-width: 0; overflow-wrap: anywhere; }
+.studio-card-head { display: flex; align-items: center; gap: 10px; }
+.studio-card-head h3 { font-size: 18px; margin: 0; }
+.studio-card-head p, .studio-site { font-size: 12px; }
+.studio-monogram { display: grid; place-items: center; flex: 0 0 38px; height: 38px; border-radius: var(--r-sm); background: var(--bg-2); color: var(--brand); font-weight: 800; }
+.studio-site { margin: 12px 0 0; }
+.studio-games { list-style: none; padding: 0; margin: 12px 0 0; }
+.studio-games li { border-top: 1px solid var(--line); padding: 8px 0; font-size: 13px; }
+.studio-games li:last-child { padding-bottom: 0; }
+.studio-game-title { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-bottom: 4px; }
+.studio-games a { color: var(--brand); text-decoration: underline; text-underline-offset: 3px; }
+.studio-tools-links { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 12px; }
 .studio-grid { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); }
 .studio-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-bottom: 10px; }
-.studio-fields label, .studio-field-label { margin-bottom: 4px; }
-@media (max-width: 760px) {
-  .studio-profile, .studio-grid { grid-template-columns: minmax(0, 1fr); }
-  .studio-profile > img { min-height: 0; height: auto; aspect-ratio: 2.8; }
+.studio-fields label, .studio-field-label { display: block; margin-bottom: 4px; color: var(--text-1); font-size: 13px; }
+@media (max-width: 900px) {
+  .studio-directory { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 660px) {
+  .studio-hero, .studio-directory, .studio-grid { grid-template-columns: minmax(0, 1fr); }
+  .studio-search { flex: 1 1 100%; }
 }
 
 /* Personal, browser-local game library. */

@@ -10,7 +10,7 @@
  *   6. click mọi button không ném exception
  *   7. danh mục tìm, sắp xếp và chỉ liên kết bản có mô phỏng
  *   8. #play nạp game thật và giải phóng iframe khi rời màn hình
- *   9. hồ sơ studio khớp danh mục và tách khỏi thông tin bản nháp
+ *   9. danh bạ studio khớp danh mục và tách khỏi công cụ mô phỏng
  *  10. thư viện lưu, lọc và xóa trạng thái theo phiên bản
  *
  * Chạy:  npm i --no-save jsdom && node scripts/check_prototype.mjs
@@ -42,7 +42,7 @@ const doc = window.document;
 
 // Danh sách màn hình bắt buộc. Thêm màn hình mới ⇒ thêm vào đây (đây là hợp đồng P02).
 // dossier/dossierview = SCR-33/35 của module M11 (hồ sơ dự án).
-const SCREENS = ['home','library','game','play','rate','compare','proof','launch','escrow','season','rewards','wallet','studio','dash','trust','auth','dossier','dossierview'];
+const SCREENS = ['home','library','game','play','rate','compare','proof','launch','escrow','season','rewards','wallet','studio','studio-tools','dash','trust','auth','dossier','dossierview'];
 let failed = false;
 const fail = (m) => { failed = true; console.log('❌ ' + m); };
 const ok = (m) => console.log('✅ ' + m);
@@ -121,18 +121,37 @@ setTimeout(() => {
     else ok('#play: iframe thật, xác thực thông điệp và dọn khi thoát');
   }
 
-  const studio = doc.getElementById('studio-name');
-  const game = doc.getElementById('studio-game');
-  const ver = doc.getElementById('studio-catalog-version');
-  const tile = [...doc.querySelectorAll('#rail article')]
-    .find((card) => card.querySelector('.tile-title').textContent === game.textContent);
+  const studioCards = () => [...doc.querySelectorAll('#studio-directory article')];
+  const studioTitles = () => studioCards().map(card => card.querySelector('h3').textContent);
+  const catalog = [...doc.querySelectorAll('#rail article')].map(card => [
+    card.querySelector('.tile-studio').textContent, card.querySelector('.tile-title').textContent,
+    card.querySelector('.tile-version').textContent,
+  ].join('|')).sort();
+  const directory = studioCards().flatMap(card => [...card.querySelectorAll('.studio-games li')].map(row => [
+    card.querySelector('h3').textContent, row.querySelector('strong').textContent,
+    row.querySelector('.chip').textContent,
+  ].join('|'))).sort();
+  const link = doc.querySelector('#studio-directory a');
+  const grouped = studioCards().length === 5 && new Set(studioTitles()).size === 5
+    && JSON.stringify(directory) === JSON.stringify(catalog)
+    && doc.querySelectorAll('#studio-directory a').length === 1
+    && link.textContent.includes('Xem phiên bản') && link.closest('li').textContent.includes('Neon Drift');
+  const studioSearch = doc.getElementById('studio-search');
+  update(studioSearch, 'líNh', 'input');
+  const byStudio = studioTitles().join() === 'Linh Games' && studioCards()[0].querySelectorAll('li').length === 2;
+  update(studioSearch, 'mecha', 'input');
+  const byGame = studioTitles().join() === 'Nova Lab';
+  update(studioSearch, 'không có studio này', 'input');
+  const noStudio = studioCards().length === 0 && !doc.getElementById('studio-empty').hidden;
+  update(studioSearch, '', 'input');
+  doc.querySelector('#s-studio [data-go="studio-tools"]').click();
   const draft = doc.getElementById('studio-draft-version');
-  if (!tile || !studio.textContent || tile.querySelector('.tile-studio').textContent !== studio.textContent
-      || tile.querySelector('.tile-version').textContent !== `v${ver.textContent}`
-      || !draft.labels.length || draft.value === ver.textContent
-      || !doc.getElementById('btnSubmitVersion').disabled) {
-    fail('hồ sơ studio không khớp danh mục hoặc lẫn với bản nháp');
-  } else ok('studio: tên, game và phiên bản khớp danh mục; bản nháp có nhãn riêng');
+  const tools = window.location.hash === '#studio-tools' && doc.getElementById('s-studio-tools').contains(draft)
+    && draft.labels.length && doc.getElementById('btnSubmitVersion').disabled;
+  doc.querySelector('#s-studio-tools [data-go="studio"]').click();
+  if (!grouped || !byStudio || !byGame || !noStudio || !tools || window.location.hash !== '#studio') {
+    fail('danh bạ studio không khớp danh mục, tìm sai hoặc lẫn với công cụ mô phỏng');
+  } else ok('studio: nhóm đúng game và phiên bản, tìm theo studio hoặc game, tách công cụ mô phỏng');
 
   const storageKey = 'game9k.library.v1';
   const neon = 'neon_drift@1.5.0';
