@@ -3,16 +3,18 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Game9K · Bảng việc</title>
+<meta name="theme-color" content="#f7f4ed">
+<meta name="description" content="Bản tổng hợp việc còn mở trong Game9K, sinh trực tiếp từ tài liệu quyết định.">
+<title>Việc còn mở · Game9K</title>
 <link rel="stylesheet" href="/assets/tasks.css">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23b8f24a'/><text x='16' y='23' font-size='19' font-family='monospace' font-weight='bold' text-anchor='middle' fill='%230a1405'>M</text></svg>">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%230d2136'/><text x='16' y='22' font-size='13' font-family='Georgia,serif' font-weight='bold' text-anchor='middle' fill='%23f0a91e'>G9</text></svg>">
 </head>
 <body>
 
 <header class="tw-top">
   <div class="tw-shell tw-row">
     <div class="tw-brand">
-      <div class="tw-mark">M</div>
+      <div class="tw-mark" aria-hidden="true">G9</div>
       <div>
         <div class="tw-brand-name">Game9K</div>
         <div class="tw-brand-sub">Bảng việc · đọc từ repo</div>
@@ -28,16 +30,30 @@
 
 <main class="tw-shell">
 
-  <section class="tw-hero">
-    <div>
-      <span class="tw-eyebrow">Còn tồn · tính từ tài liệu, không nhập tay</span>
-      <h1>Việc còn mở</h1>
-      <p class="tw-lede">
-        Mỗi thẻ dưới đây là một <strong>thứ còn chưa đóng, đọc thẳng từ repo</strong>:
-        ADR chưa được ký, câu hỏi <span class="tw-mono">Q-…</span> chưa có câu trả lời,
-        mục <em>“ADR này KHÔNG bao gồm”</em>, và dòng tự khai <em>“chưa đo”</em>.
-        Không có số nào được nhập để trông đẹp hơn.
-      </p>
+  <section class="tw-hero" aria-labelledby="tasks-title">
+    <div class="tw-hero-grid">
+      <div>
+        <span class="tw-eyebrow">Bản tổng hợp chương trình · dữ liệu có nguồn</span>
+        <h1 id="tasks-title">Việc còn mở, nói bằng sự thật.</h1>
+        <p class="tw-lede">
+          Quyết định chưa ký, câu hỏi chưa trả lời, điều được chủ ý loại trừ và phép đo còn thiếu.
+          Mỗi thẻ đều xuất phát từ tài liệu trong repo — <strong>không có trạng thái nào được bịa để bảng trông hoàn chỉnh.</strong>
+        </p>
+        <div class="tw-hero-actions">
+          <a class="tw-button" href="#tw-board">Khám phá bảng việc <span aria-hidden="true">↓</span></a>
+          <a class="tw-button tw-button-secondary" href="https://github.com/khanhlegood3/MetaPump/tree/main/docs/08-adr" target="_blank" rel="noopener">Mở tài liệu nguồn ↗</a>
+        </div>
+      </div>
+      <aside class="tw-hero-note" aria-label="Nguồn và cách cập nhật">
+        <div class="tw-hero-note-label">NGUYÊN TẮC DỮ LIỆU</div>
+        <p class="tw-hero-note-title">Tài liệu là trạng thái. Bảng chỉ là bản chiếu.</p>
+        <dl>
+          <dt>Nguồn</dt><dd>ADR trong repo</dd>
+          <dt>Cập nhật</dt><dd>Sinh cùng bản build</dd>
+          <dt>Thao tác</dt><dd>Chỉ đọc</dd>
+        </dl>
+        <p class="tw-hero-note-foot">Mở một thẻ để xem lý do suy ra, người quyết và liên kết tới ADR gốc.</p>
+      </aside>
     </div>
   </section>
 

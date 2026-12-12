@@ -166,10 +166,10 @@ header.top .shell {
 
 .brand { display: flex; align-items: center; gap: 11px; flex-shrink: 0; }
 .brand-mark {
-  width: 32px; height: 32px; border-radius: 9px;
+  width: 36px; height: 36px; border-radius: 11px;
   background: var(--navy);
   display: grid; place-items: center;
-  color: var(--amber); font-weight: 800; font-size: 15px;
+  color: var(--amber); font-weight: 800; font-size: 12px; letter-spacing: -.04em;
   font-family: var(--serif);
   box-shadow: var(--shadow-sm);
 }
