@@ -19,9 +19,9 @@
 }
 .hero h1 {
   max-width: 15ch; margin-bottom: 18px;
-  color: var(--cover-ink); font-weight: 600;
+  color: var(--cover-ink); font-weight: 780;
   font-size: clamp(38px, 5.25vw, 70px);
-  line-height: 1.04; letter-spacing: -.037em;
+  line-height: 1.15; letter-spacing: -.032em;
   overflow-wrap: break-word;
 }
 .hero-lede { max-width: 50ch; color: var(--cover-muted); font-size: 16px; line-height: 1.65; }
@@ -49,7 +49,7 @@
 .hero-stat { min-width: 0; padding-inline-end: 10px; }
 .hero-stat + .hero-stat { border-inline-start: 1px solid var(--cover-rule); padding-inline-start: 14px; }
 .hero-stat .n {
-  display: block; font-family: var(--serif); font-size: 25px; line-height: 1.2;
+  display: block; font-family: var(--sans); font-size: 25px; line-height: 1.2;
   color: var(--cover-ink); font-variant-numeric: tabular-nums;
 }
 .hero-stat .l, .hero-strip .note { color: var(--cover-muted); font-size: 12px; }
