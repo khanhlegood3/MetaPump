@@ -98,7 +98,7 @@ async function boot() {
     if (box && authMode.google_enabled) {
       // Google là đường CHÍNH: user tự tạo tài khoản, PO duyệt vai trò sau.
       box.innerHTML = `
-        <a class="btn sm" href="/auth/google" style="display:inline-flex;gap:7px;align-items:center;">
+        <a class="btn sm" href="/auth/google">
           <svg width="14" height="14" viewBox="0 0 48 48" aria-hidden="true">
             <path fill="#4285F4" d="M45.1 24.5c0-1.6-.1-2.8-.4-4H24v7.6h11.9c-.2 2-1.6 5-4.5 7l6.9 5.3c4-3.7 6.8-9.2 6.8-15.9z"/>
             <path fill="#34A853" d="M24 46c5.9 0 10.9-2 14.5-5.4l-6.9-5.3c-1.9 1.3-4.5 2.2-7.6 2.2-5.8 0-10.7-3.8-12.5-9.1l-7.1 5.5C7.9 41 15.4 46 24 46z"/>
@@ -110,7 +110,7 @@ async function boot() {
           tài khoản mới cần PO duyệt vai trò</span>`;
     } else if (box) {
       box.innerHTML = `
-        <a class="btn sm" href="/auth/github" style="display:inline-flex;gap:7px;align-items:center;">
+        <a class="btn sm" href="/auth/github">
           <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
             <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38
               0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01
@@ -248,7 +248,8 @@ function wireHeroLinks() {
       const id = a.getAttribute('href').slice(1);
       if (!document.getElementById(id)) return;   // để trình duyệt xử lý, đừng chặn
       e.preventDefault();
-      showView(id.replace(/^view-/, ''));
+      showView(id.replace(/^view-/, ''), { focus: true });
+      document.getElementById(id).scrollIntoView?.({ block: 'start' });
     });
   });
 }
@@ -1395,20 +1396,59 @@ function renderOpenQuestions(d) {
 
 /* ------------------------------------------------------------------ nav */
 
-function showView(name) {
-  $$('.view').forEach((v) => { v.hidden = v.id !== `view-${name}`; });
-  $$('#tabs button').forEach((b) => {
-    if (b.dataset.view === name) b.setAttribute('aria-current', 'page');
+const portalMenuToggle = $('#portal-menu-toggle');
+const portalTabs = $('#tabs');
+const portalTabButtons = $$('button[data-view]', portalTabs);
+const portalViewLabel = $('#portal-current-view');
+
+function setPortalMenu(open) {
+  portalMenuToggle.setAttribute('aria-expanded', String(open));
+}
+
+function showView(name, { focus = false } = {}) {
+  const next = document.getElementById(`view-${name}`);
+  if (!next) return;
+  const activeTab = portalTabButtons.find((b) => b.dataset.view === name);
+  $$('.view').forEach((v) => { v.hidden = v !== next; });
+  $('#portal-intro').hidden = name !== 'overview';
+  portalTabButtons.forEach((b) => {
+    if (b === activeTab) b.setAttribute('aria-current', 'page');
     else b.removeAttribute('aria-current');
   });
+  if (activeTab) {
+    const label = activeTab.firstElementChild.textContent;
+    portalViewLabel.textContent = label;
+    portalMenuToggle.setAttribute('aria-label', `Chọn mục Portal: ${label}`);
+  }
+  setPortalMenu(false);
   if (name === 'dossier') { loadDossier(); wireDossier(); }
   if (name === 'play') { mountPlay(); renderGames(); renderSessions(); loadHandoff(); }
   if (name === 'access') { renderAccess(); loadPending(); }
   if (name === 'questions') { loadOpenQuestions(); }
-  window.scrollTo({ top: 0, behavior: 'smooth' });
+  if (focus) {
+    const heading = next.querySelector('h1, h2');
+    if (heading) {
+      heading.tabIndex = -1;
+      heading.focus({ preventScroll: true });
+    }
+  }
+  window.scrollTo({ top: 0 });
 }
 
-$$('#tabs button').forEach((b) => b.addEventListener('click', () => showView(b.dataset.view)));
+portalMenuToggle.hidden = false;
+portalMenuToggle.addEventListener('click', () => {
+  setPortalMenu(portalMenuToggle.getAttribute('aria-expanded') !== 'true');
+});
+portalTabButtons.forEach((b) => b.addEventListener('click', () => showView(b.dataset.view, { focus: true })));
+document.addEventListener('click', (e) => {
+  if (!portalTabs.contains(e.target) && !portalMenuToggle.contains(e.target)) setPortalMenu(false);
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && portalMenuToggle.getAttribute('aria-expanded') === 'true') {
+    setPortalMenu(false);
+    if (portalTabs.contains(document.activeElement)) portalMenuToggle.focus();
+  }
+});
 $('#drawer-close').onclick = closeDrawer;
 $('#backdrop').onclick = closeDrawer;
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && drawerOpenKey) closeDrawer(); });
