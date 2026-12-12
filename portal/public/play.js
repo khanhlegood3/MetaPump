@@ -30,63 +30,43 @@ const status = $('play-status');
  * Vì vậy kiểm theo thứ tự khác: `ev.source === frame.contentWindow` là điều
  * kiện duy nhất đủ mạnh ở đây, cộng với nonce cho phiên (REQ-M3-001).
  */
-frame.src = boot.src || '/assets/games/dino-race.html';
-
-const nonce = (crypto.randomUUID
-  ? crypto.randomUUID()
-  : `${Date.now()}${Math.random()}`).replace(/-/g, '').slice(0, 32);
-
+const nonce = Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) =>
+  byte.toString(16).padStart(2, '0')).join('');
 let ready = false;
+let bridgeTimeout;
+
+function warnIfNotReady() {
+  clearTimeout(bridgeTimeout);
+  bridgeTimeout = setTimeout(() => {
+    if (!ready) status.textContent = 'Không kết nối được với khung game. Hãy thử tải lại trang.';
+  }, 8000);
+}
 
 frame.addEventListener('load', () => {
-  // `load` bắn cả khi bên trong là trang lỗi. Không khẳng định "thành công".
-  status.textContent = 'đã nạp iframe — đang bắt tay…';
-  try {
-    frame.contentWindow.postMessage({ type: 'bridge:hello', nonce }, '*');
-  } catch (err) {
-    status.textContent = `không gửi được hello: ${err.message}`;
-  }
+  if (ready) sdk.stop();
+  ready = false;
+  status.textContent = 'Đang kết nối với game…';
+  warnIfNotReady();
+  frame.contentWindow?.postMessage({ type: 'bridge:hello', nonce }, '*');
 });
 
 window.addEventListener('message', (ev) => {
-  // Điều kiện 1: phải từ khung của TA. Không kiểm `origin` vì khung là origin mờ.
+  // Opaque origin: xác thực cửa sổ của iframe và nonce trên mọi thông điệp.
   if (ev.source !== frame.contentWindow) return;
   const d = ev.data;
-  if (!d || typeof d !== 'object') return;
-
-  if (d.type === 'race:loaded') {
-    status.textContent = 'game đã tải, đang bắt tay…';
-    return;
-  }
-  if (d.type === 'race:ready') {
-    if (d.nonce !== nonce) {
-      // Nonce lệch ⇒ KHÔNG nhận phiên. Nói ra thay vì im.
-      status.textContent = 'bắt tay thất bại: nonce không khớp';
-      return;
-    }
+  if (!d || typeof d !== 'object' || d.nonce !== nonce) return;
+  if (d.type === 'game9k:ready') {
     ready = true;
-    status.textContent = `đã bắt tay · raceId ${d.raceId || '—'}`;
-    startPlaying();
-    return;
-  }
-  if (d.type === 'game9k:run-start') startPlaying();
-  if (d.type === 'game9k:run-end') {
-    // Hết lượt: DỪNG đếm. Người chơi đang đọc kết quả, không đang chơi.
+    clearTimeout(bridgeTimeout);
+    status.textContent = 'Game đã sẵn sàng. Bấm Bắt đầu đua để chơi.';
+  } else if (ready && d.type === 'game9k:run-start') {
+    if (!document.hidden) sdk.start();
+    status.textContent = 'Đang đua';
+  } else if (ready && d.type === 'game9k:run-end') {
     sdk.stop();
-    status.textContent = 'hết lượt — đã dừng tính giờ';
+    status.textContent = 'Hết lượt. Bấm Chơi lại để bắt đầu lượt mới.';
   }
 });
-
-/**
- * Bắt đầu tính phút.
- *
- * Chỉ bắt đầu khi ĐÃ bắt tay (hoặc game báo run-start): đếm từ lúc iframe nạp
- * nghiã là cộng cả thời gian màn hình trắng/đang tải — thời gian người chơi
- * không chơi gì.
- */
-function startPlaying() {
-  sdk.start();
-}
 
 /* ------------------------------- bảng số ------------------------------- */
 
@@ -246,3 +226,9 @@ sdk.wireVisibility();
 loadSdkInfo();
 loadXsolla();
 sdk.init();
+if (boot.src) {
+  warnIfNotReady();
+  frame.src = boot.src;
+} else {
+  status.textContent = 'Không tìm thấy tệp game.';
+}

@@ -6,7 +6,7 @@
  * File này chỉ vẽ và nhận input. Mọi luật chơi nằm ở engine.
  */
 
-export function mountNeonDrift({ canvas, game, onEvent, onFrame }) {
+export function mountNeonDrift({ canvas, game, onEvent, onFrame, keyboardTarget = window }) {
   const ctx = canvas.getContext('2d');
   let raf = 0;
   let last = 0;
@@ -263,12 +263,12 @@ export function mountNeonDrift({ canvas, game, onEvent, onFrame }) {
     cancelAnimationFrame(raf);
   }
 
-  window.addEventListener('keydown', onKey);
+  keyboardTarget.addEventListener('keydown', onKey);
   canvas.addEventListener('touchstart', onDown, { passive: true });
   canvas.addEventListener('touchend', onUp, { passive: true });
   canvas.addEventListener('mousedown', onDown);
   canvas.addEventListener('mouseup', onUp);
   window.addEventListener('resize', () => { resize(); draw(); });
 
-  return { start, stop, redraw: draw, destroy() { stop(); window.removeEventListener('keydown', onKey); } };
+  return { start, stop, redraw: draw, destroy() { stop(); keyboardTarget.removeEventListener('keydown', onKey); } };
 }

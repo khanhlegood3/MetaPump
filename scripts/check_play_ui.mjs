@@ -111,12 +111,12 @@ function makeFetch({ mode = 'ok', minutes = 0 } = {}) {
 function buildPage({ fetchImpl, boot = {} }) {
   const html = fs.readFileSync(path.join(PUBLIC, 'play.html'), 'utf8')
     .split('{{BOOT}}').join(JSON.stringify({
-      gameId: 'neon_drift', name: 'Neon Drift', src: '/assets/games/dino-race.html',
+      gameId: 'neon_drift', name: 'Neon Drift', src: '/assets/games/neon-drift.html',
       thresholds: [{ frame: 1, xp: 0 }, { frame: 2, xp: 5 }, { frame: 3, xp: 15 }],
       ...boot,
     }));
 
-  const dom = new JSDOM(html, { url: 'https://game9k.vercel.app/play/neon_drift', runScripts: 'outside-only' });
+  const dom = new JSDOM(html, { url: 'https://game9k.vercel.app/play/neon_drift', runScripts: 'outside-only', pretendToBeVisual: true });
   const { window } = dom;
 
   // iframe là `about:blank` trong jsdom; ta chỉ cần `postMessage` không ném.
@@ -194,34 +194,29 @@ console.log('▶ kiểm trang chơi bằng DOM thật (jsdom)\n');
   assert(window.document.getElementById('play-xp').textContent.includes('7 XP'),
     'dòng XP phải khớp tổng phút');
 
-  // Bắt tay nonce: iframe gửi `race:ready` với nonce sai ⇒ KHÔNG được chạy.
   const frame = window.document.getElementById('play-frame');
-  window.dispatchEvent(new window.MessageEvent('message', {
-    data: { type: 'race:ready', nonce: 'sai_nonce' }, source: frame.contentWindow,
-  }));
-  await wait(20);
-  assert(sdk.state.running === false, 'nonce sai KHÔNG được bắt đầu tính giờ');
+  let hello;
+  frame.contentWindow.postMessage = (data) => { hello = data; };
+  frame.dispatchEvent(new window.Event('load'));
+  assert(hello?.type === 'bridge:hello' && /^[a-f0-9]{32}$/.test(hello?.nonce), 'iframe nhận nonce khi tải');
+  const send = (type, nonce = hello.nonce, source = frame.contentWindow) => {
+    window.dispatchEvent(new window.MessageEvent('message', { data: { type, nonce }, source }));
+  };
 
-  /*
-   * KIỂM NGUỒN, tách khỏi kiểm nonce.
-   *
-   * Bản đầu tôi gửi `race:ready` từ nguồn lạ — nhưng nó cũng thiếu nonce, nên
-   * bị từ chối vì nonce chứ không phải vì nguồn. Phép kiểm ngược chứng minh:
-   * bỏ hẳn kiểm `ev.source` mà test vẫn xanh. Nay dùng `game9k:run-start` —
-   * sự kiện KHÔNG có nonce, nên chỉ còn đúng một hàng rào là kiểm nguồn.
-   */
-  window.dispatchEvent(new window.MessageEvent('message', {
-    data: { type: 'game9k:run-start' }, source: window,
-  }));
-  await wait(20);
-  assert(sdk.state.running === false, 'thông điệp từ nguồn lạ KHÔNG được bật tính giờ');
+  send('game9k:ready', 'sai_nonce');
+  send('game9k:run-start');
+  assert(!sdk.state.running, 'nonce sai hoặc chưa bắt tay thì không tính giờ');
 
-  // Và từ nguồn ĐÚNG thì phải bật — nếu không, hàng rào trên chỉ là "chặn tất".
-  window.dispatchEvent(new window.MessageEvent('message', {
-    data: { type: 'game9k:run-start' }, source: frame.contentWindow,
-  }));
-  await wait(20);
-  assert(sdk.state.running === true, 'run-start từ CHÍNH khung game phải bắt đầu tính giờ');
+  send('game9k:ready');
+  assert(!sdk.state.running, 'chỉ bắt tay không tính giờ');
+  send('game9k:run-start', hello.nonce, window);
+  assert(!sdk.state.running, 'run-start đúng nonce nhưng sai nguồn phải bị bỏ qua');
+  send('game9k:run-start', 'sai_nonce');
+  assert(!sdk.state.running, 'run-start đúng nguồn nhưng sai nonce phải bị bỏ qua');
+  send('game9k:run-start');
+  assert(sdk.state.running, 'run-start sau bắt tay phải bắt đầu tính giờ');
+  send('game9k:run-end');
+  assert(!sdk.state.running, 'run-end phải dừng tính giờ');
 
   sdk.stop();
   closePage(window);

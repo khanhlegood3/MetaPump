@@ -87,8 +87,32 @@ describe('trang /play/:game', () => {
     const boot = JSON.parse(r.text.match(/id="play-boot">([^<]*)</)[1]);
     assert.equal(boot.gameId, 'neon_drift');
     assert.equal(boot.name, 'Neon Drift');
-    assert.ok(boot.src.startsWith('/assets/games/'));
+    assert.equal(boot.src, '/assets/games/neon-drift.html');
     assert.ok(Array.isArray(boot.thresholds) && boot.thresholds.length === 5);
+  });
+
+  test('Neon Drift tải engine thật qua CSP và CORS của iframe sandbox', async () => {
+    const game = await call('/assets/games/neon-drift.html');
+    assert.equal(game.status, 200);
+    assert.match(game.text, /<canvas id="track"/);
+    assert.deepEqual([...game.text.matchAll(/<script\b([^>]*)>/g)].map((m) => m[1]),
+      [' type="module" src="./neon-drift.frame.mjs"']);
+    assert.match(game.headers.get('content-security-policy'), /script-src 'self';/);
+
+    const entry = await call('/assets/games/neon-drift.frame.mjs', { headers: { Origin: 'null' } });
+    assert.match(entry.text, /import \{ createGame \} from '\.\/neon-drift\.mjs'/);
+    assert.match(entry.text, /import \{ mountNeonDrift \} from '\.\/neon-drift\.render\.mjs'/);
+    for (const f of ['neon-drift.frame.mjs', 'neon-drift.mjs', 'neon-drift.render.mjs']) {
+      const r = await call(`/assets/games/${f}`, { headers: { Origin: 'null' } });
+      assert.equal(r.status, 200);
+      assert.match(r.headers.get('content-type'), /javascript/);
+      assert.equal(r.headers.get('access-control-allow-origin'), '*');
+      assert.equal(r.headers.get('access-control-allow-credentials'), null);
+    }
+    const css = await call('/assets/games/neon-drift.frame.css');
+    assert.equal(css.status, 200);
+    assert.match(css.headers.get('content-type'), /text\/css/);
+    assert.equal((await call('/api/play/me')).headers.get('access-control-allow-origin'), null);
   });
 
   test('game khung (chưa có engine): 404 kèm lý do, KHÔNG trang trắng', async () => {
