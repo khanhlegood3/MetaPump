@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-<title>Game9K Launchpad · P02 Prototype</title>
+<title>Game9K Launchpad — Khám phá phiên bản game</title>
+<meta name="description" content="Chơi thử Neon Drift và khám phá cách Game9K đánh giá từng phiên bản game trong bản mô phỏng Launchpad." />
 <style>
   :root{
     --bg-0:#0B0E14; --bg-1:#111725; --bg-2:#1A2233; --line:#263149;
@@ -29,7 +30,6 @@
   .top{position:sticky;top:0;z-index:40;backdrop-filter:blur(14px);background:rgba(11,14,20,.78);border-bottom:1px solid var(--line)}
   .top-in{max-width:1180px;margin:0 auto;display:flex;align-items:center;gap:14px;padding:10px 16px}
   .logo{display:flex;align-items:center;gap:9px;font-weight:800;letter-spacing:-.4px;font-size:17px}
-  .logo .dot{width:22px;height:22px;border-radius:7px;background:linear-gradient(135deg,var(--brand),var(--brand-2));box-shadow:0 0 18px rgba(124,92,255,.55)}
   .nav{display:flex;gap:6px;margin-left:10px;overflow:auto;scrollbar-width:none}
   .nav::-webkit-scrollbar{display:none}
   .nav button{padding:6px 11px;border-radius:99px;color:var(--text-1);font-size:13px;white-space:nowrap}
@@ -85,28 +85,11 @@
   .banner.info{background:rgba(124,92,255,.1);border:1px solid rgba(124,92,255,.3);color:#D3C8FF}
 
   /* ---------- game cards ---------- */
-  .rail{display:grid;grid-auto-flow:column;grid-auto-columns:230px;gap:12px;overflow:auto;padding-bottom:6px;scroll-snap-type:x mandatory}
-  .rail::-webkit-scrollbar{height:6px}
-  .rail::-webkit-scrollbar-thumb{background:#243049;border-radius:9px}
-  .gcard{scroll-snap-align:start;border-radius:var(--r);overflow:hidden;background:var(--bg-1);border:1px solid var(--line);transition:.18s;cursor:pointer}
-  .gcard:hover{border-color:#3A4A6E;transform:translateY(-2px)}
   .thumb{aspect-ratio:16/9;position:relative;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:15px;letter-spacing:-.3px;color:rgba(255,255,255,.92)}
   .thumb .badge{position:absolute;top:8px;left:8px;font-size:10.5px;padding:2px 7px;border-radius:6px;background:rgba(0,0,0,.45);backdrop-filter:blur(4px);font-weight:700;letter-spacing:.4px}
-  .gcard-body{padding:10px 11px 12px}
-  .gcard-title{font-weight:700;font-size:14px;margin-bottom:2px}
-  .gcard-meta{font-size:11.5px;color:var(--text-2);display:flex;gap:8px;flex-wrap:wrap;align-items:center}
   .stars{color:#FFCE7A;letter-spacing:-1px}
 
   /* ---------- play runtime ---------- */
-  .stage{position:relative;aspect-ratio:16/9;border-radius:var(--r);overflow:hidden;background:#06080D;border:1px solid var(--line)}
-  .stage-canvas{position:absolute;inset:0;display:grid;place-items:center;background:
-      radial-gradient(600px 300px at 30% 20%, rgba(124,92,255,.35), transparent 65%),
-      radial-gradient(500px 260px at 75% 80%, rgba(34,211,166,.22), transparent 60%),#080B12}
-  .stage-msg{text-align:center;padding:20px}
-  .hud{position:absolute;top:10px;left:10px;right:10px;display:flex;justify-content:space-between;pointer-events:none}
-  .hud .pill{pointer-events:auto;backdrop-filter:blur(8px);background:rgba(10,14,22,.6)}
-  .ad-overlay{position:absolute;inset:0;background:#04060A;display:grid;place-items:center;z-index:5}
-  .ad-overlay.hide{display:none}
   .telemetry{max-height:130px;overflow:auto;font-size:11.5px;line-height:1.7;color:var(--text-2)}
   .telemetry b{color:#7FE9CD;font-weight:600}
 
@@ -149,80 +132,134 @@
   .sk{background:linear-gradient(90deg,#151D2E,#1D2739,#151D2E);background-size:200% 100%;animation:sh 1.2s infinite;border-radius:8px}
   @keyframes sh{0%{background-position:200% 0}100%{background-position:-200% 0}}
 </style>
+<link rel="stylesheet" href="./launchpad.css" />
 </head>
 <body>
 
 <header class="top">
   <div class="top-in">
-    <div class="logo"><span class="dot"></span>Game9K Launchpad</div>
-    <nav class="nav" id="nav">
-      <button data-go="home" class="on">Khám phá</button>
-      <button data-go="game">Game</button>
-      <button data-go="play">Chơi</button>
-      <button data-go="rate">Đánh giá</button>
-      <button data-go="launch">Huy động</button>
-      <button data-go="season">Mùa</button>
-      <button data-go="rewards">Thưởng</button>
+    <a class="logo" href="#home" aria-label="Game9K — Trang chủ">
+      <span class="logo-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3 3 8v8l9 5 9-5V8L12 3Zm0 3.2 5.9 3.3-5.9 3.3-5.9-3.3L12 6.2Zm-6 5.9 4.6 2.6v2.6L6 14.7v-2.6Zm7.4 5.2v-2.6l4.6-2.6v2.6l-4.6 2.6Z"/></svg></span>
+      <span class="logo-type">Game9K<small>Launchpad</small></span>
+    </a>
+    <nav class="nav" id="nav" aria-label="Điều hướng chính">
+      <button data-go="home" class="on" aria-current="page">Khám phá</button>
+      <a class="nav-library" href="#library" data-go="library">Thư viện của tôi</a>
       <button data-go="studio">Studio</button>
-      <button data-go="dossier">Hồ sơ</button>
-      <button data-go="trust">Trust</button>
+      <details id="moreNav">
+        <summary>Thêm <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
+        <div class="nav-menu">
+          <button data-go="launch">Launchpad</button>
+          <button data-go="game">Game</button>
+          <button data-go="play">Chơi Neon Drift</button>
+          <button data-go="rate">Đánh giá</button>
+          <button data-go="season">Mùa</button>
+          <button data-go="rewards">Phần thưởng</button>
+          <button data-go="wallet">Ví</button>
+          <button data-go="dossier">Hồ sơ</button>
+          <button data-go="trust">Trust</button>
+        </div>
+      </details>
     </nav>
-    <div class="spacer"></div>
-    <span class="pill" id="pointsPill">⚡ <b id="pointsVal">3,420</b> điểm</span>
-    <span class="pill" id="tierPill">🏅 <b>Hạng 3</b></span>
+    <a class="project-link" href="/portal">Cổng dự án <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></a>
+    <div class="guide">
+      <div class="guide-panel" id="guidePanel">
+        <div class="guide-label">6 luồng bắt buộc (P02)</div>
+        <button data-flow="1"><span class="fnum">1</span> PLAY — chơi không cần ví</button>
+        <button data-flow="2"><span class="fnum">2</span> RATE — đánh giá có trọng số</button>
+        <button data-flow="3"><span class="fnum">3</span> FUND — mua bond theo mốc</button>
+        <button data-flow="4"><span class="fnum">4</span> EARN — quest mùa &amp; claim</button>
+        <button data-flow="5"><span class="fnum">5</span> PUBLISH — kiểm tra &amp; phát hành</button>
+        <button data-flow="6"><span class="fnum">6</span> TRUST — kiểm duyệt có bằng chứng</button>
+        <div style="height:1px;background:var(--line);margin:8px 0"></div>
+        <button data-go="compare"><span class="fnum">↔</span> So sánh hai phiên bản</button>
+        <button data-go="proof"><span class="fnum">🔒</span> Kiểm chứng merkle</button>
+        <button data-go="auth"><span class="fnum">👤</span> Guest → ví</button>
+        <button data-go="dossier"><span class="fnum">📄</span> Hồ sơ dự án (M11)</button>
+        <button data-go="dossierview"><span class="fnum">🔎</span> Xem có watermark</button>
+      </div>
+      <button class="guide-btn" id="guideBtn" aria-label="Hướng dẫn mô phỏng" aria-controls="guidePanel" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 6h14M5 12h14M5 18h14"/></svg></button>
+    </div>
   </div>
 </header>
 
-<div class="wrap">
+<main class="wrap" id="content">
 
 <!-- ============ SCR-01 HOME ============ -->
-<section class="screen on" id="s-home">
-  <div style="margin:22px 0 18px">
-    <h1>Bản mới tuần này</h1>
-    <p style="max-width:640px">Mỗi bản cập nhật là một sự kiện riêng: có điểm riêng, có người chơi riêng, và có thể được cộng đồng đánh giá độc lập với bản trước.</p>
-  </div>
-
-  <div class="row" style="margin-bottom:14px;gap:8px;flex-wrap:wrap">
-    <input class="input" style="max-width:320px" placeholder="Tìm game, studio, tag… (gõ không dấu vẫn ra)" />
-    <span class="chip brand">Sắp xếp: Bản mới</span>
-    <span class="chip">Đang hot</span>
-    <span class="chip">Điểm verified</span>
-  </div>
-
-  <div class="rail" id="rail"></div>
-
-  <div class="grid g3" style="margin-top:22px">
-    <div class="card pad">
-      <div class="stat-label">Giờ chơi xác thực / tuần</div>
-      <div class="stat" style="margin:6px 0 8px">118,240</div>
-      <div class="bar"><i style="width:78%"></i></div>
-      <div class="muted" style="font-size:12px;margin-top:8px">Mục tiêu tuần: 150,000</div>
-    </div>
-    <div class="card pad">
-      <div class="stat-label">Đánh giá có xác thực</div>
-      <div class="stat" style="margin:6px 0 8px">87.4%</div>
-      <div class="bar"><i style="width:87%"></i></div>
-      <div class="muted" style="font-size:12px;margin-top:8px">Chỉ đánh giá có ≥ 5 phút chơi mới tính điểm</div>
-    </div>
-    <div class="card pad">
-      <div class="stat-label">Volume từ ví hạng ≥ 2</div>
-      <div class="stat" style="margin:6px 0 8px">73.1%</div>
-      <div class="bar"><i style="width:73%"></i></div>
-      <div class="muted" style="font-size:12px;margin-top:8px">Chỉ số chống bot snipe của launchpad</div>
-    </div>
-  </div>
-
-  <div class="card pad" style="margin-top:16px;border-color:rgba(124,92,255,.35);background:linear-gradient(120deg,rgba(124,92,255,.12),transparent 60%),var(--bg-1)">
-    <div class="row" style="justify-content:space-between;flex-wrap:wrap">
-      <div>
-        <h2 style="margin-bottom:4px">Mùa S3 đang mở · còn 6 ngày</h2>
-        <p style="margin:0">Thử bản cập nhật mới để nhận điểm. Điểm chỉ mở cho bản đạt mốc tăng trưởng thật.</p>
+<section class="screen on" id="s-home" aria-labelledby="home-title">
+  <div class="hero">
+    <img class="hero-art" src="./media/neon-drift.webp" alt="" width="1440" height="590" fetchpriority="high" />
+    <div class="hero-copy">
+      <h1 id="home-title">Mỗi phiên bản,<span>một cuộc chơi.</span></h1>
+      <p>Khám phá bản cập nhật mới và xem mỗi phiên bản được đánh giá ra sao qua thời gian chơi xác thực.</p>
+      <div class="hero-actions">
+        <a class="btn btn-primary" href="/play/neon_drift" data-go="play"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg> Chơi Neon Drift</a>
+        <button class="btn btn-ghost" data-go="game">Xem bản mô phỏng</button>
       </div>
-      <button class="btn btn-primary" data-go="season">Xem quest</button>
     </div>
+    <div class="hero-credit"><strong>Neon Drift</strong> Minh họa game</div>
   </div>
 
-  <div class="footnote">Prototype P02 · dữ liệu mô phỏng · mọi màn hình đều click được từ nút ☰ ở góc dưới trái.</div>
+  <section class="catalog" aria-labelledby="catalog-title">
+    <div class="catalog-head">
+      <div>
+        <h2 id="catalog-title">Khám phá phiên bản</h2>
+        <p>Danh mục và điểm đánh giá trong bản mô phỏng.</p>
+        <a class="btn btn-ghost catalog-library-link" href="#library" data-go="library">Mở thư viện của tôi</a>
+      </div>
+      <div class="catalog-tools" id="catalogTools" hidden>
+        <label class="search">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><circle cx="10.5" cy="10.5" r="5.5"/><path d="m15 15 5 5"/></svg>
+          <span class="visually-hidden">Tìm game hoặc studio</span>
+          <input class="input" id="catalogSearch" type="search" placeholder="Tìm game, studio…" />
+        </label>
+        <label class="visually-hidden" for="catalogSort">Sắp xếp phiên bản</label>
+        <select id="catalogSort">
+          <option value="featured">Nổi bật</option>
+          <option value="score">Điểm cao nhất</option>
+          <option value="hours">Nhiều giờ chơi nhất</option>
+        </select>
+      </div>
+    </div>
+    <p id="catalogStatus" class="visually-hidden" role="status"></p>
+    <div class="catalog-grid" id="rail"></div>
+    <p class="catalog-empty" id="catalogEmpty" hidden>Không tìm thấy game hoặc studio phù hợp. Hãy thử từ khóa khác.</p>
+    <noscript><p>Danh mục tương tác cần JavaScript. Bạn vẫn có thể mở trò chơi từ nút ở đầu trang.</p></noscript>
+  </section>
+
+  <section class="home-overview" aria-labelledby="overview-title">
+    <h2 id="overview-title">Chỉ số mô phỏng</h2>
+    <dl>
+      <div><dt>Giờ chơi xác thực / tuần</dt><dd>118,240</dd></div>
+      <div><dt>Đánh giá có xác thực</dt><dd>87.4%</dd></div>
+      <div><dt>Khối lượng giao dịch từ ví hạng ≥ 2</dt><dd>73.1%</dd></div>
+    </dl>
+  </section>
+  <section class="home-season" aria-labelledby="season-title">
+    <div><h2 id="season-title">Nhiệm vụ mùa S3</h2><p>Xem cách bản mô phỏng ghi nhận tiến độ chơi và mở phần thưởng.</p></div>
+    <button class="btn btn-ghost" data-go="season">Xem nhiệm vụ</button>
+  </section>
+  <footer class="home-footer"><span>Game9K Launchpad — Prototype P02</span><a href="/portal">Cổng dự án</a></footer>
+</section>
+
+<!-- ============ PLAYER LIBRARY ============ -->
+<section class="screen" id="s-library" aria-labelledby="library-title">
+  <div class="library-head">
+    <div>
+      <h1 id="library-title">Thư viện của tôi</h1>
+      <p>Lưu những phiên bản bạn muốn chơi và theo dõi tiến độ theo cách của bạn.</p>
+    </div>
+    <button class="btn btn-primary" data-go="home">Khám phá phiên bản</button>
+  </div>
+  <div class="library-toolbar" id="library-filters" role="group" aria-label="Lọc phiên bản theo trạng thái chơi"></div>
+  <p class="library-note" id="library-storage-note">Lưu riêng trong trình duyệt này. Trạng thái do bạn đặt, không phải số liệu chơi đã xác thực.</p>
+  <p id="library-status" class="visually-hidden" role="status"></p>
+  <div class="catalog-grid" id="library-list"></div>
+  <div class="catalog-empty library-empty" id="library-empty" hidden>
+    <h2 id="library-empty-title"></h2>
+    <p id="library-empty-note"></p>
+    <button class="btn btn-ghost" data-go="home">Đến danh mục</button>
+  </div>
 </section>
 
 <!-- ============ SCR-03 GAME PAGE ============ -->
@@ -231,8 +268,8 @@
   <div class="grid" style="grid-template-columns:1.6fr 1fr" id="gameGrid">
     <div>
       <div class="card" style="overflow:hidden">
-        <div class="thumb" style="background:linear-gradient(135deg,#6D4AFF,#22D3A6)">
-          <span>NEON DRIFT</span><span class="badge">BẢN 1.5.0</span>
+        <div class="thumb detail-art">
+          <img src="./media/neon-drift.webp" alt="" loading="lazy" /><span class="badge">Bản mô phỏng 1.5.0</span>
         </div>
         <div class="pad">
           <h1 style="margin-bottom:4px">Neon Drift</h1>
@@ -243,7 +280,7 @@
           </div>
           <p>Đua xe neon trên đường phố vô tận. Bản 1.5.0 thêm chế độ "Drift Chain" và sửa lỗi âm thanh trên iOS.</p>
           <div class="row" style="gap:10px;flex-wrap:wrap">
-            <button class="btn btn-primary" data-go="play">▶ Chơi bản 1.5.0</button>
+            <button class="btn btn-primary" data-go="play">Chơi Neon Drift</button>
             <button class="btn btn-ghost" data-go="compare">So sánh 1.4.2 ↔ 1.5.0</button>
             <button class="btn btn-ghost" data-go="launch">Huy động cho bản này</button>
           </div>
@@ -283,57 +320,23 @@
 </section>
 
 <!-- ============ SCR-02 PLAY ============ -->
-<section class="screen" id="s-play">
-  <button class="btn btn-ghost" style="margin:18px 0 14px" data-go="game">← Quay lại game</button>
-  <div class="grid" style="grid-template-columns:1.8fr 1fr" id="playGrid">
-    <div>
-      <div class="stage">
-        <div class="stage-canvas">
-          <div class="stage-msg">
-            <div style="font-size:13px;color:#9AA6C0;letter-spacing:2px">NEON DRIFT · v1.5.0</div>
-            <div id="stageTitle" style="font-size:22px;font-weight:800;margin:8px 0">Đang tải…</div>
-            <div class="bar" style="width:220px;margin:0 auto"><i id="loadBar" style="width:0%"></i></div>
-            <div class="muted" id="loadTxt" style="font-size:12px;margin-top:8px">0%</div>
-          </div>
-        </div>
-        <div class="hud">
-          <button class="pill" data-go="game">✕ Thoát</button>
-          <span class="pill">⏱ <b id="playTimer">0:00</b> đã xác thực</span>
-        </div>
-        <div class="ad-overlay hide" id="adOverlay">
-          <div style="text-align:center">
-            <div class="chip brand" style="margin-bottom:12px">QUẢNG CÁO</div>
-            <div style="font-size:16px;font-weight:700;margin-bottom:6px">Bạn sẽ tiếp tục sau <span id="adCount" class="mono">5</span>s</div>
-            <div class="muted" style="font-size:12.5px">Âm thanh đã tắt · điều khiển tạm khoá</div>
-          </div>
-        </div>
-      </div>
-      <div class="row" style="margin-top:12px;gap:10px;flex-wrap:wrap">
-        <button class="btn btn-primary" id="btnPlay">Bắt đầu chơi</button>
-        <button class="btn btn-ghost" id="btnAd">Xem quảng cáo để nhận 2× điểm (10 phút)</button>
-        <button class="btn btn-ghost" id="btnRate" disabled>Đánh giá bản này</button>
-      </div>
-      <div class="banner info" style="margin-top:12px" id="playHint">
-        Chế độ khách: bạn có thể chơi ngay. Điểm và tiến trình sẽ được giữ nếu bạn tạo ví sau.
-      </div>
+<section class="screen" id="s-play" aria-labelledby="inline-play-title">
+  <div class="inline-play-head">
+    <button class="btn btn-ghost" data-go="game">← Quay lại chi tiết game</button>
+    <h1 id="inline-play-title">Chơi Neon Drift</h1>
+    <p>Dùng phím mũi tên, vuốt trên đường đua hoặc dùng nút điều khiển để đổi làn.</p>
+  </div>
+  <div class="grid" id="playGrid">
+    <div class="inline-play-stage">
+      <div id="inline-play-mount" data-game-src="/assets/games/neon-drift.html"></div>
+      <p id="inline-play-status" role="status" aria-live="polite">Đang nạp game…</p>
     </div>
-
-    <div>
-      <div class="card pad">
-        <h3>Phiên chơi</h3>
-        <div class="kv"><span>Trạng thái</span><span id="sessState">—</span></div>
-        <div class="kv"><span>Phút đã xác thực</span><span class="mono" id="sessMin">0</span></div>
-        <div class="kv"><span>Tín hiệu</span><span id="sessSignals">—</span></div>
-        <div class="kv"><span>Trọng số dự kiến</span><span class="mono" id="sessWeight">0.00</span></div>
-        <div class="divider"></div>
-        <h3>Telemetry (batch 30s)</h3>
-        <div class="telemetry mono" id="telemetry">// chưa có batch nào</div>
-      </div>
-      <div class="card pad" style="margin-top:14px">
-        <h3>Cách chúng tôi đo</h3>
-        <p style="font-size:12.5px;margin:0">Chỉ tính thời gian khi tab đang hiển thị <b>và</b> có tương tác. Hai tín hiệu độc lập phải khớp nhau: SDK heartbeat + sự kiện phía server.</p>
-      </div>
-    </div>
+    <aside class="card pad inline-play-info" aria-labelledby="inline-play-info-title">
+      <h2 id="inline-play-info-title">Chơi ngay trên trang</h2>
+      <p>Lượt đua này chạy bằng cùng mã game với trang chơi riêng. Trang chủ không gửi dữ liệu để xác thực phút chơi hay cộng XP.</p>
+      <a class="btn btn-primary" href="/play/neon_drift">Mở trang chơi riêng</a>
+      <button class="btn btn-ghost" data-go="rate">Thử luồng đánh giá mô phỏng</button>
+    </aside>
   </div>
 </section>
 
@@ -346,7 +349,7 @@
         <h1 style="font-size:21px;margin:0">Bạn thấy bản 1.5.0 thế nào?</h1>
         <span class="chip">Neon Drift · v1.5.0</span>
       </div>
-      <p style="font-size:13px">Đánh giá gắn với đúng bản bạn vừa chơi, không phải với toàn bộ game.</p>
+      <p style="font-size:13px">Đây là bản mô phỏng luồng đánh giá theo phiên bản. Lượt đua vừa chơi không được dùng để tính trọng số ở đây.</p>
 
       <div class="stars-input" id="stars" role="radiogroup" aria-label="Chấm điểm 1 tới 5 sao">
         <button data-v="1" aria-label="Rất tệ">★</button>
@@ -368,15 +371,12 @@
 
       <textarea rows="3" maxlength="1000" placeholder="Chia sẻ cụ thể giúp studio sửa nhanh hơn (không bắt buộc)"></textarea>
 
-      <div class="banner ok" style="margin-top:14px" id="weightBanner">
-        ⚖️ Đánh giá của bạn sẽ <b>nặng 0.85 / 1</b> vì bạn đã chơi <b>42 phút</b> được xác thực trên bản này.
-      </div>
-      <div class="banner warn" style="margin-top:14px;display:none" id="weightZero">
-        Bạn chưa chơi đủ 5 phút trên bản này. Đánh giá vẫn được đăng nhưng <b>không tính vào điểm</b> — đây là cách chúng tôi chống review bomb.
+      <div class="banner info" style="margin-top:14px">
+        Ví dụ mô phỏng: dùng trọng số <b>0.85 / 1</b> để minh họa ảnh hưởng lên điểm phiên bản.
       </div>
 
       <div class="row" style="margin-top:16px;justify-content:flex-end">
-        <button class="btn btn-primary" id="btnSubmitRate" disabled>Gửi đánh giá</button>
+        <button class="btn btn-primary" id="btnSubmitRate" disabled>Tính điểm mô phỏng</button>
       </div>
     </div>
 
@@ -640,23 +640,71 @@
   </div>
 </section>
 
+<!-- ============ STUDIO DIRECTORY ============ -->
+<section class="screen" id="s-studio" aria-labelledby="studio-title">
+  <header class="studio-hero card">
+    <div>
+      <div class="studio-kicker">DANH BẠ NHÀ PHÁT TRIỂN</div>
+      <h1 id="studio-title">Danh bạ studio</h1>
+      <p>Game9K là cổng game trung lập, không tự phát triển game hay sở hữu studio. Trang này giúp bạn tìm tên đội phát triển được ghi trong danh mục và xem các game tương ứng.</p>
+    </div>
+    <dl class="studio-totals">
+      <div><dt>Studio mẫu</dt><dd id="studio-total">0</dd></div>
+      <div><dt>Game trong danh mục mẫu</dt><dd id="studio-game-total">0</dd></div>
+    </dl>
+  </header>
+  <p class="studio-disclosure"><span class="chip warn">Dữ liệu mô phỏng</span> Tên studio và thông tin game lấy từ danh mục mẫu. Đây không phải hồ sơ nhà phát triển đã xác minh.</p>
+  <div class="studio-page-head">
+    <div>
+      <h2>Các studio trong danh mục</h2>
+      <p id="studio-results" role="status"></p>
+    </div>
+    <label class="studio-search">
+      <span class="visually-hidden">Tìm trong danh bạ studio</span>
+      <input class="input" id="studio-search" type="search" placeholder="Tìm tên studio hoặc game…" />
+    </label>
+  </div>
+  <div class="studio-directory" id="studio-directory"></div>
+  <p id="studio-empty" class="card pad" hidden>Không tìm thấy studio hoặc game phù hợp.</p>
+  <aside class="studio-demo-callout card pad" aria-labelledby="studio-demo-title">
+    <div>
+      <h2 id="studio-demo-title">Công cụ dành cho studio</h2>
+      <p>Xem quy trình kiểm tra và gửi duyệt bản phát hành mẫu. Không gửi bản build thật.</p>
+    </div>
+    <a class="btn btn-ghost" href="#studio-tools" data-go="studio-tools">Mở công cụ mô phỏng</a>
+  </aside>
+</section>
+
 <!-- ============ SCR-23 STUDIO PUBLISH ============ -->
-<section class="screen" id="s-studio">
-  <h1 style="margin-top:22px">Studio · Phát hành bản mới</h1>
-  <p style="max-width:700px">Bản build được kiểm tra tự động trước khi gửi duyệt. Kiểm tra fail thì không thể submit — điều này bảo vệ cả studio và người chơi.</p>
-  <div class="grid" style="grid-template-columns:1.2fr 1fr">
+<section class="screen" id="s-studio-tools" aria-labelledby="studio-tools-title">
+  <a class="btn btn-ghost" href="#studio" data-go="studio">← Danh bạ studio</a>
+  <div class="studio-page-head">
+    <div>
+      <h1 id="studio-tools-title">Công cụ studio</h1>
+      <p>Quy trình mô phỏng cho bản phát hành tiếp theo của Neon Drift.</p>
+    </div>
+    <span class="chip warn">Dữ liệu mô phỏng</span>
+  </div>
+  <div class="studio-tools-links">
+    <a class="btn btn-ghost" href="#dossier" data-go="dossier">Xem hồ sơ dự án mẫu</a>
+    <a class="btn btn-ghost" href="#dash" data-go="dash">Xem chỉ số mô phỏng</a>
+  </div>
+
+  <div class="grid studio-grid">
     <div class="card pad">
-      <h3>1 · Thông tin bản</h3>
-      <div class="row" style="gap:10px;margin-bottom:10px">
-        <div style="flex:1"><label class="stat-label">Phiên bản</label><input class="input mono" value="1.5.1" style="margin-top:5px" /></div>
-        <div style="flex:1"><label class="stat-label">Kích thước sau gzip</label><input class="input mono" value="4.2 MB" readonly style="margin-top:5px;opacity:.7" /></div>
+      <h2>Chuẩn bị bản phát hành</h2>
+      <p>Thông tin dưới đây dùng để minh họa quy trình kiểm tra và gửi duyệt.</p>
+      <h3>Thông tin bản nháp</h3>
+      <div class="studio-fields">
+        <div><label for="studio-draft-version">Phiên bản nháp</label><input class="input mono" id="studio-draft-version" value="1.5.1" /></div>
+        <div><label for="studio-build-size">Kích thước sau gzip</label><input class="input mono" id="studio-build-size" value="4.2 MB" readonly /></div>
       </div>
-      <label class="stat-label">Changelog cho người chơi (bắt buộc)</label>
-      <textarea rows="2" style="margin-top:5px">Sửa lỗi âm thanh rè trên iPhone 12, giảm giật khi drift liên tục.</textarea>
+      <label class="studio-field-label" for="studio-changelog">Ghi chú cập nhật cho người chơi (bắt buộc)</label>
+      <textarea rows="2" id="studio-changelog">Sửa lỗi âm thanh rè trên iPhone 12, giảm giật khi drift liên tục.</textarea>
       <div class="divider"></div>
       <div class="row" style="justify-content:space-between">
-        <h3 style="margin:0">2 · Kiểm tra tự động</h3>
-        <button class="btn btn-ghost" id="btnCheck">Chạy lại</button>
+        <h3 style="margin:0">Kiểm tra bản build mẫu</h3>
+        <button class="btn btn-ghost" id="btnCheck">Chạy lại mẫu</button>
       </div>
       <div id="checks" style="margin-top:10px"></div>
       <div class="row" style="justify-content:flex-end;margin-top:14px">
@@ -674,7 +722,7 @@
         <div class="kv"><span>Chế độ ẩn danh</span><span class="mono">localStorage phải try/catch</span></div>
       </div>
       <div class="card pad" style="margin-top:14px">
-        <h3>Trạng thái phát hành</h3>
+        <h3>Trạng thái phát hành mô phỏng</h3>
         <div class="steps">
           <div class="step done"><span class="n">1</span><div><div class="step-t">1.4.2 · live toàn bộ</div><div class="step-d">Điểm 4.17 · ổn định</div></div></div>
           <div class="step now"><span class="n">2</span><div><div class="step-t">1.5.0 · canary 5%</div><div class="step-d">Lỗi 0.8% · tự động rollback nếu &gt; 3%</div></div></div>
@@ -745,7 +793,7 @@
 
 <!-- ============ SCR-33/34 DOSSIER (STUDIO) ============ -->
 <section class="screen" id="s-dossier">
-  <button class="btn btn-ghost" style="margin:18px 0 14px" data-go="studio">← Studio console</button>
+  <button class="btn btn-ghost" style="margin:18px 0 14px" data-go="studio-tools">← Công cụ studio</button>
   <h1>Hồ sơ dự án</h1>
   <p style="max-width:680px">Tài liệu của studio cho từng game: white paper công nghệ, kiến trúc, pitch deck. Chia sẻ có kiểm soát — không phải upload rồi để đó.</p>
 
@@ -867,33 +915,15 @@
   </div>
 </section>
 
-</div><!-- /wrap -->
+</main><!-- /wrap -->
 
-<div class="toast" id="toast"></div>
+<div class="toast" id="toast" role="status"></div>
 
 <div class="drawer" id="drawer">
   <div class="drawer-h"><b>Giao dịch</b><button class="pill" id="drawerClose">Đóng</button></div>
   <div class="drawer-b" id="drawerBody"></div>
 </div>
 
-<div class="guide">
-  <div class="guide-panel" id="guidePanel">
-    <div style="font-size:11.5px;color:var(--text-2);text-transform:uppercase;letter-spacing:.8px;margin-bottom:8px">6 luồng bắt buộc (P02)</div>
-    <button data-flow="1"><span class="fnum">1</span> PLAY — chơi không cần ví</button>
-    <button data-flow="2"><span class="fnum">2</span> RATE — đánh giá có trọng số</button>
-    <button data-flow="3"><span class="fnum">3</span> FUND — mua bond theo mốc</button>
-    <button data-flow="4"><span class="fnum">4</span> EARN — quest mùa &amp; claim</button>
-    <button data-flow="5"><span class="fnum">5</span> PUBLISH — kiểm tra &amp; phát hành</button>
-    <button data-flow="6"><span class="fnum">6</span> TRUST — kiểm duyệt có bằng chứng</button>
-    <div style="height:1px;background:var(--line);margin:8px 0"></div>
-    <button data-go="compare"><span class="fnum">↔</span> So sánh hai phiên bản</button>
-    <button data-go="proof"><span class="fnum">🔒</span> Kiểm chứng merkle</button>
-    <button data-go="auth"><span class="fnum">👤</span> Guest → ví</button>
-    <button data-go="dossier"><span class="fnum">📄</span> Hồ sơ dự án (M11)</button>
-    <button data-go="dossierview"><span class="fnum">🔎</span> Xem có watermark</button>
-  </div>
-  <button class="guide-btn" id="guideBtn">☰</button>
-</div>
 
 <script>
 /* =========================================================
@@ -910,12 +940,18 @@ function toast(msg){
 }
 
 /* ---------- router ---------- */
-const SCREENS = ['home','game','play','rate','compare','proof','launch','escrow','season','rewards','wallet','studio','dash','trust','auth','dossier','dossierview'];
-const NAVMAP = {home:'home', game:'game', play:'play', rate:'rate', launch:'launch', season:'season', rewards:'rewards', studio:'studio', trust:'trust'};
+const SCREENS = ['home','library','game','play','rate','compare','proof','launch','escrow','season','rewards','wallet','studio','studio-tools','dash','trust','auth','dossier','dossierview'];
+const NAVMAP = {compare:'game', proof:'game', escrow:'launch', 'studio-tools':'studio', dash:'studio', dossierview:'dossier'};
 function go(name){
   if(!SCREENS.includes(name)) name = 'home';
   SCREENS.forEach(s => $('#s-'+s).classList.toggle('on', s === name));
-  $$('#nav button').forEach(b => b.classList.toggle('on', NAVMAP[name] === b.dataset.go));
+  $$('#nav [data-go]').forEach(b => {
+    const current = (NAVMAP[name] || name) === b.dataset.go;
+    b.classList.toggle('on', current);
+    if (current) b.setAttribute('aria-current', 'page');
+    else b.removeAttribute('aria-current');
+  });
+  $('#moreNav summary').classList.toggle('on', !!$('#moreNav .nav-menu .on'));
   try{
     // Một số môi trường nhúng/headless không implement scrollTo ⇒ gán trực tiếp, không gọi method.
     if(document.documentElement && 'scrollTop' in document.documentElement){
@@ -927,19 +963,54 @@ function go(name){
     try{ history.replaceState(null,'','#'+name); }catch(_){ location.hash = name; }
   }
   if(name === 'launch') drawCurve();
-  if(name === 'play') resetPlay();
+  syncInlinePlay(name === 'play');
 }
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-go]');
-  if(b){ go(b.dataset.go); }
+  if(b){
+    if (b.matches('a')) {
+      if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      e.preventDefault();
+    }
+    $('#moreNav').open = false;
+    setGuide(false);
+    go(b.dataset.go);
+    focusScreen();
+  } else {
+    if (!e.target.closest('#moreNav')) $('#moreNav').open = false;
+    if (!e.target.closest('.guide')) setGuide(false);
+  }
 });
+function focusScreen(){
+  const heading = $('.screen.on h1, .screen.on h2');
+  if(heading){
+    heading.tabIndex = -1;
+    heading.focus({preventScroll: true});
+  }
+}
 window.addEventListener('hashchange', ()=> go(location.hash.slice(1)));
+document.addEventListener('keydown', e => {
+  if(e.key !== 'Escape') return;
+  if($('#moreNav').open){
+    $('#moreNav').open = false;
+    $('#moreNav summary').focus();
+  }
+  if($('#guidePanel').classList.contains('show')){
+    setGuide(false);
+    $('#guideBtn').focus();
+  }
+});
 
 /* ---------- flow guide ---------- */
-$('#guideBtn').onclick = () => $('#guidePanel').classList.toggle('show');
+function setGuide(open){
+  $('#guidePanel').classList.toggle('show', open);
+  $('#guideBtn').setAttribute('aria-expanded', String(open));
+  if(open) $('#guidePanel button').focus();
+}
+$('#guideBtn').onclick = () => setGuide(!$('#guidePanel').classList.contains('show'));
 $$('#guidePanel [data-flow]').forEach(b => b.onclick = () => {
   const f = b.dataset.flow;
-  $('#guidePanel').classList.remove('show');
+  setGuide(false);
   const seq = {
     1:['home','game','play'],
     2:['play','rate'],
@@ -949,120 +1020,202 @@ $$('#guidePanel [data-flow]').forEach(b => b.onclick = () => {
     6:['trust']
   }[f];
   go(seq[0]);
+  focusScreen();
   toast('Luồng ' + f + ': ' + seq.map(s=>s.toUpperCase()).join(' → '));
 });
 
 /* ---------- data ---------- */
 const GAMES = [
-  {t:'Neon Drift', s:'Linh Games', v:'1.5.0', score:4.06, n:1203, vph:'42.1k', grad:'linear-gradient(135deg,#6D4AFF,#22D3A6)', badge:'BẢN MỚI'},
-  {t:'Bubble Tactics', s:'Minh Studio', v:'2.1.0', score:4.32, n:2841, vph:'61.8k', grad:'linear-gradient(135deg,#F5A524,#F04438)', badge:'BẢN MỚI'},
-  {t:'Paper Kingdom', s:'An Games', v:'0.9.4', score:3.74, n:412, vph:'8.2k', grad:'linear-gradient(135deg,#22D3A6,#3B82F6)', badge:'BETA'},
-  {t:'Rush Hour 9', s:'Vy Interactive', v:'3.0.1', score:4.51, n:5902, vph:'88.4k', grad:'linear-gradient(135deg,#8B5CF6,#EC4899)', badge:''},
-  {t:'Tile Zen', s:'Linh Games', v:'1.2.3', score:4.18, n:1760, vph:'27.5k', grad:'linear-gradient(135deg,#0EA5E9,#22D3A6)', badge:''},
-  {t:'Mecha Brawl', s:'Nova Lab', v:'0.4.0', score:3.12, n:96, vph:'1.9k', grad:'linear-gradient(135deg,#64748B,#0F172A)', badge:'MỚI'}
+  {id:'neon_drift', t:'Neon Drift', s:'Linh Games', v:'1.5.0', score:4.06, n:1203, vph:'42.1k', image:'neon-drift', playable:true},
+  {id:'bubble_tactics', t:'Bubble Tactics', s:'Minh Studio', v:'2.1.0', score:4.32, n:2841, vph:'61.8k', image:'bubble-tactics'},
+  {id:'paper_kingdom', t:'Paper Kingdom', s:'An Games', v:'0.9.4', score:3.74, n:412, vph:'8.2k', image:'paper-kingdom'},
+  {id:'rush_hour_9', t:'Rush Hour 9', s:'Vy Interactive', v:'3.0.1', score:4.51, n:5902, vph:'88.4k', art:'rush', mark:'RH'},
+  {id:'tile_zen', t:'Tile Zen', s:'Linh Games', v:'1.2.3', score:4.18, n:1760, vph:'27.5k', art:'tile', mark:'TZ'},
+  {id:'mecha_brawl', t:'Mecha Brawl', s:'Nova Lab', v:'0.4.0', score:3.12, n:96, vph:'1.9k', art:'mecha', mark:'MB'},
 ];
-$('#rail').innerHTML = GAMES.map(g => `
-  <div class="gcard" data-go="game">
-    <div class="thumb" style="background:${g.grad}">${g.t.toUpperCase()}${g.badge?`<span class="badge">${g.badge}</span>`:''}</div>
-    <div class="gcard-body">
-      <div class="gcard-title">${g.t}</div>
-      <div class="gcard-meta">
-        <span class="chip" style="padding:1px 6px">v${g.v}</span>
-        <span><span class="stars">★★★★☆</span> ${g.score.toFixed(2)}</span>
-      </div>
-      <div class="gcard-meta" style="margin-top:5px">
-        <span>${fmt(g.n)} đánh giá có xác thực</span>
-      </div>
-      <div class="gcard-meta" style="margin-top:3px;color:#7FE9CD">${g.vph} giờ chơi / 7d</div>
-    </div>
-  </div>`).join('');
+const normalizeCatalogText = value => value.toLowerCase().normalize('NFD')
+  .replace(/\p{M}+/gu, '').replace(/đ/g, 'd').trim();
+const catalogSearch = $('#catalogSearch');
+const catalogSort = $('#catalogSort');
 
-/* ---------- play runtime ---------- */
-let play = {state:'idle', minutes:0, timer:null, weight:0, adBoost:false};
-const telemetryEl = $('#telemetry');
-function resetPlay(){
-  clearInterval(play.timer);
-  play = {state:'idle', minutes:0, timer:null, weight:0, adBoost:false};
-  $('#loadBar').style.width = '0%'; $('#loadTxt').textContent = '0%';
-  $('#stageTitle').textContent = 'Đang tải…';
-  $('#playTimer').textContent = '0:00';
-  $('#sessState').textContent = '—'; $('#sessMin').textContent = '0';
-  $('#sessSignals').textContent = '—'; $('#sessWeight').textContent = '0.00';
-  $('#adOverlay').classList.add('hide');
-  $('#telemetry').textContent = '// chưa có batch nào';
-  $('#btnRate').disabled = true;
-  $('#btnPlay').textContent = 'Bắt đầu chơi';
-  $('#playHint').style.display = 'block';
-  $('#playHint').className = 'banner info';
-  $('#playHint').innerHTML = 'Chế độ khách: bạn có thể chơi ngay. Điểm và tiến trình sẽ được giữ nếu bạn tạo ví sau.';
+// Trạng thái cá nhân theo phiên bản, lấy cảm hứng từ goncalojbsousa/gamehub-backlog.
+// Không dùng làm bằng chứng chơi hoặc ghi vào hồ sơ tài khoản.
+const LIBRARY_KEY = 'game9k.library.v1';
+const PLAY_STATES = [
+  ['planned', 'Muốn chơi'], ['playing', 'Đang chơi'],
+  ['played', 'Đã chơi xong'], ['dropped', 'Đã bỏ dở'],
+];
+const playStateLabels = new Map(PLAY_STATES);
+const versionKey = g => `${g.id}@${g.v}`;
+const library = new Map();
+const gameByVersion = new Map(GAMES.map(g => [versionKey(g), g]));
+let libraryFilter = '';
+try {
+  const saved = JSON.parse(localStorage.getItem(LIBRARY_KEY) || '{}');
+  for (const key of gameByVersion.keys()) {
+    if (Object.hasOwn(saved ?? {}, key) && playStateLabels.has(saved[key])) library.set(key, saved[key]);
+  }
+} catch { /* Dữ liệu hỏng hoặc không truy cập được: vẫn cho dùng danh sách trống. */ }
+
+function statusOptions(current){
+  const none = current ? 'Xóa khỏi thư viện' : 'Chọn trạng thái';
+  return `<option value="">${none}</option>` + PLAY_STATES.map(([value, label]) =>
+    `<option value="${value}"${value === current ? ' selected' : ''}>${label}</option>`).join('');
 }
-$('#btnPlay').onclick = () => {
-  if(play.state === 'playing'){ // pause
-    clearInterval(play.timer); play.state = 'paused';
-    $('#sessState').innerHTML = '<span class="chip warn">tạm dừng</span>';
-    $('#btnPlay').textContent = 'Tiếp tục';
+
+function renderTiles(games){
+  return games.map(g => `
+  <article class="tile">
+    <figure class="${g.art ? `tile-art-${g.art}` : ''}">
+      ${g.image
+        ? `<img src="./media/${g.image}.webp" alt="" loading="lazy" decoding="async" />`
+        : `<span class="tile-monogram" aria-hidden="true">${g.mark}</span>`}
+      <span class="tile-version">v${g.v}</span>
+    </figure>
+    <div class="tile-body">
+      <div class="tile-title-row">
+        <h3 class="tile-title">${g.t}</h3>
+        <span class="tile-score" aria-label="Điểm mô phỏng: ${g.score.toFixed(2)} trên 5"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="m12 2 3 6.2 6.8 1-4.9 4.8 1.2 6.8-6.1-3.2-6.1 3.2 1.2-6.8-4.9-4.8 6.8-1L12 2Z"/></svg> ${g.score.toFixed(2)}</span>
+      </div>
+      <p class="tile-studio">${g.s}</p>
+      <div class="tile-data">
+        <span>${g.vph} giờ chơi / 7 ngày</span>
+        ${g.playable ? `<button class="tile-link" data-go="game" aria-label="Xem mô phỏng Neon Drift">Xem phiên bản</button>` : '<span>Chưa có bản chơi</span>'}
+      </div>
+      <label class="tile-library">
+        <span>Trạng thái chơi</span>
+        <select data-library-version="${versionKey(g)}" aria-label="Trạng thái chơi ${g.t} v${g.v}">
+          ${statusOptions(library.get(versionKey(g)))}
+        </select>
+      </label>
+    </div>
+  </article>`).join('');
+}
+
+function renderCatalog(){
+  const query = normalizeCatalogText(catalogSearch.value).split(/\s+/).filter(Boolean);
+  const games = GAMES.filter(g => {
+    const searchable = normalizeCatalogText(`${g.t} ${g.s} ${g.v}`);
+    return query.every(term => searchable.includes(term));
+  });
+  if(catalogSort.value === 'score') games.sort((a,b) => b.score - a.score);
+  if(catalogSort.value === 'hours') games.sort((a,b) => parseFloat(b.vph) - parseFloat(a.vph));
+  $('#rail').innerHTML = renderTiles(games);
+  $('#catalogEmpty').hidden = games.length > 0;
+  $('#catalogStatus').textContent = `${games.length} phiên bản phù hợp.`;
+}
+catalogSearch.addEventListener('input', renderCatalog);
+catalogSort.addEventListener('change', renderCatalog);
+$('#catalogTools').hidden = false;
+renderCatalog();
+
+const libraryFilters = $('#library-filters');
+const libraryList = $('#library-list');
+function renderLibrary(){
+  const counts = new Map(PLAY_STATES.map(([key]) => [key, 0]));
+  for(const value of library.values()) counts.set(value, counts.get(value) + 1);
+  libraryFilters.innerHTML = [['', 'Tất cả'], ...PLAY_STATES].map(([key, label]) =>
+    `<button type="button" data-library-filter="${key}" aria-pressed="${key === libraryFilter}">
+      ${label} <span>${key ? counts.get(key) : library.size}</span>
+    </button>`).join('');
+  const games = GAMES.filter(g => {
+    const status = library.get(versionKey(g));
+    return status && (!libraryFilter || status === libraryFilter);
+  });
+  libraryList.innerHTML = renderTiles(games);
+  $('#library-status').textContent = `Hiển thị ${games.length} phiên bản.`;
+  $('#library-empty').hidden = games.length > 0;
+  $('#library-empty-title').textContent = libraryFilter ? 'Chưa có phiên bản ở trạng thái này' : 'Thư viện đang trống';
+  $('#library-empty-note').textContent = libraryFilter
+    ? 'Chọn bộ lọc khác hoặc cập nhật trạng thái từ danh mục.'
+    : 'Mở danh mục và chọn trạng thái chơi trên thẻ của phiên bản bạn muốn lưu.';
+}
+libraryFilters.addEventListener('click', event => {
+  const filter = event.target.closest('button[data-library-filter]');
+  if(!filter) return;
+  libraryFilter = filter.dataset.libraryFilter;
+  renderLibrary();
+  libraryFilters.querySelector('[aria-pressed="true"]').focus();
+});
+function updateLibrary(event){
+  const select = event.target.closest('select[data-library-version]');
+  if(!select) return;
+  const key = select.dataset.libraryVersion;
+  const game = gameByVersion.get(key);
+  if(!game) return;
+  const state = select.value;
+  if(state && !playStateLabels.has(state)) return;
+  if(state) library.set(key, state);
+  else library.delete(key);
+  let sessionOnly = false;
+  try {
+    localStorage.setItem(LIBRARY_KEY, JSON.stringify(Object.fromEntries(library)));
+  } catch { sessionOnly = true; }
+  $('#library-storage-note').textContent = sessionOnly
+    ? 'Không thể lưu trong trình duyệt. Thay đổi chỉ có hiệu lực cho tới khi bạn tải lại trang.'
+    : 'Lưu riêng trong trình duyệt này. Trạng thái do bạn đặt, không phải số liệu chơi đã xác thực.';
+  for(const control of $$('#rail select[data-library-version]')) {
+    if(control.dataset.libraryVersion === key) control.innerHTML = statusOptions(state);
+  }
+  const changedInLibrary = libraryList.contains(select);
+  renderLibrary();
+  if(changedInLibrary){
+    const replacement = $$('#library-list select[data-library-version]').find(el => el.dataset.libraryVersion === key);
+    (replacement || libraryFilters.querySelector('[aria-pressed="true"]')).focus();
+  }
+  const savedLabel = state ? `Đã cập nhật: ${playStateLabels.get(state)}` : 'Đã xóa khỏi thư viện';
+  toast(`${game.t}: ${savedLabel}${sessionOnly ? ' (chỉ tạm thời)' : ''}.`);
+}
+$('#rail').addEventListener('change', updateLibrary);
+libraryList.addEventListener('change', updateLibrary);
+renderLibrary();
+
+/* ---------- Neon Drift trong trang chủ ---------- */
+// Cùng tài nguyên với /play/neon_drift. Không nạp Play SDK vào prototype.
+let inlinePlay = null;
+function syncInlinePlay(active){
+  if(!active){
+    if(inlinePlay){
+      clearTimeout(inlinePlay.timeout);
+      inlinePlay.frame.remove();
+      inlinePlay = null;
+    }
     return;
   }
-  if(play.state === 'loading') return;
-  if(play.state === 'idle' || play.state === 'ended'){
-    play.state = 'loading'; $('#stageTitle').textContent = 'Đang tải…';
-    $('#sessState').innerHTML = '<span class="chip">đang tải</span>';
-    let p = 0;
-    const li = setInterval(()=>{
-      p += Math.random()*22 + 8;
-      if(p >= 100){ p = 100; clearInterval(li); startPlaying(); }
-      $('#loadBar').style.width = p + '%';
-      $('#loadTxt').textContent = Math.round(p) + '%';
-    }, 180);
-    return;
-  }
-  // resume
-  startPlaying();
-};
-function startPlaying(){
-  play.state = 'playing';
-  $('#stageTitle').textContent = 'ĐANG CHƠI';
-  $('#sessState').innerHTML = '<span class="chip ok">đang chơi</span>';
-  $('#btnPlay').textContent = 'Tạm dừng';
-  $('#playHint').style.display = 'none';
-  // fake 1 minute per 700ms for demo
-  let tick = 0;
-  clearInterval(play.timer);
-  play.timer = setInterval(()=>{
-    if(play.state !== 'playing') return;
-    tick++;
-    play.minutes = +(tick * 0.7).toFixed(1);
-    const mm = Math.floor(play.minutes), ss = Math.floor((play.minutes%1)*60);
-    $('#playTimer').textContent = mm + ':' + String(ss).padStart(2,'0');
-    $('#sessMin').textContent = play.minutes.toFixed(1);
-    // two independent signals
-    const sdk = Math.min(1, play.minutes / 6);
-    const srv = Math.min(1, (play.minutes + 0.4) / 6);
-    play.weight = +(Math.min(sdk, srv) * 0.95).toFixed(2);
-    $('#sessWeight').textContent = play.weight.toFixed(2);
-    $('#sessSignals').innerHTML = `<span class="chip ok">SDK ✓</span> <span class="chip ok">server ✓</span>`;
-    if(play.minutes >= 5) $('#btnRate').disabled = false;
-    if(tick % 8 === 0){
-      telemetryEl.innerHTML = `<b>batch #${tick/8}</b> · ${play.minutes.toFixed(1)}' · events 214 · sig ed25519 · <span style="color:#7FE9CD">accepted</span><br>` + telemetryEl.innerHTML;
-    }
-  }, 700);
+  if(inlinePlay) return;
+
+  const frame = document.createElement('iframe');
+  frame.title = 'Chơi Neon Drift';
+  frame.setAttribute('sandbox', 'allow-scripts');
+  const nonce = Array.from(crypto.getRandomValues(new Uint8Array(16)), b =>
+    b.toString(16).padStart(2, '0')).join('');
+  const status = $('#inline-play-status');
+  status.textContent = 'Đang nạp game…';
+  inlinePlay = {frame, nonce, ready: false, timeout: setTimeout(() => {
+    status.textContent = 'Chưa kết nối được với game. Hãy thử tải lại hoặc mở trang chơi riêng.';
+  }, 8000)};
+  frame.addEventListener('load', () => {
+    frame.contentWindow?.postMessage({type: 'bridge:hello', nonce}, '*');
+  });
+  const mount = $('#inline-play-mount');
+  frame.src = mount.dataset.gameSrc;
+  mount.append(frame);
 }
-$('#btnAd').onclick = ()=>{
-  if(play.state !== 'playing'){ toast('Bắt đầu chơi trước đã.'); return; }
-  const ov = $('#adOverlay'); ov.classList.remove('hide');
-  let c = 5; $('#adCount').textContent = c;
-  const wasState = play.state;
-  play.state = 'ad';
-  const t = setInterval(()=>{
-    c--; $('#adCount').textContent = c;
-    if(c <= 0){
-      clearInterval(t); ov.classList.add('hide'); play.state = 'playing';
-      play.adBoost = true;
-      toast('Đã nhận 2× điểm trong 10 phút.');
-    }
-  }, 700);
-};
-$('#btnRate').onclick = ()=> go('rate');
+window.addEventListener('message', (event) => {
+  if(!inlinePlay || event.source !== inlinePlay.frame.contentWindow) return;
+  const msg = event.data;
+  if(msg?.nonce !== inlinePlay.nonce) return;
+  const status = $('#inline-play-status');
+  if(msg.type === 'game9k:ready'){
+    clearTimeout(inlinePlay.timeout);
+    inlinePlay.ready = true;
+    status.textContent = 'Game đã sẵn sàng. Bấm Bắt đầu đua để chơi.';
+  } else if(inlinePlay.ready && msg.type === 'game9k:run-start'){
+    status.textContent = 'Đang đua';
+  } else if(inlinePlay.ready && msg.type === 'game9k:run-end'){
+    status.textContent = 'Hết lượt. Bấm Chơi lại để bắt đầu lượt mới.';
+  }
+});
 
 /* ---------- rating ---------- */
 let rating = {v:0, tags:new Set()};
@@ -1080,27 +1233,17 @@ $$('#tags button').forEach(b => b.onclick = ()=>{
   b.classList.toggle('on');
 });
 $('#btnSubmitRate').onclick = ()=>{
-  const w = play.weight > 0 ? play.weight : 0.85;
+  const w = 0.85; // Trọng số mẫu; không lấy từ lượt đua trên trang chủ.
   $('#btnSubmitRate').disabled = true;
-  $('#btnSubmitRate').textContent = 'Đang gửi…';
+  $('#btnSubmitRate').textContent = 'Đang tính điểm mẫu…';
   setTimeout(()=>{
     const score = 4.06, delta = ((rating.v - score) * w / 1204).toFixed(4);
     $('#scoreNow').textContent = (score + +delta).toFixed(3);
     $('#nNow').textContent = fmt(1204);
-    $('#btnSubmitRate').textContent = 'Đã gửi ✓';
-    toast(`Đánh giá đã gửi · trọng số ${w.toFixed(2)} · ảnh hưởng ${delta > 0 ? '+' : ''}${delta} điểm`);
+    $('#btnSubmitRate').textContent = 'Đã tính điểm mẫu';
+    toast(`Kết quả mô phỏng · trọng số ${w.toFixed(2)} · ảnh hưởng ${delta > 0 ? '+' : ''}${delta} điểm`);
   }, 900);
 };
-// weight banner based on play time
-function syncWeight(){
-  const w = play.weight;
-  const has = w > 0.05;
-  $('#weightBanner').style.display = has ? 'flex' : 'none';
-  $('#weightZero').style.display = has ? 'none' : 'flex';
-  if(has) $('#weightBanner').innerHTML = `⚖️ Đánh giá của bạn sẽ <b>nặng ${w.toFixed(2)} / 1</b> vì bạn đã chơi <b>${play.minutes.toFixed(0)} phút</b> được xác thực trên bản này.`;
-}
-setInterval(syncWeight, 500);
-
 /* ---------- bonding curve math (constant product, virtual reserves) ---------- */
 const VIRTUAL_SOL = 60;
 const VIRTUAL_TOKENS = 1073000000;
@@ -1301,7 +1444,42 @@ $('#btnClaim').onclick = ()=>{
   }, 1400);
 };
 
-/* ---------- studio checks ---------- */
+/* ---------- danh bạ công khai từ danh mục mẫu ---------- */
+const studioGroups = new Map();
+for (const game of GAMES) {
+  if (!studioGroups.has(game.s)) studioGroups.set(game.s, []);
+  studioGroups.get(game.s).push(game);
+}
+const studios = [...studioGroups].sort(([a], [b]) => a.localeCompare(b, 'vi'));
+const studioSearch = $('#studio-search');
+$('#studio-total').textContent = studios.length;
+$('#studio-game-total').textContent = GAMES.length;
+function renderStudios() {
+  const query = normalizeCatalogText(studioSearch.value);
+  const results = studios.filter(([name, games]) => normalizeCatalogText(name).includes(query)
+    || games.some(game => normalizeCatalogText(game.t).includes(query)));
+  $('#studio-results').textContent = `Hiển thị ${results.length} / ${studios.length} studio mẫu`;
+  $('#studio-empty').hidden = results.length > 0;
+  // Chỉ render các trường từ GAMES (danh mục tĩnh); không nội suy từ khóa tìm kiếm.
+  $('#studio-directory').innerHTML = results.map(([name, games]) => `
+    <article class="studio-card card pad">
+      <header class="studio-card-head">
+        <span class="studio-monogram" aria-hidden="true">${name.split(' ').slice(0, 2).map(part => part[0]).join('')}</span>
+        <div><h3>${name}</h3><p>${games.length} game trong danh mục</p></div>
+      </header>
+      <p class="studio-site">Website chính thức: Chưa có dữ liệu</p>
+      <ul class="studio-games" aria-label="Game của ${name} trong danh mục">
+        ${games.map(g => `<li>
+          <div class="studio-game-title"><strong>${g.t}</strong><span class="chip mono">v${g.v}</span></div>
+          ${g.playable ? `<a href="#game" data-go="game" aria-label="Xem phiên bản ${g.t}">Xem phiên bản →</a>` : '<span class="muted">Chưa có bản chơi</span>'}
+        </li>`).join('')}
+      </ul>
+    </article>`).join('');
+}
+studioSearch.addEventListener('input', renderStudios);
+renderStudios();
+
+/* ---------- kiểm tra bản phát hành (mô phỏng) ---------- */
 const CHECKS = [
   {id:'SIZE', label:'Kích thước ban đầu ≤ 8 MB', ok:true, d:'4.2 MB sau gzip · lazy load 3 level'},
   {id:'ASPECT', label:'Khung hình 16:9 co giãn', ok:true, d:'canvas 1280×720, scale mode FIT'},
@@ -1319,16 +1497,21 @@ function renderChecks(){
         <div class="muted" style="font-size:11.5px">${c.d}</div>
       </div>
     </div>`).join('');
-  const allOk = CHECKS.every(c=>c.ok);
-  $('#btnSubmitVersion').disabled = !allOk;
-  $('#btnSubmitVersion').textContent = allOk ? 'Gửi duyệt' : 'Gửi duyệt (còn 2 lỗi)';
+  const failed = CHECKS.filter(c => !c.ok).length;
+  $('#btnSubmitVersion').disabled = true; // Prototype không gửi bản build thật.
+  $('#btnSubmitVersion').textContent = failed ? `Gửi duyệt (còn ${failed} lỗi mẫu)` : 'Gửi duyệt (mô phỏng)';
 }
 renderChecks();
 $('#btnCheck').onclick = ()=>{
   $('#btnCheck').textContent = 'Đang chạy…';
-  setTimeout(()=>{ $('#btnCheck').textContent = 'Chạy lại'; toast('Đã chạy lại 6 kiểm tra · vẫn còn 2 lỗi.'); }, 900);
+  $('#btnCheck').disabled = true;
+  setTimeout(()=>{
+    renderChecks();
+    $('#btnCheck').textContent = 'Chạy lại mẫu';
+    $('#btnCheck').disabled = false;
+    toast(`Kết quả mô phỏng: ${CHECKS.filter(c => !c.ok).length} lỗi trong ${CHECKS.length} mục.`);
+  }, 900);
 };
-$('#btnSubmitVersion').onclick = ()=> toast('Không thể gửi: còn 2 lỗi kiểm tra.');
 
 /* ---------- trust cases ---------- */
 const CASES = [
@@ -1355,7 +1538,7 @@ $$('[data-dec]').forEach(b => b.onclick = ()=>{
 /* ---------- misc ---------- */
 $('#btnCopyProof').onclick = ()=> toast('Đã copy lệnh verify.');
 $('#drawer').addEventListener('click', e => { if(e.target.id === 'drawer') $('#drawer').classList.remove('show'); });
-document.addEventListener('keydown', e => { if(e.key === 'Escape'){ $('#drawer').classList.remove('show'); $('#guidePanel').classList.remove('show'); }});
+document.addEventListener('keydown', e => { if(e.key === 'Escape'){ $('#drawer').classList.remove('show'); }});
 
 /* boot */
 go(location.hash.slice(1) || 'home');

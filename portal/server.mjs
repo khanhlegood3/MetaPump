@@ -82,9 +82,14 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
  * Chỉ `neon_drift` có engine thật. Năm game còn lại là khung: chúng KHÔNG có
  * nút tải, vì bàn giao một thư mục rỗng là lừa studio.
  */
+// Opaque sandbox frames fetch modules with Origin: null. Only these public,
+// credential-free scripts can be read across origins; do not open the API.
+const FRAME_MODULES = new Set(['neon-drift.frame.mjs', 'neon-drift.mjs', 'neon-drift.render.mjs']);
+
 export const GAME_CATALOG = [
   {
     id: 'neon_drift', name: 'Neon Drift', version: '1.0', playable: true,
+    frameFile: 'neon-drift.html',
     bundleFiles: ['neon-drift.mjs', 'neon-drift.render.mjs'],
     mountName: 'mountNeonDrift', factoryName: 'createGame',
     // Hồ sơ sandbox — xem lib/sandbox-profile.mjs. Neon Drift có nhạc nền nên
@@ -386,6 +391,7 @@ export async function createPortalServer({
     // Đã bỏ `cleanUrls`. Dòng dưới chỉ để đường không đuôi vẫn phục vụ được nếu
     // ai đó bật lại hoặc gõ tay — không phải đường chính.
     const name = ctx.params.file.includes('.') ? ctx.params.file : `${ctx.params.file}.html`;
+    if (FRAME_MODULES.has(name)) ctx.res.setHeader('access-control-allow-origin', '*');
     return serve(ctx, path.join('games', name));
   });
 
@@ -526,7 +532,7 @@ export async function createPortalServer({
    */
   route('GET', '/play/:game', (ctx) => {
     const g = GAME_CATALOG.find((x) => x.id === ctx.params.game);
-    if (!g || !g.playable) {
+    if (!g || !g.playable || !g.frameFile) {
       throw new HttpError(404, 'no_such_game',
         'Chưa có game này ở dạng chơi được. /play chỉ nhận game đã có engine.');
     }
@@ -550,7 +556,7 @@ export async function createPortalServer({
     const bootJson = JSON.stringify({
       gameId: g.id,
       name: g.name,
-      src: '/assets/games/dino-race.html',
+      src: `/assets/games/${g.frameFile}`,
       thresholds: frameThresholds(),
       sdkVersion: PLAY_SDK_VERSION,
       // Cho chính trang chơi biết nó KHÔNG có gì — để in ra, không phải đoán.
@@ -1960,6 +1966,7 @@ function serve(ctx, file, vars = null) {
     '.mjs': 'text/javascript; charset=utf-8',
     '.css': 'text/css; charset=utf-8',
     '.svg': 'image/svg+xml',
+    '.woff2': 'font/woff2',
     '.json': 'application/json; charset=utf-8',
   }[ext] || 'application/octet-stream';
   let buf = fs.readFileSync(abs);

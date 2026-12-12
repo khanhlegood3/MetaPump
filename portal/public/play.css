@@ -53,28 +53,22 @@
   gap: 0;
 }
 
-.play-stage { position: relative; min-height: 0; background: #05070a; }
+.play-stage { min-height: 0; display: flex; flex-direction: column; background: #05070a; }
 
 .play-stage iframe {
   display: block;
+  flex: 1;
   width: 100%;
-  height: 100%;
-  min-height: 60vh;
+  min-height: max(300px, 60vh);
   border: 0;
 }
 
-/* Trạng thái bắt tay nằm ĐÈ lên góc dưới, không che game. */
 .play-frame-status {
-  position: absolute;
-  left: 10px;
-  bottom: 10px;
-  font-size: 11px;
-  color: #8b949e;
-  background: rgba(5, 7, 10, .78);
-  border: 1px solid #1f2630;
-  border-radius: 6px;
-  padding: 3px 8px;
-  pointer-events: none;
+  padding: 5px 12px;
+  font-size: 12px;
+  color: #c2cbd9;
+  background: #11151c;
+  border-top: 1px solid #1f2630;
 }
 
 .play-side {

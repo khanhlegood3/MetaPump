@@ -1,0 +1,9 @@
+:root { color-scheme: dark; font-family: system-ui, sans-serif; }
+body { margin: 0; min-height: 100vh; display: flex; flex-direction: column; background: #080b11; color: #e8eef9; }
+#track { display: block; width: 100%; flex: 1 0 0; min-height: 180px; touch-action: none; }
+p { margin: 0; padding: 6px 12px; color: #c2cbd9; text-align: center; font-size: 13px; }
+.controls { display: flex; justify-content: center; gap: 8px; padding: 5px 10px 10px; }
+button { min-width: 48px; min-height: 44px; padding: 6px 12px; border: 1px solid #4d5c72; border-radius: 7px; background: #1d2736; color: inherit; font: inherit; cursor: pointer; }
+#start:not(:disabled) { background: #ddfa61; color: #151908; border-color: #ddfa61; font-weight: 700; }
+button:disabled { opacity: .62; cursor: default; }
+:focus-visible { outline: 2px solid #ddfa61; outline-offset: -3px; }
