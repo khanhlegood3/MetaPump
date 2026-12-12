@@ -10,6 +10,7 @@
  *   6. click mọi button không ném exception
  *   7. danh mục tìm, sắp xếp và chỉ liên kết bản có mô phỏng
  *   8. #play nạp game thật và giải phóng iframe khi rời màn hình
+ *   9. hồ sơ studio khớp danh mục và tách khỏi thông tin bản nháp
  *
  * Chạy:  npm i --no-save jsdom && node scripts/check_prototype.mjs
  * CI:    .github/workflows/prototype.yml
@@ -118,6 +119,19 @@ setTimeout(() => {
       fail('#play không giữ đúng vòng đời hoặc không kiểm tra nguồn/nonce');
     else ok('#play: iframe thật, xác thực thông điệp và dọn khi thoát');
   }
+
+  const studio = doc.getElementById('studio-name');
+  const game = doc.getElementById('studio-game');
+  const ver = doc.getElementById('studio-catalog-version');
+  const tile = [...doc.querySelectorAll('#rail article')]
+    .find((card) => card.querySelector('.tile-title').textContent === game.textContent);
+  const draft = doc.getElementById('studio-draft-version');
+  if (!tile || !studio.textContent || tile.querySelector('.tile-studio').textContent !== studio.textContent
+      || tile.querySelector('.tile-version').textContent !== `v${ver.textContent}`
+      || !draft.labels.length || draft.value === ver.textContent
+      || !doc.getElementById('btnSubmitVersion').disabled) {
+    fail('hồ sơ studio không khớp danh mục hoặc lẫn với bản nháp');
+  } else ok('studio: tên, game và phiên bản khớp danh mục; bản nháp có nhãn riêng');
 
   let clicks = 0;
   for (const b of doc.querySelectorAll('button')) {

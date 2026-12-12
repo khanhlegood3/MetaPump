@@ -190,3 +190,26 @@ body { background: var(--bg-0); font-family: var(--font-ui); }
 #inline-play-mount iframe { display: block; width: 100%; height: clamp(320px, 47vw, 580px); border: 0; }
 #inline-play-status { margin: 0; padding: 9px 12px; color: var(--text-1); font-size: 13px; }
 .inline-play-info .btn { display: flex; width: 100%; margin-top: 10px; text-align: center; }
+
+/* Studio: keep publisher identity separate from the draft build. */
+.studio-page-head { display: flex; flex-wrap: wrap; align-items: start; justify-content: space-between; gap: 10px 16px; margin: 12px 0 20px; }
+.studio-page-head h1 { font-size: clamp(30px, 4vw, 44px); font-weight: 800; }
+.studio-page-head p { margin: 0; }
+.studio-profile { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); margin-bottom: 18px; overflow: clip; }
+.studio-profile > img { display: block; width: 100%; height: clamp(255px, 100%, 380px); min-height: 100%; object-fit: cover; object-position: 64% center; }
+.studio-profile-body { padding: clamp(16px, 3vw, 28px); }
+.studio-profile-body h2, .studio-grid h2 { font-size: 22px; font-weight: 800; }
+.studio-profile-data { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 16px; margin: 0 0 14px; }
+.studio-profile-data dt, .studio-fields label, .studio-field-label { display: block; color: var(--text-1); font-size: 13px; }
+.studio-profile-data dd { margin: 0; font-weight: 750; overflow-wrap: anywhere; }
+.studio-profile-data dd.muted { font-size: 13px; font-weight: 500; }
+.studio-profile-note { font-size: 13px; }
+.studio-profile-actions { display: flex; flex-wrap: wrap; gap: 7px; }
+.studio-profile-actions .btn { padding: 7px 10px; font-size: 13px; }
+.studio-grid { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); }
+.studio-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-bottom: 10px; }
+.studio-fields label, .studio-field-label { margin-bottom: 4px; }
+@media (max-width: 760px) {
+  .studio-profile, .studio-grid { grid-template-columns: minmax(0, 1fr); }
+  .studio-profile > img { min-height: 0; height: auto; aspect-ratio: 2.8; }
+}
